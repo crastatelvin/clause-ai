@@ -114,7 +114,7 @@ make dev
    Verify: `source scripts/isolated/env.sh && .venv/bin/ruff check . && .venv/bin/mypy --version`
    Commit: `M0-15: add lint, type, and test configuration`
 
-- [ ] **M0-16 — Docs index and decisions**
+- [x] **M0-16 — Docs index and decisions**
    Files: `docs/README.md`, `docs/DECISIONS.md` (move/extend `DECISIONS.md`).
    Do: index the plan, implementation, onboarding, isolation, execution protocol; record license/auth/frontend/runtime decisions.
    Verify: every linked file exists.

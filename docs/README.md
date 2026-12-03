@@ -14,7 +14,7 @@ Read in this order when starting or resuming work.
 | [`AUTH.md`](./AUTH.md) | Full account system: bootstrap, register, login, sessions, CSRF, recovery, roles |
 | [`ONBOARDING.md`](./ONBOARDING.md) | CLI and web first-run setup, state, API, edge cases |
 | [`EXECUTION_PROTOCOL.md`](./EXECUTION_PROTOCOL.md) | Resume protocol, state file, invariants, model-independence contract |
-| [`../DECISIONS.md`](../DECISIONS.md) | Existing architecture notes; migrate into ADR form in M0-16 |
+| [`DECISIONS.md`](./DECISIONS.md) | ADR log: license, auth, containers, model abstraction, persistence, frontend |
 
 ## Planned milestone docs (created by the checklist)
 
@@ -24,7 +24,6 @@ while executing an earlier milestone.
 
 | Planned document | Owner | Purpose |
 |---|---|---|
-| `docs/DECISIONS.md` | M0-16 | ADR log (license, auth, runtime, frontend, schema changes) |
 | `docs/LOCAL_MODELS.md` | M1 | Runtime matrix, model profiles, hardware guidance, commands |
 | `docs/RULES.md` | M3 | Rule-pack schema, dimensions, missing protections, scoring |
 | `docs/SECURITY.md` | M6 | Threat model, upload guards, prompt injection, egress (auth detail lives in `AUTH.md`) |

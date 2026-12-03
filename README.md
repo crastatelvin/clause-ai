@@ -258,7 +258,7 @@ clause-ai/
 │   └── workflows/
 │       └── ci.yml                  # Pytest + frontend build on push/PR
 │
-├── DECISIONS.md                    # Architecture decisions + trade-offs
+├── docs/DECISIONS.md               # Architecture decision records
 ├── LICENSE                         # MIT
 └── README.md
 ```
