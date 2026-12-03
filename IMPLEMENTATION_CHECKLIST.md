@@ -126,7 +126,7 @@ make dev
    Verify: script exits 0 on a clean tree; flags a deliberately added `https://example.com`.
    Commit: `M0-17: add offline static scan`
 
-- [ ] **M0-18 — M0 verification**
+- [x] **M0-18 — M0 verification**
    Do: `./scripts/isolated/verify_isolation.sh && ./scripts/status.sh`
    Verify: both pass; no system-wide changes made.
    Commit: `M0-18: verify isolated baseline`

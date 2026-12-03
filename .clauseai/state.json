@@ -2,11 +2,11 @@
   "schema_version": 1,
   "project": "clause-ai",
   "branch": "local-first",
-  "milestone": "M0",
-  "item": "M0-17",
+  "milestone": "M1",
+  "item": "M0-18",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-03T09:22:29Z",
+  "updated_at": "2026-12-03T09:22:48Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -24,8 +24,9 @@
     "M0-14",
     "M0-15",
     "M0-16",
-    "M0-17"
+    "M0-17",
+    "M0-18"
   ],
   "blocked": [],
-  "notes": "Portable uv 0.13.12 + Python 3.12.16 in .venv; Ollama 0.40.19 and llama.cpp b12939 installed under .local/. Ollama model pull pending."
+  "notes": "Toolchain, Ollama 0.40.19, llama.cpp b12939, isolation scripts, config defaults, docs ADR log. qwen2.5:7b-instruct-q4_K_M pulling."
 }
