@@ -120,7 +120,7 @@ make dev
    Verify: every linked file exists.
    Commit: `M0-16: add docs index and decision log`
 
-- [ ] **M0-17 — Offline static scan**
+- [x] **M0-17 — Offline static scan**
    Files: `scripts/isolated/offline_scan.sh`.
    Do: scan source/build for non-allowlisted external URLs; allow docs and model manifests.
    Verify: script exits 0 on a clean tree; flags a deliberately added `https://example.com`.
