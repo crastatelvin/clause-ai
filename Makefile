@@ -1,0 +1,74 @@
+# ClauseAI — project-local operations.
+# Every target resolves inside the repository. No sudo, no global installs.
+
+SHELL := /usr/bin/env bash
+.DEFAULT_GOAL := help
+
+CLAUSE_HOME := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+VENV := $(CLAUSE_HOME)/.venv
+PY := $(VENV)/bin/python
+
+.PHONY: help onboard doctor status dev provider api web worker test lint \
+        verify verify-full offline-check isolation stop clean-local backup containers
+
+help: ## Show targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+onboard: ## First-run setup (toolchain, config, model, admin)
+	@./scripts/isolated/onboard.sh
+
+doctor: ## Check toolchain, ports, provider, models, database
+	@./scripts/isolated/doctor.sh
+
+status: ## Show progress and the next checklist item
+	@./scripts/status.sh
+
+dev: ## Start provider, API, and web with live reload
+	@./scripts/isolated/start.sh all
+
+provider: ## Start only the local model runtime
+	@./scripts/isolated/start.sh provider
+
+api: ## Start only the API
+	@./scripts/isolated/start.sh api
+
+web: ## Start only the web UI
+	@./scripts/isolated/start.sh web
+
+worker: ## Start the background job worker
+	@$(PY) -m clauseai.worker
+
+stop: ## Stop everything started by make dev
+	@./scripts/isolated/stop.sh
+
+test: ## Run the test suite
+	@$(VENV)/bin/pytest -c $(CLAUSE_HOME)/engine/pyproject.toml $(CLAUSE_HOME)/tests -q
+
+lint: ## Ruff + mypy
+	@$(VENV)/bin/ruff check $(CLAUSE_HOME)/engine $(CLAUSE_HOME)/api $(CLAUSE_HOME)/tests
+	@$(VENV)/bin/mypy --config-file $(CLAUSE_HOME)/engine/pyproject.toml $(CLAUSE_HOME)/engine/clauseai
+
+verify: ## Fast acceptance checks
+	@./scripts/verify.sh --fast
+
+verify-full: ## Full acceptance checks (adds web build, integration, offline scan)
+	@./scripts/verify.sh --full
+
+offline-check: ## Prove the system works with no network egress
+	@./scripts/isolated/offline_check.sh
+
+isolation: ## Validate the project-local contract
+	@./scripts/isolated/verify_isolation.sh
+
+backup: ## Backup the database and documents
+	@./scripts/isolated/backup.sh
+
+containers: ## Tier 2: build and start the container stack
+	@./scripts/container/up.sh
+
+clean-local: ## Remove generated project-local state (keeps sources)
+	@rm -rf $(CLAUSE_HOME)/.local/run $(CLAUSE_HOME)/.local/logs \
+	        $(CLAUSE_HOME)/.local/cache $(CLAUSE_HOME)/data/exports \
+	        $(CLAUSE_HOME)/backups
+	@find $(CLAUSE_HOME) -name '__pycache__' -type d -prune -exec rm -rf {} +
+	@echo "removed generated state; .venv, models, and data/*.db kept (use clean-all to wipe)"

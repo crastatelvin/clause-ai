@@ -96,7 +96,7 @@ make dev
    Verify: `./scripts/status.sh`; `./scripts/verify.sh --fast` (allowed to be a no-op before M1).
    Commit: `M0-12: add resumable status and verify runners`
 
-- [ ] **M0-13 — Makefile**
+- [x] **M0-13 — Makefile**
    Files: `Makefile`.
    Do: `onboard`, `dev`, `api`, `web`, `worker`, `test`, `lint`, `verify`, `offline-check`, `stop`, `clean-local`.
    Verify: `make -n dev` shows only project-local paths.
