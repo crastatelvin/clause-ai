@@ -5,6 +5,10 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # Secrets (any .env anywhere in the tree)
 .env
@@ -14,6 +18,28 @@ __pycache__/
 # Node
 node_modules/
 build/
+dist/
+.pnpm-store/
+
+# Local-first isolated toolchain
+.local/
+data/
+backups/
+
+# Generated config
+config/*.local.yaml
+config/local.yaml
+
+# Runtime state
+.clauseai/runtime/
+*.pid
+*.sock
+
+# Logs and exports
+*.log
+data/exports/
+data/blobs/
+data/backups/
 
 # OS
 .DS_Store
@@ -22,3 +48,8 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Test / tool caches
+.playwright/
+web/playwright-report/
+web/test-results/
