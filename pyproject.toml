@@ -1,0 +1,43 @@
+# Tooling configuration for the whole repository.
+# The installable package lives in engine/pyproject.toml; this file holds only
+# lint, type, and test configuration so `ruff check .`, `mypy`, and `pytest` work
+# from the repository root without extra flags.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [
+  "frontend",
+  "web/node_modules",
+  ".venv",
+  ".local",
+  "data",
+  # Legacy Groq-only app; replaced by engine/ + api/ during M1–M2.
+  "backend",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["clauseai", "api"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+mypy_path = "engine:api"
+exclude = "(^|/)(\\.venv|\\.local|data|web|frontend)/"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra"
+markers = [
+  "unit: fast unit tests",
+  "api: API tests",
+  "slow: slow tests",
+  "llm: requires a real local model",
+]

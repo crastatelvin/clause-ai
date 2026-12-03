@@ -45,8 +45,8 @@ test: ## Run the test suite
 	@$(VENV)/bin/pytest -c $(CLAUSE_HOME)/engine/pyproject.toml $(CLAUSE_HOME)/tests -q
 
 lint: ## Ruff + mypy
-	@$(VENV)/bin/ruff check $(CLAUSE_HOME)/engine $(CLAUSE_HOME)/api $(CLAUSE_HOME)/tests
-	@$(VENV)/bin/mypy --config-file $(CLAUSE_HOME)/engine/pyproject.toml $(CLAUSE_HOME)/engine/clauseai
+	@$(VENV)/bin/ruff check $(CLAUSE_HOME)
+	@$(VENV)/bin/mypy $(CLAUSE_HOME)/engine/clauseai
 
 verify: ## Fast acceptance checks
 	@./scripts/verify.sh --fast

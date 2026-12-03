@@ -73,14 +73,18 @@ if [ "$MODE" = "offline" ]; then
 fi
 
 # --- static analysis --------------------------------------------------------
-if [ -x "${CLAUSE_HOME}/.venv/bin/ruff" ] && compgen -G "${ROOT}/(engine|api|tests)/*" >/dev/null; then
-  step "ruff" "${CLAUSE_HOME}/.venv/bin/ruff" check "${ROOT}/engine" "${ROOT}/api" "${ROOT}/tests"
+RUFF="${CLAUSE_HOME}/.venv/bin/ruff"
+MYPY="${CLAUSE_HOME}/.venv/bin/mypy"
+PYTEST="${CLAUSE_HOME}/.venv/bin/pytest"
+
+if [ -x "$RUFF" ]; then
+  step "ruff" "$RUFF" check "${ROOT}"
 else
-  skip "ruff" "no Python sources outside the legacy backend yet"
+  skip "ruff" "ruff not installed"
 fi
 
-if [ -x "${CLAUSE_HOME}/.venv/bin/mypy" ] && [ -d "${ROOT}/engine/clauseai" ]; then
-  step "mypy" "${CLAUSE_HOME}/.venv/bin/mypy" --config-file "${ROOT}/engine/pyproject.toml" "${ROOT}/engine/clauseai"
+if [ -x "$MYPY" ] && [ -d "${ROOT}/engine/clauseai" ]; then
+  step "mypy" "$MYPY" "${ROOT}/engine/clauseai"
 else
   skip "mypy" "engine package not ready"
 fi
@@ -88,17 +92,17 @@ fi
 # --- python tests -----------------------------------------------------------
 if [ -d "${ROOT}/tests" ] && find "${ROOT}/tests" -name 'test_*.py' -print -quit | grep -q .; then
   if [ "$MODE" = "full" ]; then
-    step "pytest" "${CLAUSE_HOME}/.venv/bin/pytest" -c "${ROOT}/engine/pyproject.toml" "${ROOT}/tests" -q
+    step "pytest" "$PYTEST" "${ROOT}/tests" -q
   else
-    step "pytest (fast)" "${CLAUSE_HOME}/.venv/bin/pytest" -c "${ROOT}/engine/pyproject.toml" "${ROOT}/tests" -q -m "not slow and not llm"
+    step "pytest (fast)" "$PYTEST" "${ROOT}/tests" -q -m "not slow and not llm"
   fi
 else
   skip "pytest" "no tests yet"
 fi
 
 # --- legacy backend smoke ---------------------------------------------------
-if [ -f "${ROOT}/backend/requirements.txt" ] && [ -d "${ROOT}/tests/legacy" ]; then
-  step "legacy backend tests" "${CLAUSE_HOME}/.venv/bin/pytest" "${ROOT}/tests/legacy" -q
+if [ -d "${ROOT}/tests/legacy" ]; then
+  step "legacy backend tests" "$PYTEST" "${ROOT}/tests/legacy" -q
 fi
 
 # --- frontend ---------------------------------------------------------------

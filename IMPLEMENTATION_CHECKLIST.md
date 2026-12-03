@@ -108,7 +108,7 @@ make dev
    Verify: `grep -RInE "https?://(?!127\\.0\\.0\\.1|localhost)" config/ .env.example` (or manual review) → none.
    Commit: `M0-14: add local-only configuration defaults`
 
-- [ ] **M0-15 — Lint/type/test configuration**
+- [x] **M0-15 — Lint/type/test configuration**
    Files: `pyproject.toml` (root or engine), `ruff.toml`, `mypy.ini`, `pytest.ini`.
    Do: ruff (E,F,I,UP,B,SIM), mypy strict-ish for engine/api, pytest markers `unit`, `api`, `slow`, `llm`.
    Verify: `source scripts/isolated/env.sh && .venv/bin/ruff check . && .venv/bin/mypy --version`
