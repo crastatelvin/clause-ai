@@ -1,6 +1,6 @@
 # Architecture Decisions — CLAUSE AI
 
-## Author: Telvin Crasta | CC BY-NC 4.0
+## Author: Telvin Crasta | SPDX-License-Identifier: MIT
 
 ## Why two-layer analysis (regex + AI)?
 Regex patterns catch specific legal red flags instantly with zero latency.
@@ -21,10 +21,11 @@ Legal documents are read on paper. A light, paper-like interface feels
 appropriate for the domain and differentiates strongly from dark dashboards.
 Each project has a distinct visual identity.
 
-## Why CC BY-NC 4.0?
-Allows learning and non-commercial use (portfolio, education, open source)
-while preventing commercial exploitation of original architecture and design.
-Attribution requirement ensures Telvin Crasta is credited in all derivatives.
+## Why MIT?
+Permissive and embeddable: other tools and agents can reuse ClauseAI without a
+non-commercial restriction, while the copyright notice and attribution stay with
+every copy. CC BY-NC 4.0 blocked the skill/tool integration this project is
+built for, so the repository is standardized on MIT.
 
 ## Why FastAPI over Flask/Express?
 FastAPI gives automatic OpenAPI docs, built-in async, WebSocket support,

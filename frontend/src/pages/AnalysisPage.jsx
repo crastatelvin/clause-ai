@@ -1,6 +1,6 @@
 // ============================================
 // Project: CLAUSE — AI Contract Risk Analyzer
-// Author: Telvin Crasta | CC BY-NC 4.0
+// Author: Telvin Crasta | SPDX-License-Identifier: MIT
 // ============================================
 import { useState } from 'react';
 import RiskScoreGauge from '../components/RiskScoreGauge';
@@ -112,7 +112,7 @@ export default function AnalysisPage({ result, onReset }) {
       </div>
 
       <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--ink-faint)', fontSize: '0.65rem', fontFamily: 'DM Mono' }}>
-        Built by Telvin Crasta • CC BY-NC 4.0 • github.com/crastatelvin
+        Built by Telvin Crasta • MIT License • github.com/crastatelvin
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 // ============================================
 // Project: CLAUSE — AI Contract Risk Analyzer
-// Author: Telvin Crasta | CC BY-NC 4.0
+// Author: Telvin Crasta | SPDX-License-Identifier: MIT
 // ============================================
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';

@@ -2,7 +2,7 @@
 # Project: CLAUSE — AI Contract Risk Analyzer
 # Author: Telvin Crasta
 # GitHub: github.com/crastatelvin
-# License: CC BY-NC 4.0
+# License: MIT
 # Original design and architecture by Telvin Crasta
 # ============================================
 

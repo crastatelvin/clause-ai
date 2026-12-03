@@ -10,7 +10,7 @@
 [![Framer Motion](https://img.shields.io/badge/Framer_Motion-10.x-0055FF?style=for-the-badge&logo=framer&logoColor=white)](https://www.framer.com/motion/)
 [![Recharts](https://img.shields.io/badge/Recharts-2.x-22B5BF?style=for-the-badge)](https://recharts.org/)
 [![Groq](https://img.shields.io/badge/Groq-LLaMA_3.3_70B-F55036?style=for-the-badge)](https://groq.com/)
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-ef9b0f?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 
 <br/>
 
@@ -259,7 +259,7 @@ clause-ai/
 │       └── ci.yml                  # Pytest + frontend build on push/PR
 │
 ├── DECISIONS.md                    # Architecture decisions + trade-offs
-├── LICENSE                         # CC BY-NC 4.0
+├── LICENSE                         # MIT
 └── README.md
 ```
 

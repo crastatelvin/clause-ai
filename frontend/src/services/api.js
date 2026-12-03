@@ -1,7 +1,7 @@
 // ============================================
 // Project: CLAUSE — AI Contract Risk Analyzer
 // Author: Telvin Crasta
-// License: CC BY-NC 4.0
+// License: MIT
 // ============================================
 
 import axios from 'axios';

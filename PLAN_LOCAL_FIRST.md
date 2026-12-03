@@ -1114,7 +1114,7 @@ the code itself.
 
 Defaults are in bold; if you agree, I can start M0/M1 immediately.
 
-1. **License**: **MIT** / keep CC BY-NC 4.0. (MIT is better if this is meant to
+1. **License**: **MIT** / keep MIT. (MIT is better if this is meant to
    be embedded as a skill/tool by other projects.)
 2. **Auth**: **loopback no-login default + full local accounts available**
    (bootstrap admin, Argon2id, sessions, CSRF, lockout, recovery codes, roles,

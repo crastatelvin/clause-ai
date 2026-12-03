@@ -1,6 +1,6 @@
 // ============================================
 // Project: CLAUSE — AI Contract Risk Analyzer
-// Author: Telvin Crasta | CC BY-NC 4.0
+// Author: Telvin Crasta | SPDX-License-Identifier: MIT
 // ============================================
 
 export default function ExportReport({ result }) {
@@ -82,7 +82,7 @@ export default function ExportReport({ result }) {
         doc.setPage(i);
         doc.setFontSize(8);
         doc.setFont('helvetica', 'normal');
-        doc.text('Built by Telvin Crasta · CLAUSE AI · CC BY-NC 4.0', 20, 290);
+        doc.text('Built by Telvin Crasta · CLAUSE AI · MIT', 20, 290);
       }
 
       doc.save(`CLAUSE_Report_${docInfo?.filename || 'contract'}.pdf`);
