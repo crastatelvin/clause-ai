@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "project": "clause-ai",
+  "branch": "local-first",
+  "milestone": "M0",
+  "item": "M0-12",
+  "status": "done",
+  "last_commit": "2be7f1c",
+  "updated_at": "2026-12-03T09:19:15Z",
+  "completed_items": [
+    "M0-01",
+    "M0-02",
+    "M0-03",
+    "M0-04",
+    "M0-05",
+    "M0-06",
+    "M0-07",
+    "M0-08",
+    "M0-09",
+    "M0-10",
+    "M0-11",
+    "M0-12"
+  ],
+  "blocked": [],
+  "notes": "Portable uv 0.13.12 + Python 3.12.16 in .venv; Ollama 0.40.19 and llama.cpp b12939 installed under .local/. Ollama model pull pending."
+}

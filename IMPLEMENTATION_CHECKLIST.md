@@ -25,72 +25,72 @@ make dev
 
 ## M0 — Baseline, isolation, guardrails
 
-- [ ] **M0-01 — Branch and baseline tag**
+- [x] **M0-01 — Branch and baseline tag**
    Do: `git switch -c local-first && git tag baseline-2026-12-03`
    Verify: `git rev-parse --abbrev-ref HEAD` → `local-first`; `git tag --list 'baseline-*'`
    Commit: `M0-01: create local-first branch and baseline tag`
 
-- [ ] **M0-02 — Isolated gitignore**
+- [x] **M0-02 — Isolated gitignore**
    Files: `.gitignore`
    Do: add `.local/`, `data/`, `backups/`, `.venv/`, `web/node_modules/`, `web/dist/`, `config/*.local.yaml`, `.clauseai/runtime/`, `*.log`, `.env.local`.
    Verify: `git check-ignore -v .local/x data/x .venv/x web/node_modules/x`
    Commit: `M0-02: ignore isolated toolchain, data, and build artifacts`
 
-- [ ] **M0-03 — License resolution**
+- [x] **M0-03 — License resolution**
    Files: `LICENSE`, `README.md`, `NOTICE`, source headers.
    Do: standardize on **MIT** (recommended) or CC BY-NC; remove contradictory text; add `SPDX-License-Identifier: MIT` headers to new files; add a `NOTICE` with attribution and “not legal advice”.
    Verify: `grep -RIn "CC BY-NC" --exclude-dir=.git .` returns only intentional historical notes (ideally none).
    Commit: `M0-03: standardize license to MIT and add notice`
 
-- [ ] **M0-04 — Engine package skeleton**
+- [x] **M0-04 — Engine package skeleton**
    Files: `engine/pyproject.toml`, `engine/clauseai/__init__.py`, `engine/clauseai/py.typed`.
    Do: package name `clauseai`, Python `>=3.12,<3.14`, extras `api`, `mcp`, `dev`; console scripts `clause`, `clauseai-mcp`.
    Verify: `source scripts/isolated/env.sh && .venv/bin/python -c "import clauseai; print(clauseai.__version__)"`
    Commit: `M0-04: add clauseai engine package skeleton`
 
-- [ ] **M0-05 — Pinned tool versions and checksums**
+- [x] **M0-05 — Pinned tool versions and checksums**
    Files: `tools/versions.env`, `tools/checksums/*.sha256`.
    Do: pin `uv`, Ollama, llama.cpp versions/assets; document how to update.
    Verify: `bash -n tools/versions.env`; every asset has a checksum file.
    Commit: `M0-05: pin portable tool versions and checksums`
 
-- [ ] **M0-06 — Isolated environment script**
+- [x] **M0-06 — Isolated environment script**
    Files: `scripts/isolated/env.sh`.
    Do: implement the env contract from `docs/ISOLATED_SETUP.md`; guard against paths outside the repo; abort if root.
    Verify: `bash -n scripts/isolated/env.sh`; `source scripts/isolated/env.sh && echo "$CLAUSE_DATA_DIR"` → under repo.
    Commit: `M0-06: add isolated environment contract`
 
-- [ ] **M0-07 — Portable toolchain bootstrap**
+- [x] **M0-07 — Portable toolchain bootstrap**
    Files: `scripts/isolated/bootstrap_tools.sh`.
    Do: download/verify `uv`, install Python 3.12 into `.local/python`, create `.venv`, install engine deps; idempotent; `--dry-run`.
    Verify: `./scripts/isolated/bootstrap_tools.sh --dry-run`; then real run; `.venv/bin/python --version` starts with `3.12`.
    Commit: `M0-07: bootstrap portable uv and Python 3.12`
 
-- [ ] **M0-08 — Portable runtime installers**
+- [x] **M0-08 — Portable runtime installers**
    Files: `scripts/isolated/install_ollama.sh`, `scripts/isolated/install_llamacpp.sh`.
    Do: download/verify/extract into `.local/ollama` / `.local/llama.cpp`; isolated `HOME`; no systemd.
    Verify: `./scripts/isolated/install_ollama.sh --dry-run`; binary exists after install; `--version` runs.
    Commit: `M0-08: add portable Ollama and llama.cpp installers`
 
-- [ ] **M0-09 — Start/stop scripts**
+- [x] **M0-09 — Start/stop scripts**
    Files: `scripts/isolated/start.sh`, `scripts/isolated/stop.sh`.
    Do: start provider/API/web with PID files in `.local/run`; stop cleanly; `status` subcommand.
    Verify: `./scripts/isolated/start.sh --dry-run`; `./scripts/isolated/stop.sh --dry-run`.
    Commit: `M0-09: add isolated start and stop scripts`
 
-- [ ] **M0-10 — Doctor**
+- [x] **M0-10 — Doctor**
    Files: `scripts/isolated/doctor.sh`.
    Do: check Python/deps/SQLite FTS5/data dir/ports/provider/models/DB integrity; `--json`.
    Verify: `./scripts/isolated/doctor.sh --json | python -m json.tool`
    Commit: `M0-10: add environment doctor`
 
-- [ ] **M0-11 — Isolation verification**
+- [x] **M0-11 — Isolation verification**
    Files: `scripts/isolated/verify_isolation.sh`.
    Do: assert tool paths, model/data paths, loopback URLs, no sudo/global installs in scripts.
    Verify: script exits 0; deliberately break one env var and confirm it exits non-zero.
    Commit: `M0-11: add isolation verification`
 
-- [ ] **M0-12 — Status and verify runners**
+- [x] **M0-12 — Status and verify runners**
    Files: `scripts/status.sh`, `scripts/verify.sh`, `.clauseai/state.json`.
    Do: `status.sh` prints next unchecked item + blockers; `verify.sh` supports `--fast`, `--full`, `--offline`.
    Verify: `./scripts/status.sh`; `./scripts/verify.sh --fast` (allowed to be a no-op before M1).
