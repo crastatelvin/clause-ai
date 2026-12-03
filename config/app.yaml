@@ -43,7 +43,7 @@ access:
     - localhost
 
 analysis:
-  depth: standard            # quick | standard | deep
+  depth: balanced            # fast | balanced | deep
   max_document_pages: 400
   max_document_mb: 25
   section_chunk_tokens: 1800

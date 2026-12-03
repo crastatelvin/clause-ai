@@ -135,7 +135,7 @@ make dev
 
 ## M1 — Local LLM core
 
-- [ ] **M1-01 — Settings and paths**
+- [x] **M1-01 — Settings and paths**
    Files: `engine/clauseai/config.py`.
    Do: pydantic-settings; load `config/*.yaml`, env, DB overrides; resolve data/model paths; enforce offline loopback.
    Verify: unit test loads defaults, overrides via env, rejects external provider URL when offline.
