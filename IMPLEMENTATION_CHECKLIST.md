@@ -147,7 +147,7 @@ make dev
    Verify: `.venv/bin/python -c "from clauseai.models import Report; print(Report.model_json_schema()['title'])"`
    Commit: `M1-02: add domain schemas and report contract`
 
-- [ ] **M1-03 — Provider protocols and errors**
+- [x] **M1-03 — Provider protocols and errors**
    Files: `engine/clauseai/llm/base.py`, `errors.py`.
    Do: protocols, dataclasses/models, error taxonomy, timeouts.
    Verify: unit test imports and instantiates `ChatRequest`; error mapping table exists.

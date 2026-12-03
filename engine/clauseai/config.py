@@ -22,15 +22,13 @@ from urllib.parse import urlparse
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .errors import ConfigError
+
 AccessMode = Literal["loopback", "local", "lan"]
 RegistrationPolicy = Literal["bootstrap", "invite", "open", "closed"]
 Depth = Literal["fast", "balanced", "deep"]
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
-
-
-class ConfigError(RuntimeError):
-    """Raised when configuration is invalid or escapes the project."""
 
 
 # --------------------------------------------------------------------------- #
