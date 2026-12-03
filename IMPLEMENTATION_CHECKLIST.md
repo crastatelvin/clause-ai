@@ -141,7 +141,7 @@ make dev
    Verify: unit test loads defaults, overrides via env, rejects external provider URL when offline.
    Commit: `M1-01: add layered configuration and path resolution`
 
-- [ ] **M1-02 — Domain schemas**
+- [x] **M1-02 — Domain schemas**
    Files: `engine/clauseai/models.py`.
    Do: implement all schemas from `docs/IMPLEMENTATION_PLAN.md` §3; JSON examples in docstrings.
    Verify: `.venv/bin/python -c "from clauseai.models import Report; print(Report.model_json_schema()['title'])"`
