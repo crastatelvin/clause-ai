@@ -1,0 +1,83 @@
+# ClauseAI — application defaults (committed).
+# Runtime overrides: config/local.yaml (written by onboarding) and CLAUSE_* env.
+# Paths are resolved relative to the repository root; nothing is written outside.
+
+app:
+  name: ClauseAI
+  env: local              # local | test | prod
+  offline: true           # refuse non-loopback network egress when true
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  web_port: 5173
+  cors_origins:
+    - http://127.0.0.1:5173
+    - http://localhost:5173
+  max_request_mb: 32
+
+paths:
+  data_dir: data
+  upload_dir: data/uploads
+  export_dir: data/exports
+  blob_dir: data/blobs
+  backup_dir: backups
+  log_dir: .local/logs
+  rules_dir: engine/clauseai/rules
+
+access:
+  mode: loopback              # loopback | local | lan
+  registration_policy: invite # bootstrap | invite | open | closed
+  session_idle_hours: 12
+  session_absolute_days: 7
+  remember_days: 30
+  lockout_failures: 10
+  lockout_minutes: 15
+  tls:
+    enabled: false
+    cert: null
+    key: null
+  trust_proxy: false
+  allowed_hosts:
+    - 127.0.0.1
+    - localhost
+
+analysis:
+  depth: standard            # quick | standard | deep
+  max_document_pages: 400
+  max_document_mb: 25
+  section_chunk_tokens: 1800
+  section_overlap_tokens: 200
+  max_clauses: 120
+  confidence_floor: 0.45
+  language: en
+
+risk:
+  rule_engine: true
+  severity_weights:
+    critical: 40
+    high: 20
+    medium: 8
+    low: 3
+  band_thresholds:
+    low: 20
+    medium: 45
+    high: 70
+
+retrieval:
+  enabled: true
+  top_k: 8
+  bm25_weight: 1.0
+  vector_weight: 1.0
+  rrf_k: 60
+
+jobs:
+  max_workers: 1
+  max_attempts: 3
+  heartbeat_seconds: 15
+  stale_after_seconds: 120
+
+retention:
+  keep_uploads_days: 30
+  keep_exports_days: 30
+  keep_audit_days: 365

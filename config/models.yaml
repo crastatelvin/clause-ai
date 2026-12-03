@@ -1,0 +1,48 @@
+# ClauseAI — provider and task routing defaults (committed).
+# Overrides: config/local.yaml, then CLAUSE_* environment variables, then the
+# settings stored in the database (the web UI). No secrets belong in this file.
+
+providers:
+  ollama:
+    type: ollama
+    base_url: http://127.0.0.1:11435
+    enabled: true
+  llamacpp:
+    type: openai_compat
+    base_url: http://127.0.0.1:8080/v1
+    enabled: false
+  mock:
+    type: mock
+    enabled: false
+
+tasks:
+  analysis:
+    provider: ollama
+    model: qwen2.5:7b-instruct-q4_K_M
+    temperature: 0.2
+    max_tokens: 1600
+    context: 16384
+    timeout_s: 300
+  section:
+    provider: ollama
+    model: qwen2.5:3b-instruct-q4_K_M
+    temperature: 0.1
+    max_tokens: 700
+    context: 8192
+    timeout_s: 180
+  chat:
+    provider: ollama
+    model: qwen2.5:7b-instruct-q4_K_M
+    temperature: 0.3
+    max_tokens: 900
+    context: 16384
+    timeout_s: 180
+  embeddings:
+    provider: ollama
+    model: nomic-embed-text
+    dimensions: 768
+    batch_size: 32
+
+fallbacks:
+  analysis: [llamacpp, mock]
+  chat: [llamacpp, mock]

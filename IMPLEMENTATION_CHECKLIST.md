@@ -102,7 +102,7 @@ make dev
    Verify: `make -n dev` shows only project-local paths.
    Commit: `M0-13: add isolated Makefile targets`
 
-- [ ] **M0-14 — Local env example and config defaults**
+- [x] **M0-14 — Local env example and config defaults**
    Files: `.env.example`, `config/models.yaml`, `config/app.yaml`.
    Do: local provider URLs, ports, data dir, offline flag, analysis defaults; no secrets.
    Verify: `grep -RInE "https?://(?!127\\.0\\.0\\.1|localhost)" config/ .env.example` (or manual review) → none.
