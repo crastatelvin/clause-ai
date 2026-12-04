@@ -243,7 +243,7 @@ make dev
    Verify: mock stream yields tokens; history truncation test; no API key anywhere.
    Commit: `M1-18: add streaming chat service`
 
-- [ ] **M1-19 — Provider contract tests**
+- [x] **M1-19 — Provider contract tests**
    Files: `tests/llm/*`.
    Do: respx-based tests for Ollama/OpenAI-compat/mock; streaming, errors, timeouts.
    Verify: `pytest tests/llm -q`
