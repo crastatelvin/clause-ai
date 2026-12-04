@@ -195,7 +195,7 @@ make dev
    Verify: unit test never exceeds budget; cuts on boundary; handles tiny context.
    Commit: `M1-10: add token budgeting and context fitting`
 
-- [ ] **M1-11 — Prompts v1**
+- [x] **M1-11 — Prompts v1**
    Files: `engine/clauseai/prompts/analysis_v1.md`, `section_v1.md`, `chat_v1.md`, `registry.py`.
    Do: system/user templates, schema blocks, delimiters, untrusted-data instruction, citation instruction; prompt hash.
    Verify: unit test renders prompt with sample; hash changes when file changes.
