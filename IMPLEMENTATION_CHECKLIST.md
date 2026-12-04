@@ -177,7 +177,7 @@ make dev
    Verify: unit test fallback from unavailable primary to mock; unknown provider raises `ConfigError`.
    Commit: `M1-07: add provider factory and task router`
 
-- [ ] **M1-08 — Model registry and health**
+- [x] **M1-08 — Model registry and health**
    Files: `config/models.yaml`, `engine/clauseai/llm/registry.py`.
    Do: load/merge providers/tasks; list installed models; recommendations by RAM/GPU.
    Verify: unit test profile→model mapping; `clause models --json` (after CLI stub) or Python call.

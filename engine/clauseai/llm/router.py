@@ -125,9 +125,7 @@ class LLMRouter:
                 result = provider.chat(req)
             except ProviderError as exc:
                 errors.append(exc)
-                self._record(
-                    task, provider, req.model, started, ok=False, error=exc
-                )
+                self._record(task, provider, req.model, started, ok=False, error=exc)
                 continue
             self._record(task, provider, req.model, started, ok=True, usage=result.usage)
             return result

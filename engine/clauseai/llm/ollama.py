@@ -139,6 +139,7 @@ class OllamaProvider:
                     size_bytes=_as_int(entry.get("size")),
                     context_length=_context_length(details),
                     capabilities=capabilities,
+                    digest=_as_str(entry.get("digest")),
                 )
             )
         return models
@@ -248,6 +249,10 @@ def _as_int(value: object) -> int | None:
     if isinstance(value, float):
         return int(value)
     return None
+
+
+def _as_str(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
 
 
 def _context_length(details: object) -> int | None:

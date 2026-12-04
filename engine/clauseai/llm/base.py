@@ -71,6 +71,7 @@ class ModelInfo(BaseModel):
     context_length: int | None = Field(default=None, ge=1)
     capabilities: list[str] = Field(default_factory=list)
     installed: bool = True
+    digest: str | None = None
 
 
 class ProviderStatus(BaseModel):
