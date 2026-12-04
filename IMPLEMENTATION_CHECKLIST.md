@@ -165,7 +165,7 @@ make dev
    Verify: `respx` contract tests for success, 404, 500, timeout, malformed NDJSON.
    Commit: `M1-05: add Ollama provider`
 
-- [ ] **M1-06 — OpenAI-compatible provider**
+- [x] **M1-06 — OpenAI-compatible provider**
    Files: `engine/clauseai/llm/openai_compat.py`.
    Do: health/models/chat/stream/embed; SSE; json_schema fallback on 400.
    Verify: `respx` tests for llama.cpp/LM Studio response shapes.
