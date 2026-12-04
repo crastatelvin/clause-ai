@@ -55,14 +55,14 @@ analysis:
 risk:
   rule_engine: true
   severity_weights:
-    critical: 40
-    high: 20
-    medium: 8
-    low: 3
-  band_thresholds:
-    low: 20
-    medium: 45
+    critical: 90
     high: 70
+    medium: 45
+    low: 20
+  band_thresholds:
+    low: 35
+    medium: 55
+    high: 75
 
 retrieval:
   enabled: true

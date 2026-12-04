@@ -29,9 +29,23 @@ from .rules import (
     load_pack,
     match_rules,
 )
+from .scoring import (
+    BASELINE_SCORE,
+    DEFAULT_BANDS,
+    DEFAULT_WEIGHTS,
+    FORMULA_VERSION,
+    compute_dimension_scores,
+    compute_risk_score,
+    risk_level,
+    scoring_from_config,
+)
 
 __all__ = [
+    "BASELINE_SCORE",
+    "DEFAULT_BANDS",
     "DEFAULT_PACK",
+    "DEFAULT_WEIGHTS",
+    "FORMULA_VERSION",
     "MAX_CLAUSES",
     "MAX_SECTIONS",
     "MIN_CLAUSE_CHARS",
@@ -46,6 +60,8 @@ __all__ = [
     "assign_sections",
     "clause_for_offset",
     "classify_clause",
+    "compute_dimension_scores",
+    "compute_risk_score",
     "default_pack",
     "detect_sections",
     "evaluate",
@@ -53,5 +69,7 @@ __all__ = [
     "find_missing",
     "load_pack",
     "match_rules",
+    "risk_level",
+    "scoring_from_config",
     "split_clauses",
 ]

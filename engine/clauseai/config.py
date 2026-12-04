@@ -180,11 +180,12 @@ class RiskSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rule_engine: bool = True
+    # Formula version 1 weights (mean severity weight) and band upper bounds.
     severity_weights: dict[str, int] = Field(
-        default_factory=lambda: {"critical": 40, "high": 20, "medium": 8, "low": 3}
+        default_factory=lambda: {"critical": 90, "high": 70, "medium": 45, "low": 20}
     )
     band_thresholds: dict[str, int] = Field(
-        default_factory=lambda: {"low": 20, "medium": 45, "high": 70}
+        default_factory=lambda: {"low": 35, "medium": 55, "high": 75}
     )
 
 

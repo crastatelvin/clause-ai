@@ -219,7 +219,7 @@ make dev
    Verify: existing risk tests pass against new engine.
    Commit: `M1-14: port risk rules to YAML engine`
 
-- [ ] **M1-15 — Scoring v1 (port)**
+- [x] **M1-15 — Scoring v1 (port)**
    Files: `engine/clauseai/analysis/scoring.py`.
    Do: port score/counts/levels; `formula_version="1"`; keep output shape.
    Verify: existing level boundary tests pass.
