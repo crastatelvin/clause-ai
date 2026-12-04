@@ -93,8 +93,7 @@ def parse_document(
         raise DocumentEmpty("uploaded file is empty")
     if len(data) > active.max_bytes:
         raise DocumentTooLarge(
-            f"file is {_human_size(len(data))}; the limit is "
-            f"{_human_size(active.max_bytes)}"
+            f"file is {_human_size(len(data))}; the limit is {_human_size(active.max_bytes)}"
         )
 
     file_type = detect_file_type(safe_name, data)

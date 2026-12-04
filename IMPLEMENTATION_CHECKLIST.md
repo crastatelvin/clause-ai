@@ -207,7 +207,7 @@ make dev
    Verify: pytest for txt/docx/pdf (skip if sample PDF absent); encrypted PDF raises typed error.
    Commit: `M1-12: add multi-format document parsing`
 
-- [ ] **M1-13 — Clause and section extraction v1**
+- [x] **M1-13 — Clause and section extraction v1**
    Files: `engine/clauseai/analysis/clauses.py`.
    Do: port splitter; preserve full clause text; offsets; section detection; deterministic ids.
    Verify: offsets slice back to original; 50-clause cap configurable; full text preserved.
