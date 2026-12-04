@@ -159,7 +159,7 @@ make dev
    Verify: unit test chat + stream + failure modes.
    Commit: `M1-04: add deterministic mock provider`
 
-- [ ] **M1-05 — Ollama provider**
+- [x] **M1-05 — Ollama provider**
    Files: `engine/clauseai/llm/ollama.py`.
    Do: health/models/chat/stream/embed; NDJSON; schema format; timeouts; error mapping.
    Verify: `respx` contract tests for success, 404, 500, timeout, malformed NDJSON.
