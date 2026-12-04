@@ -29,15 +29,19 @@ from ..analysis import (
     split_clauses,
 )
 from ..errors import ValidationFailed
+from ..llm.router import LLMRouter
 from ..models import (
     AIAnalysis,
     AnalysisOptions,
     Coverage,
+    Depth,
     DocumentInfo,
     Provenance,
     Report,
 )
 from ..parsing import ParsedDocument, ParseLimits, parse_document
+from ..prompts import PromptRegistry
+from .llm_analysis import run_analysis_stage
 
 Stage = Literal[
     "queued",
@@ -88,10 +92,12 @@ def analyze(
     *,
     progress: ProgressFn | None = None,
     pack: RulePack | None = None,
+    router: LLMRouter | None = None,
+    prompts: PromptRegistry | None = None,
     max_clauses: int = MAX_CLAUSES,
     analysis_id: str | None = None,
 ) -> Report:
-    """Run extract → rules → score → build over already-parsed text."""
+    """Run extract → rules → score → optional LLM → build over parsed text."""
     if not text.strip():
         raise ValidationFailed("document text is empty; nothing to analyse")
 
@@ -110,18 +116,47 @@ def analyze(
     risk_score = compute_risk_score(rules_result.findings, rules_result.missing)
     dimensions = compute_dimension_scores(rules_result.findings)
 
-    _emit(progress, "llm", "LLM stage not enabled in rules-only mode", 80)
-    ai_analysis = AIAnalysis.disabled("LLM analysis is not enabled in rules-only mode")
+    if options.use_llm and options.depth != Depth.fast and router is not None:
+        _emit(progress, "llm", "running local model", 80)
+        stage = run_analysis_stage(
+            text,
+            structure.clauses,
+            structure.sections,
+            rules_result.findings,
+            rules_result.missing,
+            options,
+            router=router,
+            prompts=prompts,
+        )
+        ai_analysis = stage.ai
+        coverage = Coverage(
+            sections_total=len(structure.sections),
+            sections_analyzed=stage.sections_analyzed,
+            chars_total=len(text),
+            chars_analyzed=stage.chars_analyzed,
+            truncated=stage.truncated,
+            strategy=stage.strategy,
+        )
+        provider = stage.provider
+        model = stage.model
+        prompt_version = stage.prompt_version
+    else:
+        reason = _llm_disabled_reason(options, router)
+        _emit(progress, "llm", reason, 80)
+        ai_analysis = AIAnalysis.disabled(reason)
+        coverage = Coverage(
+            sections_total=len(structure.sections),
+            sections_analyzed=len(structure.sections),
+            chars_total=len(text),
+            chars_analyzed=len(text),
+            truncated=False,
+            strategy="rules_only",
+        )
+        provider = "rules"
+        model = "rules-only"
+        prompt_version = "none"
 
     _emit(progress, "building", "assembling report", 90)
-    coverage = Coverage(
-        sections_total=len(structure.sections),
-        sections_analyzed=len(structure.sections),
-        chars_total=len(text),
-        chars_analyzed=len(text),
-        truncated=False,
-        strategy="rules_only",
-    )
     duration_ms = int((time.perf_counter() - started) * 1000)
     report = Report(
         analysis_id=analysis_id or _new_analysis_id(),
@@ -138,9 +173,9 @@ def analyze(
         provenance=Provenance(
             app_version=__version__,
             rules_version=f"{active_pack.name}_v{active_pack.version}",
-            prompt_version="none",
-            provider="rules",
-            model="rules-only",
+            prompt_version=prompt_version,
+            provider=provider,
+            model=model,
             generated_at=datetime.now(UTC),
             duration_ms=duration_ms,
         ),
@@ -163,6 +198,8 @@ def analyze_bytes(
     limits: ParseLimits | None = None,
     progress: ProgressFn | None = None,
     pack: RulePack | None = None,
+    router: LLMRouter | None = None,
+    prompts: PromptRegistry | None = None,
     max_clauses: int = MAX_CLAUSES,
     analysis_id: str | None = None,
     created_at: datetime | None = None,
@@ -178,6 +215,8 @@ def analyze_bytes(
         options,
         progress=progress,
         pack=pack,
+        router=router,
+        prompts=prompts,
         max_clauses=max_clauses,
         analysis_id=analysis_id,
     )
@@ -201,6 +240,16 @@ def document_from_parsed(
         char_count=parsed.char_count,
         created_at=created_at or datetime.now(UTC),
     )
+
+
+def _llm_disabled_reason(options: AnalysisOptions, router: LLMRouter | None) -> str:
+    if not options.use_llm:
+        return "LLM analysis disabled by request"
+    if options.depth == Depth.fast:
+        return "LLM analysis skipped because depth is fast"
+    if router is None:
+        return "no model router configured"
+    return "LLM analysis unavailable"
 
 
 def _new_analysis_id() -> str:

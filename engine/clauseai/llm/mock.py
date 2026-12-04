@@ -41,17 +41,24 @@ def _stable_seed(text: str) -> int:
     return int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16)
 
 
-def _schema_skeleton(schema: dict[str, Any], depth: int = 0) -> Any:
+def _schema_skeleton(
+    schema: dict[str, Any],
+    depth: int = 0,
+    root: dict[str, Any] | None = None,
+) -> Any:
     """Build a minimal valid-looking object from a JSON schema.
 
     Only used by the mock; unknown constructs fall back to a string so the
-    caller still receives parseable JSON.
+    caller still receives parseable JSON. Local ``$ref`` values are resolved so
+    nested pydantic models produce complete objects rather than ``{}``.
     """
-    if depth > 6:
+    if depth > 8:
         return None
+    root = root if root is not None else schema
 
     if "$ref" in schema:
-        return {}
+        resolved = _resolve_ref(schema["$ref"], root)
+        return _schema_skeleton(resolved, depth + 1, root) if resolved else {}
     if "enum" in schema and schema["enum"]:
         return schema["enum"][0]
     if "const" in schema:
@@ -65,14 +72,14 @@ def _schema_skeleton(schema: dict[str, Any], depth: int = 0) -> Any:
         properties: dict[str, Any] = schema.get("properties") or {}
         required = schema.get("required") or list(properties)
         return {
-            name: _schema_skeleton(prop, depth + 1)
+            name: _schema_skeleton(prop, depth + 1, root)
             for name, prop in properties.items()
             if name in required
         }
     if kind == "array":
         items = schema.get("items") or {"type": "string"}
         count = max(1, int(schema.get("minItems") or 1))
-        return [_schema_skeleton(items, depth + 1) for _ in range(min(count, 3))]
+        return [_schema_skeleton(items, depth + 1, root) for _ in range(min(count, 3))]
     if kind in {"integer", "number"}:
         if "minimum" in schema:
             return schema["minimum"]
@@ -84,6 +91,18 @@ def _schema_skeleton(schema: dict[str, Any], depth: int = 0) -> Any:
     if kind == "null":
         return None
     return "mock"
+
+
+def _resolve_ref(ref: Any, root: dict[str, Any]) -> dict[str, Any] | None:
+    if not isinstance(ref, str) or not ref.startswith("#/"):
+        return None
+    node: Any = root
+    for part in ref[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    return node if isinstance(node, dict) else None
 
 
 class MockProvider:

@@ -231,7 +231,7 @@ make dev
    Verify: analyze `sample_docs/sample_nda.txt` with `--no-llm`; report schema validates.
    Commit: `M1-16: add rules-only analysis pipeline`
 
-- [ ] **M1-17 — LLM analysis stage**
+- [x] **M1-17 — LLM analysis stage**
    Files: `engine/clauseai/services/analyze.py`, `prompts/analysis_v1.md`, `llm/structured.py`.
    Do: single-pass analysis; map-reduce when over budget; `AIAnalysis`; graceful fallback.
    Verify: with `MockProvider`, report has `ai_analysis.status="ok"`; malformed mock → `partial`/`error`, report still valid.

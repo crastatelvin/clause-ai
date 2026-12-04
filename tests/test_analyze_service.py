@@ -105,7 +105,7 @@ def test_rules_only_mode_disables_the_llm_stage() -> None:
     report, _ = _analyze_sample()
 
     assert report.ai_analysis.status == "disabled"
-    assert "rules-only" in (report.ai_analysis.error or "")
+    assert "disabled" in (report.ai_analysis.error or "")
     assert report.coverage.strategy == "rules_only"
     assert report.provenance.provider == "rules"
     assert report.provenance.model == "rules-only"
