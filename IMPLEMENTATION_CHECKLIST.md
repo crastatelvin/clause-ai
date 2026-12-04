@@ -237,7 +237,7 @@ make dev
    Verify: with `MockProvider`, report has `ai_analysis.status="ok"`; malformed mock → `partial`/`error`, report still valid.
    Commit: `M1-17: add LLM analysis stage with fallback`
 
-- [ ] **M1-18 — Chat service**
+- [x] **M1-18 — Chat service**
    Files: `engine/clauseai/services/chat.py`.
    Do: history, context builder, streaming, stop, usage; no RAG yet (full-context truncated).
    Verify: mock stream yields tokens; history truncation test; no API key anywhere.

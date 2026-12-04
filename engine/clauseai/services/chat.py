@@ -1,0 +1,389 @@
+"""Grounded chat over a finished report, with streaming and bounded context.
+
+No retrieval yet: the report summary, risk findings, and as many whole clauses
+as fit in the chat task's context window are sent directly. Retrieval replaces
+the clause packing in a later milestone; the prompt contract and event stream
+stay the same, so the API does not change when it does.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
+from typing import Literal
+
+from ..llm.base import Message, Usage, estimate_tokens
+from ..llm.budget import TextUnit, fit_units, prompt_budget
+from ..llm.router import LLMRouter
+from ..models import Report, Severity
+from ..prompts import PromptRegistry, default_registry
+
+MAX_HISTORY_TOKENS = 1500
+MAX_CONTEXT_TOKENS = 4000
+MAX_RISK_LINES = 50
+MAX_MISSING_LINES = 20
+HISTORY_OVERHEAD_TOKENS = 4
+
+ChatEventType = Literal["token", "usage", "done", "error"]
+
+
+@dataclass(frozen=True, slots=True)
+class ChatEvent:
+    type: ChatEventType
+    text: str = ""
+    usage: Usage | None = None
+    error: str | None = None
+    finish_reason: str | None = None
+    citations: tuple[str, ...] = ()
+    context_truncated: bool = False
+    history_dropped: int = 0
+
+    def to_dict(self) -> dict[str, object]:
+        payload: dict[str, object] = {"type": self.type}
+        if self.text:
+            payload["text"] = self.text
+        if self.usage is not None:
+            payload["usage"] = self.usage.model_dump()
+        if self.error:
+            payload["error"] = self.error
+        if self.finish_reason:
+            payload["finish_reason"] = self.finish_reason
+        if self.citations:
+            payload["citations"] = list(self.citations)
+        if self.context_truncated:
+            payload["context_truncated"] = True
+        if self.history_dropped:
+            payload["history_dropped"] = self.history_dropped
+        return payload
+
+
+@dataclass(frozen=True, slots=True)
+class ChatContext:
+    text: str
+    tokens: int
+    clauses_included: tuple[str, ...]
+    truncated: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ChatReply:
+    text: str
+    usage: Usage
+    finish_reason: str
+    citations: tuple[str, ...]
+    context_truncated: bool
+    history_dropped: int
+    prompt_version: str
+    provider: str
+    model: str
+    duration_ms: int
+
+
+def build_report_context(report: Report, *, max_tokens: int = MAX_CONTEXT_TOKENS) -> ChatContext:
+    """Render the report summary plus whole clauses up to ``max_tokens``."""
+    lines = [
+        f"Document: {report.document.filename}",
+        f"Document type: {report.ai_analysis.document_type}",
+        f"Overall risk: {report.risk_score.level} ({report.risk_score.overall}/100)",
+        f"Findings: {_counts_line(report)}",
+        "",
+        "Rule findings:",
+    ]
+    for risk in report.risks[:MAX_RISK_LINES]:
+        clause = _clause_reference(report, risk.evidence.char_start)
+        lines.append(
+            f"- {risk.name} [{risk.severity.value}] "
+            f"(clause {clause or 'unknown'}): {risk.explanation}"
+        )
+    if not report.risks:
+        lines.append("- none")
+
+    lines.extend(["", "Missing protections:"])
+    for item in report.missing_clauses[:MAX_MISSING_LINES]:
+        lines.append(f"- {item.name} [{item.importance.value}]: {item.rationale}")
+    if not report.missing_clauses:
+        lines.append("- none")
+
+    header = "\n".join(lines)
+    header_tokens = estimate_tokens(header)
+    clause_budget = max(0, max_tokens - header_tokens - 32)
+
+    units = [
+        TextUnit(id=clause.id, text=f"[{clause.id}] {clause.text}", section=clause.section)
+        for clause in report.clauses
+    ]
+    fit = fit_units(units, clause_budget) if units and clause_budget > 0 else None
+
+    parts = [header]
+    if fit is not None and fit.text:
+        parts.extend(["", "Contract clauses:", fit.text])
+    text = "\n".join(parts)
+    included = tuple(unit.id for unit in fit.units) if fit is not None else ()
+    truncated = (
+        bool(units)
+        if fit is None
+        else not fit.coverage.complete or fit.coverage.trimmed
+    )
+    return ChatContext(
+        text=text,
+        tokens=estimate_tokens(text),
+        clauses_included=included,
+        truncated=truncated,
+    )
+
+
+def truncate_history(
+    history: Sequence[Message], *, max_tokens: int = MAX_HISTORY_TOKENS
+) -> tuple[list[Message], int]:
+    """Keep the newest turns that fit, dropping oldest first.
+
+    A single newest turn larger than the whole budget is shortened rather than
+    dropped: losing the user's actual question is worse than losing detail.
+    """
+    if max_tokens <= 0:
+        return [], len(history)
+
+    kept: list[Message] = []
+    used = 0
+    for message in reversed(history):
+        cost = estimate_tokens(message.content) + HISTORY_OVERHEAD_TOKENS
+        if used + cost <= max_tokens:
+            kept.append(message)
+            used += cost
+            continue
+        if not kept:
+            budget_chars = max(1, (max_tokens - HISTORY_OVERHEAD_TOKENS) * 4)
+            trimmed = message.content[:budget_chars].rstrip() + "…"
+            kept.append(message.model_copy(update={"content": trimmed}))
+        break
+
+    kept.reverse()
+    return kept, len(history) - len(kept)
+
+
+def stream_chat(
+    report: Report,
+    history: Sequence[Message],
+    question: str,
+    *,
+    router: LLMRouter,
+    prompts: PromptRegistry | None = None,
+    max_history_tokens: int = MAX_HISTORY_TOKENS,
+    context_tokens: int | None = None,
+    stop: Callable[[], bool] | None = None,
+) -> Iterator[ChatEvent]:
+    """Stream an answer. The caller can stop between any two tokens."""
+    if not question.strip():
+        yield ChatEvent(type="error", error="question is empty")
+        return
+
+    registry = prompts or default_registry()
+    prompt = registry.get("chat")
+    task = router.models.task("chat")
+
+    probe = prompt.render({"report_context": "", "history": "", "question": ""})
+    overhead = estimate_tokens(probe.system) + estimate_tokens(probe.user)
+    budget = prompt_budget(task.context, task.max_tokens, overhead_tokens=overhead)
+
+    question_tokens = estimate_tokens(question)
+    available = max(1, budget - question_tokens)
+    history_budget = min(max_history_tokens, max(1, available // 4))
+    trimmed_history, dropped = truncate_history(history, max_tokens=history_budget)
+    context_budget = (
+        min(MAX_CONTEXT_TOKENS, max(1, available - history_budget))
+        if context_tokens is None
+        else context_tokens
+    )
+    context = build_report_context(report, max_tokens=context_budget)
+
+    rendered = prompt.render(
+        {
+            "report_context": context.text,
+            "history": _history_text(trimmed_history),
+            "question": question.strip(),
+        }
+    )
+    request = router.build_request(
+        "chat",
+        rendered.messages(),
+        stop=["\nUser:", "\nAssistant:"],
+    )
+
+    answer: list[str] = []
+    usage = Usage()
+    for event in router.stream("chat", request):
+        if stop is not None and stop():
+            yield ChatEvent(
+                type="done",
+                finish_reason="stopped",
+                text="".join(answer),
+                context_truncated=context.truncated,
+                history_dropped=dropped,
+            )
+            return
+        if event.type == "token":
+            chunk = event.text or ""
+            answer.append(chunk)
+            yield ChatEvent(type="token", text=chunk)
+        elif event.type == "usage" and event.usage is not None:
+            usage = event.usage
+            yield ChatEvent(type="usage", usage=usage)
+        elif event.type == "error":
+            yield ChatEvent(
+                type="error",
+                error=event.error or "model stream failed",
+                text="".join(answer),
+                context_truncated=context.truncated,
+                history_dropped=dropped,
+            )
+            return
+        elif event.type == "done":
+            text = "".join(answer)
+            citations = extract_citations(text, report)
+            yield ChatEvent(
+                type="done",
+                finish_reason="stop",
+                usage=usage,
+                citations=citations,
+                text=text,
+                context_truncated=context.truncated,
+                history_dropped=dropped,
+            )
+            return
+
+    text = "".join(answer)
+    yield ChatEvent(
+        type="done",
+        finish_reason="stop",
+        usage=usage,
+        citations=extract_citations(text, report),
+        text=text,
+        context_truncated=context.truncated,
+        history_dropped=dropped,
+    )
+
+
+def complete_chat(
+    report: Report,
+    history: Sequence[Message],
+    question: str,
+    *,
+    router: LLMRouter,
+    prompts: PromptRegistry | None = None,
+    max_history_tokens: int = MAX_HISTORY_TOKENS,
+    stop: Callable[[], bool] | None = None,
+) -> ChatReply:
+    """Consume the stream and return the final answer with provenance."""
+    started = time.perf_counter()
+    text: list[str] = []
+    usage = Usage()
+    finish_reason = "stop"
+    citations: tuple[str, ...] = ()
+    context_truncated = False
+    dropped = 0
+    error: str | None = None
+
+    registry = prompts or default_registry()
+    for event in stream_chat(
+        report,
+        history,
+        question,
+        router=router,
+        prompts=registry,
+        max_history_tokens=max_history_tokens,
+        stop=stop,
+    ):
+        if event.type == "token":
+            text.append(event.text)
+        elif event.type == "usage" and event.usage is not None:
+            usage = event.usage
+        elif event.type == "done":
+            finish_reason = event.finish_reason or "stop"
+            citations = event.citations
+            context_truncated = event.context_truncated
+            dropped = event.history_dropped
+            if event.usage is not None:
+                usage = event.usage
+        elif event.type == "error":
+            error = event.error
+            finish_reason = "error"
+
+    provider, model = _provenance(router)
+    return ChatReply(
+        text="".join(text),
+        usage=usage,
+        finish_reason=finish_reason if error is None else "error",
+        citations=citations,
+        context_truncated=context_truncated,
+        history_dropped=dropped,
+        prompt_version=registry.version_string(),
+        provider=provider,
+        model=model,
+        duration_ms=int((time.perf_counter() - started) * 1000),
+    )
+
+
+def extract_citations(text: str, report: Report) -> tuple[str, ...]:
+    """Return known clause ids cited as ``[c3]`` or plain ``c3``."""
+    known = {clause.id for clause in report.clauses}
+    found: list[str] = []
+    for token in text.replace("[", " ").replace("]", " ").split():
+        candidate = token.strip(".,;:()").lower()
+        if candidate in known and candidate not in found:
+            found.append(candidate)
+    return tuple(found)
+
+
+def _history_text(history: Sequence[Message]) -> str:
+    if not history:
+        return "(no previous messages)"
+    lines: list[str] = []
+    for message in history:
+        role = "User" if message.role == "user" else "Assistant"
+        lines.append(f"{role}: {message.content}")
+    return "\n".join(lines)
+
+
+def _counts_line(report: Report) -> str:
+    counts = report.risk_score.counts
+    return (
+        ", ".join(
+            f"{counts[severity]} {severity.value}"
+            for severity in (
+                Severity.critical,
+                Severity.high,
+                Severity.medium,
+                Severity.low,
+            )
+            if counts[severity]
+        )
+        or "none"
+    )
+
+
+def _clause_reference(report: Report, offset: int) -> str | None:
+    for clause in report.clauses:
+        if clause.char_start <= offset < clause.char_end:
+            return clause.id
+    return None
+
+
+def _provenance(router: LLMRouter) -> tuple[str, str]:
+    try:
+        provider, config = router.for_task("chat")
+    except Exception:  # noqa: BLE001 - reporting must not fail the reply
+        return "unknown", "unknown"
+    return provider.name, config.model
+
+
+__all__ = [
+    "ChatContext",
+    "ChatEvent",
+    "ChatReply",
+    "build_report_context",
+    "complete_chat",
+    "extract_citations",
+    "stream_chat",
+    "truncate_history",
+]
