@@ -249,7 +249,7 @@ make dev
    Verify: `pytest tests/llm -q`
    Commit: `M1-19: add provider contract tests`
 
-- [ ] **M1-20 — M1 integration test**
+- [x] **M1-20 — M1 integration test**
    Files: `tests/integration/test_local_analysis.py`.
    Do: parse sample → rules → mock LLM → report; assert schema, offsets, counts, provenance.
    Verify: `pytest tests/integration -q`
