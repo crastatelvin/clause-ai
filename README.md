@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/clause-logo.png" alt="CLAUSE AI logo" width="180"/>
+
 # ⚖️ CLAUSE AI
 
 ### An AI Contract Risk Analyzer — Upload a Contract, Get a Lawyer-Grade Risk Report in Seconds
