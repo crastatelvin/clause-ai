@@ -171,7 +171,7 @@ make dev
    Verify: `respx` tests for llama.cpp/LM Studio response shapes.
    Commit: `M1-06: add OpenAI-compatible local provider`
 
-- [ ] **M1-07 — Provider factory and router**
+- [x] **M1-07 — Provider factory and router**
    Files: `engine/clauseai/llm/factory.py`, `router.py`.
    Do: build by config; task routing; fallbacks; model-run recording hook.
    Verify: unit test fallback from unavailable primary to mock; unknown provider raises `ConfigError`.
