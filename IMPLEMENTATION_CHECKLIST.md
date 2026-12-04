@@ -183,7 +183,7 @@ make dev
    Verify: unit test profile→model mapping; `clause models --json` (after CLI stub) or Python call.
    Commit: `M1-08: add model registry and hardware recommendations`
 
-- [ ] **M1-09 — JSON extraction and repair**
+- [x] **M1-09 — JSON extraction and repair**
    Files: `engine/clauseai/llm/structured.py`, `jsonrepair.py`.
    Do: fenced-code strip, balanced-object extract, trailing comma/smart quote/control char fixes, truncation close, validation, retry, salvage.
    Verify: unit tests with 10 malformed fixtures; at least 8 repair to valid; all return typed status.
