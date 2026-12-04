@@ -201,7 +201,7 @@ make dev
    Verify: unit test renders prompt with sample; hash changes when file changes.
    Commit: `M1-11: add versioned prompt templates`
 
-- [ ] **M1-12 — Parsing modules**
+- [x] **M1-12 — Parsing modules**
    Files: `engine/clauseai/parsing/pdf.py`, `docx.py`, `text.py`, `extract.py`.
    Do: port existing parser; add page count, encrypted-PDF error, decode fallback, size guards.
    Verify: pytest for txt/docx/pdf (skip if sample PDF absent); encrypted PDF raises typed error.
