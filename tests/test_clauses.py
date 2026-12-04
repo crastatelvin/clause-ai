@@ -160,13 +160,13 @@ def test_clause_for_offset_finds_the_containing_clause() -> None:
 
 
 def test_heading_wins_over_passing_mentions_in_body() -> None:
-    clause = (
-        "3. CONFIDENTIALITY\n"
-        "The Employee shall return confidential material on termination."
-    )
+    clause = "3. CONFIDENTIALITY\nThe Employee shall return confidential material on termination."
 
     assert classify_clause(clause) == "confidentiality"
-    assert classify_clause("4. LIMITATION OF LIABILITY\nFees already paid stay payable.") == "liability"
+    assert (
+        classify_clause("4. LIMITATION OF LIABILITY\nFees already paid stay payable.")
+        == "liability"
+    )
 
 
 def test_classification_covers_common_clause_types() -> None:

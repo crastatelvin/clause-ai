@@ -213,7 +213,7 @@ make dev
    Verify: offsets slice back to original; 50-clause cap configurable; full text preserved.
    Commit: `M1-13: add clause and section extraction`
 
-- [ ] **M1-14 — Rule engine v1 (port)**
+- [x] **M1-14 — Rule engine v1 (port)**
    Files: `engine/clauseai/analysis/rules.py`, `rules/core.yaml`.
    Do: port 18 rules to YAML; single-match behavior initially; stable finding ids.
    Verify: existing risk tests pass against new engine.

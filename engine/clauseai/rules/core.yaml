@@ -1,0 +1,357 @@
+# ClauseAI core rule pack (generic jurisdiction).
+#
+# Patterns are Python regexes and are validated when the pack loads, so a typo
+# fails at startup instead of silently never matching. `require_context` keeps
+# a keyword from firing on an incidental mention; `negative_patterns` suppress
+# a match when the surrounding text negates or carves it out.
+version: 1
+name: core
+jurisdiction: generic
+
+rules:
+  - id: unlimited_liability
+    name: Unlimited Liability
+    dimension: liability
+    severity: critical
+    confidence: 0.9
+    patterns:
+      - '(?i)\bunlimited liability\b'
+      - '(?i)\bliab(le|ility) for (any and )?all\b'
+      - '(?i)\bindemnif\w*[^.]{0,80}without limit'
+      - '(?i)\bindemnif\w*[^.]{0,80}all (loss|claims)\b'
+    negative_patterns:
+      - '(?i)\bnot (be )?liable for (any and )?all\b'
+      - '(?i)\bno unlimited liability\b'
+    require_context: [liabilit, indemnif, damages]
+    explanation: This clause exposes you to unlimited financial liability with no cap.
+    recommendation: Negotiate a liability cap equal to fees paid or three months of contract value.
+    tags: [indemnity, uncapped]
+
+  - id: unilateral_termination
+    name: One-Sided Termination
+    dimension: termination
+    severity: high
+    confidence: 0.85
+    patterns:
+      - '(?i)\bterminate\b[^.]{0,60}\bat (any time|will|sole discretion)\b'
+      - '(?i)\beither party may terminate\b[^.]{0,40}\bimmediately\b'
+      - '(?i)\bcompany may terminate\b[^.]{0,40}\bwithout cause\b'
+    negative_patterns:
+      - '(?i)\bmutual(ly)? terminat'
+      - '(?i)\beither party may terminate with\b[^.]{0,20}\bnotice\b'
+    require_context: [terminat, cancel, notice]
+    explanation: Only one party can terminate freely, which creates a significant power imbalance.
+    recommendation: Add mutual termination rights with equal notice periods for both parties.
+    tags: [termination, imbalance]
+
+  - id: ip_assignment
+    name: Broad IP Assignment
+    dimension: ip
+    severity: critical
+    confidence: 0.9
+    patterns:
+      - '(?i)\ball\b[^.]{0,60}\bintellectual property\b[^.]{0,40}\bbelongs to\b'
+      - '(?i)\bassigns? all rights\b'
+      - '(?i)\bwork (made )?for hire\b'
+      - '(?i)\bwork product\b[^.]{0,40}\bproperty of (the )?company\b'
+    negative_patterns:
+      - '(?i)\bcarve[- ]?out\b'
+      - '(?i)\bpre-existing\b'
+    require_context: [intellectual property, work product, assignment, rights]
+    explanation: All work you create, including pre-existing work, may be assigned to the other party.
+    recommendation: Carve out pre-existing IP and limit assignment to work created specifically for this contract.
+    tags: [ip, ownership]
+
+  - id: non_compete_broad
+    name: Overly Broad Non-Compete
+    dimension: non_compete
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\bnon-?compete\b[^.]{0,80}\b\d+ years?\b'
+      - '(?i)\bnot\b[^.]{0,30}\bcompete\b[^.]{0,40}\b(worldwide|global(ly)?)\b'
+      - '(?i)\bcompete\b[^.]{0,40}\bany\b[^.]{0,30}\bbusiness\b'
+      - '(?i)\bnon-?solicit\w*\b[^.]{0,60}\b\d+ years?\b'
+    require_context: [compete, solicit, restrict]
+    explanation: This non-compete clause is unusually broad in scope, duration, or geography.
+    recommendation: Limit it to 6-12 months, specific geography, and direct competitors only.
+    tags: [restraint, employment]
+
+  - id: forced_arbitration
+    name: Mandatory Arbitration
+    dimension: dispute
+    severity: medium
+    confidence: 0.8
+    patterns:
+      - '(?i)\b(binding|mandatory) arbitration\b'
+      - '(?i)\bwaive\w*\b[^.]{0,40}\bright to (sue|a jury trial|court)\b'
+      - '(?i)\bdisputes?\b[^.]{0,60}\b(resolved|settled)\b[^.]{0,40}\barbitration\b'
+      - '(?i)\bexclusively\b[^.]{0,30}\barbitration\b'
+    negative_patterns:
+      - '(?i)\boptional arbitration\b'
+      - '(?i)\bmediation\b[^.]{0,40}\bbefore\b[^.]{0,20}\barbitration\b'
+    require_context: [dispute, arbitration, court, jury]
+    explanation: You waive the right to sue in court, and arbitration can favour repeat players.
+    recommendation: Negotiate optional arbitration or add a small-claims court exception.
+    tags: [dispute, waiver]
+
+  - id: auto_renewal
+    name: Automatic Renewal
+    dimension: termination
+    severity: medium
+    confidence: 0.8
+    patterns:
+      - '(?i)\bautomatically renew'
+      - '(?i)\bauto-?renew'
+      - '(?i)\brenew\w*\b[^.]{0,60}\bunless\b[^.]{0,30}\bnotice\b'
+      - '(?i)\bcontinue\b[^.]{0,40}\bunless\b[^.]{0,30}\b\d+ days?\b[^.]{0,20}\bnotice\b'
+    require_context: [renew, term, notice]
+    explanation: The contract renews automatically without an explicit decision from you.
+    recommendation: Set calendar reminders for renewal dates and negotiate a shorter notice window.
+    tags: [renewal, term]
+
+  - id: unilateral_amendment
+    name: Unilateral Amendment Right
+    dimension: liability
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\bmay\b[^.]{0,40}\bmodify\b[^.]{0,40}\bterms\b[^.]{0,30}\bat any time\b'
+      - '(?i)\bchange\b[^.]{0,30}\bterms\b[^.]{0,30}\bwithout notice\b'
+      - '(?i)\bamend\w*\b[^.]{0,40}\b(sole discretion|without (your|the other part(y|ies)) consent)\b'
+    negative_patterns:
+      - '(?i)\bmutual written consent\b'
+    require_context: [amend, modify, terms, change]
+    explanation: The other party can change contract terms without your consent.
+    recommendation: Require mutual written consent for any amendment.
+    tags: [amendment, imbalance]
+
+  - id: payment_delay
+    name: Unfavorable Payment Terms
+    dimension: payment
+    severity: medium
+    confidence: 0.8
+    patterns:
+      - '(?i)\bpayment\b[^.]{0,40}\bnet\s*(90|120|180)\b'
+      - '(?i)\bpay\w*\b[^.]{0,40}\bnet\s*(90|120|180)\b'
+      - '(?i)\bpayment\b[^.]{0,40}\b(subject to|at (the )?company)\b[^.]{0,30}\b(approval|discretion)\b'
+    negative_patterns:
+      - '(?i)\bnet\s*(15|30)\b'
+    require_context: [payment, invoice, fees, compensation]
+    explanation: Payment terms are unusually long or subject to discretionary approval.
+    recommendation: Negotiate Net 30 at most, and add a late-payment interest clause.
+    tags: [payment, cashflow]
+
+  - id: data_sharing
+    name: Broad Data Sharing
+    dimension: confidentiality
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\bshare\w*\b[^.]{0,40}\bdata\b[^.]{0,40}\bthird part'
+      - '(?i)\bdisclose\w*\b[^.]{0,40}\b(information|data)\b[^.]{0,30}\baffiliates?\b'
+      - '(?i)\buse\b[^.]{0,30}\bdata\b[^.]{0,30}\bany purpose\b'
+      - '(?i)\bdata\b[^.]{0,30}\bwithout restriction'
+    require_context: [data, disclose, confidential, information]
+    explanation: Your data or confidential information may be shared broadly without restriction.
+    recommendation: Limit sharing to named purposes and add explicit deletion obligations.
+    tags: [data, privacy]
+
+  - id: governing_law_unfavorable
+    name: Unfavorable Jurisdiction
+    dimension: dispute
+    severity: low
+    confidence: 0.5
+    patterns:
+      - '(?i)\bgoverned by the laws? of\b'
+      - '(?i)\bexclusive jurisdiction\b[^.]{0,40}\bcourts? of\b'
+    negative_patterns:
+      - '(?i)\b(laws of )?(india|delaware|california|new york|england|singapore|your (home )?state)\b'
+    require_context: [governing law, governed by, laws of, jurisdiction, courts]
+    explanation: Disputes must be resolved in a jurisdiction that may be inconvenient or costly for you.
+    recommendation: Negotiate for your local jurisdiction or a mutually convenient neutral venue.
+    tags: [dispute, jurisdiction]
+
+  - id: class_action_waiver
+    name: Class Action Waiver
+    dimension: dispute
+    severity: high
+    confidence: 0.9
+    patterns:
+      - '(?i)\bwaive\w*\b[^.]{0,40}\bclass action\b'
+      - '(?i)\bno\b[^.]{0,20}\bclass action\b'
+      - '(?i)\bclass action waiver\b'
+      - '(?i)\bdisputes?\b[^.]{0,40}\bindividual(ly)? only\b'
+      - '(?i)\brepresentative proceeding\b'
+    require_context: [class action, dispute, waive, proceeding]
+    explanation: You cannot join with others who were harmed the same way.
+    recommendation: Strike the waiver or carve out an exception for claims above a set threshold.
+    tags: [dispute, waiver]
+
+  - id: perpetual_confidentiality
+    name: Perpetual Confidentiality
+    dimension: confidentiality
+    severity: medium
+    confidence: 0.85
+    patterns:
+      - '(?i)\bconfidential\w*\b[^.]{0,60}\b(in perpetuity|indefinite(ly)?|forever)\b'
+      - '(?i)\bobligations?\b[^.]{0,40}\bsurvive\b[^.]{0,20}\bforever\b'
+      - '(?i)\bperpetual\b[^.]{0,20}\bconfidential'
+    require_context: [confidential, secrecy, disclose]
+    explanation: Confidentiality obligations never expire, creating a burden that outlives the contract.
+    recommendation: Limit confidentiality to 3-5 years after termination for non-trade-secret information.
+    tags: [confidentiality, duration]
+
+  - id: as_is_no_warranty
+    name: No Warranty / AS IS
+    dimension: warranty
+    severity: medium
+    confidence: 0.8
+    patterns:
+      - '(?i)\bprovided\b[^.]{0,20}\bas[- ]is\b'
+      - '(?i)\bno warrant(y|ies)\b[^.]{0,30}\b(of any kind|any kind)\b'
+      - '(?i)\bdisclaim\w*\b[^.]{0,30}\bwarranties\b'
+      - '(?i)\bmerchantability\b[^.]{0,40}\bfitness for\b'
+    require_context: [warranty, warranties, as-is, merchantability]
+    explanation: The other party disclaims all warranties, leaving you no recourse if the service fails.
+    recommendation: Retain at least a warranty that the service conforms to documentation and is virus-free.
+    tags: [warranty, quality]
+
+  - id: one_way_attorney_fees
+    name: One-Way Attorney Fees
+    dimension: dispute
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\bpay\b[^.]{0,40}\battorney( fees|s fees)\b'
+      - '(?i)\bprevailing party\b[^.]{0,30}\bcompany\b'
+      - '(?i)\bindemnif\w*\b[^.]{0,40}\battorney\b[^.]{0,20}\bfees\b'
+    negative_patterns:
+      - '(?i)\bprevailing party\b[^.]{0,30}\b(each|both)\b'
+    require_context: [fees, attorney, costs, dispute]
+    explanation: If there is a dispute you pay their legal fees, but they do not reciprocate.
+    recommendation: Make the attorney-fees clause mutual and limited to the prevailing party.
+    tags: [fees, dispute]
+
+  - id: personal_guarantee
+    name: Personal Guarantee
+    dimension: liability
+    severity: critical
+    confidence: 0.9
+    patterns:
+      - '(?i)\bpersonal(ly)? guarantee\b'
+      - '(?i)\bpersonally liable\b'
+      - '(?i)\bindividual\b[^.]{0,30}\bguarantor\b'
+    require_context: [guarantee, guarantor, liable, personal]
+    explanation: You are personally on the hook, so your own assets are reachable, not just the company's.
+    recommendation: Strike personal guarantees or cap exposure to a defined amount.
+    tags: [guarantee, personal]
+
+  - id: liquidated_damages
+    name: Liquidated Damages
+    dimension: liability
+    severity: medium
+    confidence: 0.8
+    patterns:
+      - '(?i)\bliquidated damages\b'
+      - '(?i)\bpenalty\b[^.]{0,40}\bbreach\b[^.]{0,30}\bfixed\b'
+    require_context: [damages, penalty, breach]
+    explanation: A fixed-sum penalty triggers on breach and is often disproportionate to actual harm.
+    recommendation: Replace it with actual damages or ensure the sum is a reasonable estimate of real loss.
+    tags: [damages, penalty]
+
+  - id: change_of_control
+    name: Change of Control Termination
+    dimension: termination
+    severity: medium
+    confidence: 0.75
+    patterns:
+      - '(?i)\bchange of control\b'
+      - '(?i)\b(acquisition|merger)\b[^.]{0,40}\bterminat'
+      - '(?i)\bsale of\b[^.]{0,30}\bassets\b[^.]{0,30}\bterminat'
+    require_context: [control, acquisition, merger, terminate]
+    explanation: The contract can be terminated if your company is acquired, reducing its value in a sale.
+    recommendation: Negotiate consent not unreasonably withheld rather than automatic termination.
+    tags: [change-of-control, termination]
+
+  - id: anti_assignment_one_sided
+    name: One-Sided Assignment Restriction
+    dimension: liability
+    severity: low
+    confidence: 0.65
+    patterns:
+      - '(?i)\b(you|recipient|employee|contractor)\b[^.]{0,30}\bshall not\b[^.]{0,20}\b(assign|transfer)\b'
+      - '(?i)\bassignment\b[^.]{0,40}\bprior written consent\b'
+      - '(?i)\bnot assign\b[^.]{0,40}\bwithout\b[^.]{0,30}\bconsent\b'
+    negative_patterns:
+      - '(?i)\bmutual(ly)?\b[^.]{0,30}\bassign'
+      - '(?i)\beach party\b[^.]{0,30}\bassign'
+    require_context: [assign, assignment, transfer]
+    explanation: You cannot assign the contract but the other party can, a one-way restriction.
+    recommendation: Make assignment restrictions mutual, or carve out affiliates and successors.
+    tags: [assignment, imbalance]
+
+required_protections:
+  - id: liability_cap
+    name: Limitation of Liability Cap
+    importance: critical
+    headings: ['(?i)limitation of liability', '(?i)liability cap', '(?i)limitation of damages']
+    body: ['(?i)shall not exceed', '(?i)maximum liability', '(?i)liability.*cap']
+    rationale: Without a cap, exposure is bounded only by the claimant's imagination.
+    suggested_clause: Each party's aggregate liability shall not exceed the fees paid in the twelve months before the claim.
+
+  - id: force_majeure
+    name: Force Majeure
+    importance: high
+    headings: ['(?i)force majeure', '(?i)events beyond control']
+    body: ['(?i)force majeure', '(?i)act of god', '(?i)beyond.*control']
+    rationale: Without it, a party can be in breach for events it could not prevent.
+    suggested_clause: Neither party is liable for delay caused by events beyond its reasonable control.
+
+  - id: dispute_resolution
+    name: Dispute Resolution Process
+    importance: high
+    headings: ['(?i)dispute', '(?i)arbitration', '(?i)governing law']
+    body: ['(?i)dispute', '(?i)arbitration', '(?i)mediation', '(?i)courts?']
+    rationale: A clear forum and process prevent deadlock when relations break down.
+    suggested_clause: The parties shall attempt good-faith negotiation before any arbitration or court proceeding.
+
+  - id: confidentiality
+    name: Confidentiality Obligations
+    importance: medium
+    headings: ['(?i)confidential', '(?i)non-disclosure']
+    body: ['(?i)confidential', '(?i)proprietary', '(?i)non-disclosure']
+    rationale: Shared information needs defined permitted use and duration.
+    suggested_clause: Each party shall protect the other's confidential information using reasonable care.
+
+  - id: payment_terms
+    name: Payment Terms
+    importance: high
+    headings: ['(?i)payment', '(?i)fees', '(?i)compensation']
+    body: ['(?i)payment', '(?i)invoice', '(?i)fees?', '(?i)compensation']
+    rationale: Unspecified payment mechanics invite late payment and disputes.
+    suggested_clause: Invoices are payable within thirty days of receipt.
+
+  - id: notice
+    name: Notice Requirements
+    importance: medium
+    headings: ['(?i)notice', '(?i)notices']
+    body: ['(?i)written notice', '(?i)notice']
+    rationale: Valid notice mechanics determine whether termination or claims are effective.
+    suggested_clause: Notices must be in writing and delivered to the addresses stated in the agreement.
+
+  - id: termination_procedure
+    name: Termination Procedure
+    importance: high
+    headings: ['(?i)termination', '(?i)term and termination']
+    body: ['(?i)terminat', '(?i)cancel', '(?i)expiry']
+    rationale: A contract without an exit is a trap when performance breaks down.
+    suggested_clause: Either party may terminate for material breach after thirty days' written notice and a cure period.
+
+  - id: ip_ownership
+    name: IP Ownership Clarity
+    importance: critical
+    headings: ['(?i)intellectual property', '(?i)ip ownership', '(?i)work product']
+    body: ['(?i)intellectual property', '(?i)ownership', '(?i)work product']
+    rationale: Unclear ownership of deliverables creates disputes exactly when value is realized.
+    suggested_clause: Each party retains its pre-existing IP; the client owns deliverables paid for in full.
