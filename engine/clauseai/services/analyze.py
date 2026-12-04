@@ -1,0 +1,228 @@
+"""Rules-only analysis pipeline.
+
+Upload parsing happens before this module is called in the API, but
+``analyze_bytes`` is provided so a CLI, tests, and the API share one path from
+raw bytes to a validated report. Every stage emits a progress event, and the
+report always carries provenance: which rule pack ran, how much text was
+covered, and whether the result was truncated.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+from .. import __version__
+from ..analysis import (
+    MAX_CLAUSES,
+    RulePack,
+    compute_dimension_scores,
+    compute_risk_score,
+    default_pack,
+    evaluate,
+    extract_structure,
+    split_clauses,
+)
+from ..errors import ValidationFailed
+from ..models import (
+    AIAnalysis,
+    AnalysisOptions,
+    Coverage,
+    DocumentInfo,
+    Provenance,
+    Report,
+)
+from ..parsing import ParsedDocument, ParseLimits, parse_document
+
+Stage = Literal[
+    "queued",
+    "parsing",
+    "extracting",
+    "rules",
+    "scoring",
+    "llm",
+    "building",
+    "persisting",
+    "complete",
+    "error",
+]
+
+ProgressFn = Callable[["ProgressEvent"], None]
+
+_MIME_TYPES = {
+    "pdf": "application/pdf",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "text": "text/plain",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ProgressEvent:
+    stage: Stage
+    message: str
+    percent: int
+    detail: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.percent <= 100:
+            raise ValueError("progress percent must be between 0 and 100")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "stage": self.stage,
+            "message": self.message,
+            "percent": self.percent,
+            "detail": self.detail,
+        }
+
+
+def analyze(
+    document: DocumentInfo,
+    text: str,
+    options: AnalysisOptions,
+    *,
+    progress: ProgressFn | None = None,
+    pack: RulePack | None = None,
+    max_clauses: int = MAX_CLAUSES,
+    analysis_id: str | None = None,
+) -> Report:
+    """Run extract → rules → score → build over already-parsed text."""
+    if not text.strip():
+        raise ValidationFailed("document text is empty; nothing to analyse")
+
+    started = time.perf_counter()
+    active_pack = pack or default_pack()
+    _emit(progress, "extracting", "extracting clauses and sections", 15)
+    structure = extract_structure(text, max_clauses=max_clauses)
+    if not structure.clauses:
+        # A one-word or symbolic document is still analysable as one span.
+        structure.clauses = split_clauses(text, max_clauses=max_clauses, min_chars=1)
+
+    _emit(progress, "rules", "matching risk rules", 45)
+    rules_result = evaluate(text, structure.clauses, structure.sections, pack=active_pack)
+
+    _emit(progress, "scoring", "scoring findings", 70)
+    risk_score = compute_risk_score(rules_result.findings, rules_result.missing)
+    dimensions = compute_dimension_scores(rules_result.findings)
+
+    _emit(progress, "llm", "LLM stage not enabled in rules-only mode", 80)
+    ai_analysis = AIAnalysis.disabled("LLM analysis is not enabled in rules-only mode")
+
+    _emit(progress, "building", "assembling report", 90)
+    coverage = Coverage(
+        sections_total=len(structure.sections),
+        sections_analyzed=len(structure.sections),
+        chars_total=len(text),
+        chars_analyzed=len(text),
+        truncated=False,
+        strategy="rules_only",
+    )
+    duration_ms = int((time.perf_counter() - started) * 1000)
+    report = Report(
+        analysis_id=analysis_id or _new_analysis_id(),
+        document=document,
+        options=options,
+        risk_score=risk_score,
+        dimensions=dimensions,
+        risks=rules_result.findings,
+        missing_clauses=rules_result.missing,
+        clauses=structure.clauses if options.include_clauses else [],
+        sections=structure.sections if options.include_clauses else [],
+        ai_analysis=ai_analysis,
+        coverage=coverage,
+        provenance=Provenance(
+            app_version=__version__,
+            rules_version=f"{active_pack.name}_v{active_pack.version}",
+            prompt_version="none",
+            provider="rules",
+            model="rules-only",
+            generated_at=datetime.now(UTC),
+            duration_ms=duration_ms,
+        ),
+    )
+    _emit(
+        progress,
+        "complete",
+        "analysis complete",
+        100,
+        {"analysis_id": report.analysis_id, "risk_level": report.risk_score.level},
+    )
+    return report
+
+
+def analyze_bytes(
+    data: bytes,
+    filename: str,
+    options: AnalysisOptions,
+    *,
+    limits: ParseLimits | None = None,
+    progress: ProgressFn | None = None,
+    pack: RulePack | None = None,
+    max_clauses: int = MAX_CLAUSES,
+    analysis_id: str | None = None,
+    created_at: datetime | None = None,
+) -> Report:
+    """Parse bytes into a document and run the rules-only pipeline."""
+    _emit(progress, "queued", "analysis queued", 0)
+    _emit(progress, "parsing", "reading uploaded file", 5)
+    parsed = parse_document(data, filename, limits=limits)
+    document = document_from_parsed(parsed, data, created_at=created_at)
+    return analyze(
+        document,
+        parsed.text,
+        options,
+        progress=progress,
+        pack=pack,
+        max_clauses=max_clauses,
+        analysis_id=analysis_id,
+    )
+
+
+def document_from_parsed(
+    parsed: ParsedDocument,
+    data: bytes,
+    *,
+    created_at: datetime | None = None,
+) -> DocumentInfo:
+    digest = hashlib.sha256(data).hexdigest()
+    return DocumentInfo(
+        id=f"doc_{digest[:16]}",
+        filename=parsed.filename,
+        mime=_MIME_TYPES[parsed.file_type],
+        sha256=digest,
+        size_bytes=len(data),
+        page_count=parsed.page_count,
+        word_count=parsed.word_count,
+        char_count=parsed.char_count,
+        created_at=created_at or datetime.now(UTC),
+    )
+
+
+def _new_analysis_id() -> str:
+    return f"an_{uuid.uuid4().hex[:24]}"
+
+
+def _emit(
+    progress: ProgressFn | None,
+    stage: Stage,
+    message: str,
+    percent: int,
+    detail: dict[str, Any] | None = None,
+) -> None:
+    if progress is not None:
+        progress(ProgressEvent(stage=stage, message=message, percent=percent, detail=detail or {}))
+
+
+__all__ = [
+    "ProgressEvent",
+    "ProgressFn",
+    "Stage",
+    "analyze",
+    "analyze_bytes",
+    "document_from_parsed",
+]

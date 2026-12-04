@@ -148,7 +148,7 @@ rules:
     severity: high
     confidence: 0.75
     patterns:
-      - '(?i)\bshare\w*\b[^.]{0,40}\bdata\b[^.]{0,40}\bthird part'
+      - '(?i)\bshare\w*\b[^.]{0,60}\b(information|data)\b[^.]{0,60}\b(third part|affiliates?|subsidiaries|investors)\b'
       - '(?i)\bdisclose\w*\b[^.]{0,40}\b(information|data)\b[^.]{0,30}\baffiliates?\b'
       - '(?i)\buse\b[^.]{0,30}\bdata\b[^.]{0,30}\bany purpose\b'
       - '(?i)\bdata\b[^.]{0,30}\bwithout restriction'
@@ -164,6 +164,7 @@ rules:
     confidence: 0.5
     patterns:
       - '(?i)\bgoverned by the laws? of\b'
+      - '(?i)\bgoverned by\b[^.]{0,40}\bcourts? of\b'
       - '(?i)\bexclusive jurisdiction\b[^.]{0,40}\bcourts? of\b'
     negative_patterns:
       - '(?i)\b(laws of )?(india|delaware|california|new york|england|singapore|your (home )?state)\b'

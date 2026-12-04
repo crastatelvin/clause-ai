@@ -225,7 +225,7 @@ make dev
    Verify: existing level boundary tests pass.
    Commit: `M1-15: port risk scoring`
 
-- [ ] **M1-16 — Analysis pipeline (rules-only)**
+- [x] **M1-16 — Analysis pipeline (rules-only)**
    Files: `engine/clauseai/services/analyze.py`.
    Do: parse→extract→rules→score→report; progress callback; coverage; no LLM path yet.
    Verify: analyze `sample_docs/sample_nda.txt` with `--no-llm`; report schema validates.
