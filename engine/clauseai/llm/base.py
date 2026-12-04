@@ -38,6 +38,7 @@ class ChatRequest(BaseModel):
     stop: list[str] = Field(default_factory=list)
     seed: int | None = None
     timeout_s: float = Field(default=120.0, gt=0)
+    context: int | None = Field(default=None, ge=512)
 
     def prompt_chars(self) -> int:
         return sum(len(message.content) for message in self.messages)

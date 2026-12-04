@@ -37,6 +37,7 @@ def _request(schema: dict[str, object] | None = None) -> ChatRequest:
         response_schema=schema,
         timeout_s=30.0,
         seed=7,
+        context=16384,
     )
 
 
@@ -121,6 +122,7 @@ def test_chat_success_sends_schema_and_reads_usage(provider: OllamaProvider) -> 
     assert body["format"] == schema
     assert body["options"]["seed"] == 7
     assert body["options"]["num_predict"] == 1200
+    assert body["options"]["num_ctx"] == 16384
 
 
 @respx.mock

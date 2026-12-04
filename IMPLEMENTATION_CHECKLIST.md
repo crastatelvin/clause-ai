@@ -189,7 +189,7 @@ make dev
    Verify: unit tests with 10 malformed fixtures; at least 8 repair to valid; all return typed status.
    Commit: `M1-09: add JSON repair and structured output pipeline`
 
-- [ ] **M1-10 — Token budget**
+- [x] **M1-10 — Token budget**
    Files: `engine/clauseai/llm/budget.py`.
    Do: estimate tokens; fit at clause/section boundaries; reserve output; report coverage.
    Verify: unit test never exceeds budget; cuts on boundary; handles tiny context.

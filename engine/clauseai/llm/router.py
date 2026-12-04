@@ -110,6 +110,7 @@ class LLMRouter:
             seed=seed,
             stop=list(stop or []),
             timeout_s=config.timeout_s if timeout_s is None else timeout_s,
+            context=config.context,
         )
 
     # -- execution -----------------------------------------------------------

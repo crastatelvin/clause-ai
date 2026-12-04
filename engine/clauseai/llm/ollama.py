@@ -67,6 +67,8 @@ class OllamaProvider:
             body["options"]["seed"] = req.seed
         if req.response_schema:
             body["format"] = req.response_schema
+        if req.context:
+            body["options"]["num_ctx"] = req.context
         return body
 
     def _post_chat(self, req: ChatRequest) -> httpx.Response:
