@@ -21,6 +21,15 @@ done
 mkdir -p "$CLAUSE_RUN_DIR" "$CLAUSE_LOG_DIR" "$CLAUSE_MODELS_DIR/ollama" "$CLAUSE_LOCAL/home"
 log() { printf '[start] %s\n' "$*"; }
 
+# Detach a service from this shell's process group so it survives the caller.
+detach() {
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$@"
+  else
+    "$@"
+  fi
+}
+
 pid_alive() {
   local f="$1"
   [ -f "$f" ] || return 1
@@ -48,7 +57,7 @@ start_ollama() {
   log "starting ollama on ${OLLAMA_HOST}"
   if [ "$DRY_RUN" -eq 0 ]; then
     HOME="${CLAUSE_LOCAL}/home" OLLAMA_HOST="${OLLAMA_HOST}" OLLAMA_MODELS="${OLLAMA_MODELS}" \
-      nohup "$bin" serve >"${CLAUSE_LOG_DIR}/ollama.log" 2>&1 &
+      detach "$bin" serve >"${CLAUSE_LOG_DIR}/ollama.log" 2>&1 &
     echo $! >"$pidf"
   else
     printf '  + HOME=%s OLLAMA_HOST=%s OLLAMA_MODELS=%s %s serve\n' \
@@ -66,7 +75,7 @@ start_llamacpp() {
   if [ ! -f "$model" ]; then log "GGUF model missing: $model"; return; fi
   log "starting llama.cpp on 127.0.0.1:8080"
   if [ "$DRY_RUN" -eq 0 ]; then
-    LD_LIBRARY_PATH="${CLAUSE_LOCAL}/llama.cpp" nohup "$bin" \
+    LD_LIBRARY_PATH="${CLAUSE_LOCAL}/llama.cpp" detach "$bin" \
       -m "$model" --host 127.0.0.1 --port 8080 -c 16384 -np 1 \
       >"${CLAUSE_LOG_DIR}/llamacpp.log" 2>&1 &
     echo $! >"$pidf"
@@ -90,7 +99,7 @@ start_api() {
   if [ ! -f "${ROOT}/api/main.py" ]; then log "api not implemented yet (api/main.py missing)"; return; fi
   log "starting api on ${CLAUSE_API_HOST}:${CLAUSE_API_PORT}"
   if [ "$DRY_RUN" -eq 0 ]; then
-    nohup "${CLAUSE_HOME}/.venv/bin/python" -m uvicorn api.main:app \
+    detach "${CLAUSE_HOME}/.venv/bin/python" -m uvicorn api.main:app \
       --host "$CLAUSE_API_HOST" --port "$CLAUSE_API_PORT" \
       >"${CLAUSE_LOG_DIR}/api.log" 2>&1 &
     echo $! >"$pidf"
@@ -107,7 +116,7 @@ start_web() {
   if [ ! -d "${ROOT}/web/node_modules" ]; then log "web deps missing (run npm install in web/)"; return; fi
   log "starting web on 127.0.0.1:${CLAUSE_WEB_PORT}"
   if [ "$DRY_RUN" -eq 0 ]; then
-    nohup npm --prefix "${ROOT}/web" run dev -- --host 127.0.0.1 --port "$CLAUSE_WEB_PORT" \
+    detach npm --prefix "${ROOT}/web" run dev -- --host 127.0.0.1 --port "$CLAUSE_WEB_PORT" \
       >"${CLAUSE_LOG_DIR}/web.log" 2>&1 &
     echo $! >"$pidf"
   else

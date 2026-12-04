@@ -153,7 +153,7 @@ make dev
    Verify: unit test imports and instantiates `ChatRequest`; error mapping table exists.
    Commit: `M1-03: add provider protocols and error taxonomy`
 
-- [ ] **M1-04 — Mock provider**
+- [x] **M1-04 — Mock provider**
    Files: `engine/clauseai/llm/mock.py`.
    Do: deterministic chat/stream/embed; failure modes (malformed, timeout, missing model).
    Verify: unit test chat + stream + failure modes.
