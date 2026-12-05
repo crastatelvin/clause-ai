@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-01",
+  "item": "M2-02",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-05T06:41:47Z",
+  "updated_at": "2026-12-05T06:45:09Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -48,8 +48,9 @@
     "M1-20",
     "M1-21",
     "M1-22",
-    "M2-01"
+    "M2-01",
+    "M2-02"
   ],
   "blocked": [],
-  "notes": "M2 started: SQLite engine with WAL, foreign keys, busy timeout, session/transaction helpers, and data path integration."
+  "notes": "M2: SQLite engine + complete initial Alembic schema (31 tables incl. FTS)."
 }

@@ -276,7 +276,7 @@ make dev
    Verify: creates `data/clauseai.db`; `PRAGMA journal_mode` returns `wal`.
    Commit: `M2-01: add SQLite engine and session management`
 
-- [ ] **M2-02 — Alembic setup**
+- [x] **M2-02 — Alembic setup**
    Files: `engine/alembic.ini`, `engine/alembic/env.py`, `engine/alembic/versions/`.
    Do: initial migration for all tables in `docs/IMPLEMENTATION_PLAN.md` §10.
    Verify: `alembic upgrade head`; `alembic downgrade base`; `upgrade head` again.
