@@ -304,7 +304,7 @@ make dev
    Verify: round-trip report equals input; cascade delete works.
    Commit: `M2-05: add analysis persistence`
 
-- [ ] **M2-06 — Chat persistence**
+- [x] **M2-06 — Chat persistence**
    Files: `storage/models.py`, `repositories.py`.
    Do: threads/messages; citations JSON; usage fields.
    Verify: append/read thread; ordering stable.

@@ -421,9 +421,57 @@ class DimensionScoreRow(Base):
     __table_args__ = (PrimaryKeyConstraint("analysis_id", "dimension", name="pk_dimension_scores"),)
 
 
+class ChatThread(Base):
+    __tablename__ = "chat_threads"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "analyses.id", name="fk_chat_threads_analysis_id_analyses_id", ondelete="CASCADE"
+        ),
+        nullable=False,
+    )
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_chat_threads"),
+        Index("ix_chat_threads_analysis_id", "analysis_id"),
+    )
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    thread_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "chat_threads.id", name="fk_chat_messages_thread_id_chat_threads_id", ondelete="CASCADE"
+        ),
+        nullable=False,
+    )
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    citations_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_chat_messages"),
+        Index("ix_chat_messages_thread_id_created_at", "thread_id", "created_at"),
+    )
+
+
 __all__ = [
     "Analysis",
     "ApiToken",
+    "ChatMessage",
+    "ChatThread",
     "ClauseRow",
     "DimensionScoreRow",
     "Document",

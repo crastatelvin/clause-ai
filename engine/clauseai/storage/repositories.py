@@ -7,14 +7,19 @@ so multi-row writes remain atomic.
 
 from __future__ import annotations
 
+import json
+from collections.abc import Sequence
+
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal_column, select
 from sqlalchemy.orm import Session
 
 from ..models import AnalysisOptions, Report
 from .blobs import BlobStore
 from .models import (
     Analysis,
+    ChatMessage,
+    ChatThread,
     ClauseRow,
     DimensionScoreRow,
     Document,
@@ -32,6 +37,10 @@ class RepositoryError(Exception):
 
 class DocumentNotFound(RepositoryError):
     """The requested document does not exist (or is soft-deleted)."""
+
+
+class ChatThreadNotFound(RepositoryError):
+    """The requested chat thread does not exist."""
 
 
 class VersionNotFound(RepositoryError):
@@ -442,9 +451,147 @@ class AnalysisRepository:
         return True
 
 
+class ChatThreadRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    analysis_id: str
+    title: str | None = None
+    created_at: str
+
+
+class ChatMessageRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    thread_id: str
+    role: str
+    content: str
+    citations: list[str] = []
+    model: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    latency_ms: int | None = None
+    created_at: str
+
+
+class ChatRepository:
+    """Persist chat threads and their ordered messages."""
+
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def create_thread(
+        self,
+        *,
+        analysis_id: str,
+        title: str | None = None,
+        thread_id: str | None = None,
+    ) -> ChatThreadRecord:
+        thread = ChatThread(
+            id=thread_id or new_id(),
+            analysis_id=analysis_id,
+            title=title,
+            created_at=utcnow(),
+        )
+        self.session.add(thread)
+        self.session.flush()
+        return ChatThreadRecord.model_validate(thread)
+
+    def get_thread(self, thread_id: str) -> ChatThreadRecord | None:
+        thread = self.session.get(ChatThread, thread_id)
+        return ChatThreadRecord.model_validate(thread) if thread is not None else None
+
+    def list_threads(self, analysis_id: str, *, limit: int = 50) -> list[ChatThreadRecord]:
+        statement = (
+            select(ChatThread)
+            .where(ChatThread.analysis_id == analysis_id)
+            .order_by(ChatThread.created_at.desc(), ChatThread.id)
+            .limit(limit)
+        )
+        return [ChatThreadRecord.model_validate(row) for row in self.session.scalars(statement)]
+
+    def rename_thread(self, thread_id: str, title: str | None) -> bool:
+        thread = self.session.get(ChatThread, thread_id)
+        if thread is None:
+            return False
+        thread.title = title
+        self.session.flush()
+        return True
+
+    def delete_thread(self, thread_id: str) -> bool:
+        thread = self.session.get(ChatThread, thread_id)
+        if thread is None:
+            return False
+        self.session.delete(thread)
+        self.session.flush()
+        return True
+
+    def append_message(
+        self,
+        *,
+        thread_id: str,
+        role: str,
+        content: str,
+        citations: Sequence[str] = (),
+        model: str | None = None,
+        prompt_tokens: int | None = None,
+        completion_tokens: int | None = None,
+        latency_ms: int | None = None,
+    ) -> ChatMessageRecord:
+        thread = self.session.get(ChatThread, thread_id)
+        if thread is None:
+            raise ChatThreadNotFound(thread_id)
+        message = ChatMessage(
+            id=new_id(),
+            thread_id=thread_id,
+            role=role,
+            content=content,
+            citations_json=json.dumps(list(citations)) if citations else None,
+            model=model,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            latency_ms=latency_ms,
+            created_at=utcnow(),
+        )
+        self.session.add(message)
+        self.session.flush()
+        return _message_record(message)
+
+    def messages(self, thread_id: str, *, limit: int | None = None) -> list[ChatMessageRecord]:
+        statement = (
+            select(ChatMessage)
+            .where(ChatMessage.thread_id == thread_id)
+            .order_by(ChatMessage.created_at, literal_column("chat_messages.rowid"))
+        )
+        if limit is not None:
+            statement = statement.limit(limit)
+        return [_message_record(row) for row in self.session.scalars(statement)]
+
+
+def _message_record(message: ChatMessage) -> ChatMessageRecord:
+    citations = json.loads(message.citations_json) if message.citations_json else []
+    return ChatMessageRecord(
+        id=message.id,
+        thread_id=message.thread_id,
+        role=message.role,
+        content=message.content,
+        citations=citations,
+        model=message.model,
+        prompt_tokens=message.prompt_tokens,
+        completion_tokens=message.completion_tokens,
+        latency_ms=message.latency_ms,
+        created_at=message.created_at,
+    )
+
+
 __all__ = [
     "AnalysisRecord",
     "AnalysisRepository",
+    "ChatMessageRecord",
+    "ChatRepository",
+    "ChatThreadNotFound",
+    "ChatThreadRecord",
     "DocumentNotFound",
     "DocumentRecord",
     "DocumentRepository",
