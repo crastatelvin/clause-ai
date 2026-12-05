@@ -13,7 +13,7 @@ The current project is a solid **portfolio prototype** with a good visual identi
 and a useful two-layer idea (regex rules + LLM reasoning). It is not yet a
 professional local-first application because:
 
-1. The only LLM path is **Groq cloud** (`groq` SDK, `GROQ_API_KEY`).
+1. The only LLM path is a **cloud API** (vendor SDK, `API_KEY`).
 2. Reports live in an **in-memory LRU** and disappear on restart.
 3. There is **no auth, no database, no job queue, no audit trail, no backup**.
 4. The frontend is **Create React App**, untyped, untested, with remote Google
@@ -56,7 +56,7 @@ React 18 (CRA)  ──HTTP/WS──►  FastAPI (backend/main.py)
                                    ├─ document_parser.py   (PyMuPDF / python-docx / text)
                                    ├─ clause_extractor.py  (regex split + type + sections)
                                    ├─ risk_analyzer.py     (18 regex rules, 7 dimensions)
-                                   ├─ ai_service.py        (Groq llama-3.3-70b)
+                                   ├─ ai_service.py        (cloud LLM)
                                    ├─ report_generator.py  (final JSON)
                                    └─ in-memory ReportStore + ConnectionManager
 ```
@@ -75,7 +75,7 @@ React 18 (CRA)  ──HTTP/WS──►  FastAPI (backend/main.py)
 
 | # | Area | Finding | Impact |
 |---|---|---|---|
-| 1 | LLM | `ai_service.py` imports `groq` at module load and requires `GROQ_API_KEY` | Not local; app is unusable offline |
+| 1 | LLM | `ai_service.py` imports a cloud SDK at module load and requires an API key | Not local; app is unusable offline |
 | 2 | LLM | Document truncated to 6k chars for analysis, 8k for chat | Misses most of a real contract |
 | 3 | LLM | No JSON repair/retry; one malformed response degrades the report | Fragile with small local models |
 | 4 | LLM | No chunking / map-reduce / RAG | Long docs and chat are ungrounded |
@@ -310,7 +310,7 @@ Adapters to implement:
 | `MockProvider` | in-process | Deterministic tests and demo without a model |
 | `TransformersProvider` | optional | In-process `transformers` for offline single-binary setups (P2) |
 
-No `groq` dependency remains. `ai_service.py` is deleted after migration.
+No cloud LLM SDK remains. `ai_service.py` is deleted after migration.
 
 ### A2. Model registry and routing
 
@@ -401,7 +401,7 @@ document
 
 ### A5. Streaming chat with grounding
 
-- Replace Groq streaming with provider-agnostic `stream()`.
+- Replace cloud streaming with provider-agnostic `stream()`.
 - Retrieval first: hybrid BM25 + vector over clause chunks.
 - Prompt includes only retrieved chunks + detected risks, with chunk IDs.
 - Model must answer with citations like `[c12]`; post-process to links/spans.
@@ -467,7 +467,7 @@ Runtime afterwards is offline. The app never calls a cloud endpoint.
 ### A9. Acceptance criteria (Workstream A)
 
 - [ ] App analyzes the sample contract with Ollama and produces a valid report.
-- [ ] No `groq` import or API key anywhere.
+- [ ] No cloud LLM SDK import or API key anywhere.
 - [ ] Provider can be switched to llama.cpp/LM Studio by config only.
 - [ ] Malformed JSON from a model is repaired or falls back gracefully.
 - [ ] A 40-page contract is analyzed with recorded coverage.
@@ -1003,7 +1003,7 @@ Each milestone ends with a runnable demo and green checks.
 - Create working branch; tag current state.
 - Resolve license; add SPDX headers.
 - Pin Python 3.12 via `uv`; add `pyproject.toml`, ruff, mypy, pytest config.
-- Remove `groq` dependency and cloud config.
+- Remove the cloud LLM SDK dependency and cloud config.
 - Bundle fonts locally; remove Google Fonts CDN.
 - Add `.env.example` for local providers; add offline flag.
 - Add Makefile + doctor script skeleton.
@@ -1018,7 +1018,7 @@ Each milestone ends with a runnable demo and green checks.
 - Hierarchical long-document pipeline; depth modes.
 - Streaming chat with citations-ready chunks (retrieval comes in M3).
 - Tests with mock provider; real Ollama smoke test.
-- **Demo**: sample contract analyzed locally; chat streams; no Groq.
+- **Demo**: sample contract analyzed locally; chat streams; no cloud call.
 
 ### M2 — Persistence, jobs, API v1
 

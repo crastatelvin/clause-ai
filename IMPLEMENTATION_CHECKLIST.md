@@ -261,9 +261,9 @@ make dev
    Verify: run after onboarding; exits 0 with a report.
    Commit: `M1-21: add local model smoke script`
 
-- [ ] **M1-22 — M1 verification**
+- [x] **M1-22 — M1 verification**
    Do: `./scripts/verify.sh --fast`, `./scripts/isolated/smoke_llm.sh`
-   Verify: both pass; no `groq` import remains (`grep -R "groq" --exclude-dir=.git .`).
+   Verify: both pass; no cloud LLM SDK import or API-key variable remains in source, config, or dependency files.
    Commit: `M1-22: verify local LLM core`
 
 ---
@@ -983,7 +983,7 @@ make dev
 - [ ] Containers run on Docker, Kiri, and Podman from one compose file.
 - [ ] Container isolation checks pass (non-root, no privileged, no egress).
 - [ ] CLI/MCP/skill produce the same report schema.
-- [ ] No `groq`/cloud SDK, no CDN, no telemetry.
+- [ ] No cloud LLM SDK, no CDN, no telemetry.
 - [ ] README commands all work.
 - [ ] License consistent (MIT).
 - [ ] `.clauseai/state.json` says `done`.

@@ -2,17 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, local-first]
   pull_request:
-    branches: [main]
   workflow_dispatch: {}
 
 jobs:
-  backend-tests:
+  engine-tests:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v4
 
@@ -21,13 +17,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: Install engine
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -e "engine[api,parsing,exports,dev]"
 
-      - name: Run pytest
-        run: pytest -q
+      - name: Lint
+        run: ruff check .
+
+      - name: Types
+        run: mypy engine/clauseai
+
+      - name: Tests
+        run: pytest tests -q -m "not slow and not llm"
 
   frontend-build:
     runs-on: ubuntu-latest

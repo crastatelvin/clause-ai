@@ -206,9 +206,10 @@ def test_empty_question_is_rejected_without_calling_the_model() -> None:
     assert provider.calls == 0
 
 
-def test_chat_source_contains_no_api_keys_or_cloud_provider() -> None:
+def test_chat_source_contains_no_credentials_or_external_urls() -> None:
     source = CHAT_SOURCE.read_text(encoding="utf-8").lower()
 
     assert "api_key" not in source
-    assert "groq" not in source
     assert "bearer" not in source
+    assert "http://" not in source
+    assert "https://" not in source

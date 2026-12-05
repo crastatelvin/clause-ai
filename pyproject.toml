@@ -12,8 +12,6 @@ extend-exclude = [
   ".venv",
   ".local",
   "data",
-  # Legacy Groq-only app; replaced by engine/ + api/ during M1–M2.
-  "backend",
 ]
 
 [tool.ruff.lint]
