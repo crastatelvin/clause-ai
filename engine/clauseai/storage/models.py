@@ -1,0 +1,250 @@
+"""Persistent models for accounts, sessions, and access control.
+
+The initial Alembic migration is authoritative for the physical schema. These
+mapped classes mirror it and are used by repositories and services. Add new
+tables in the milestone that owns them; keep constraint and index names in sync
+with the migration so autogenerate stays quiet.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    PrimaryKeyConstraint,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+def new_id() -> str:
+    """Return a random UUID string used as a primary key."""
+    return str(uuid.uuid4())
+
+
+def utcnow() -> str:
+    """Return the current UTC time as an ISO-8601 string with a ``Z`` suffix."""
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    username: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str | None] = mapped_column(Text, nullable=True)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    password_changed_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+    role: Mapped[str] = mapped_column(
+        Text, nullable=False, default="analyst", server_default=text("'analyst'")
+    )
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="active", server_default=text("'active'")
+    )
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    disclaimer_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+    updated_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow, onupdate=utcnow)
+    deleted_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_users"),
+        UniqueConstraint("username", name="uq_users_username"),
+        UniqueConstraint("email", name="uq_users_email"),
+    )
+
+    @property
+    def is_active(self) -> bool:
+        return self.status == "active" and self.deleted_at is None
+
+
+class PasswordHistory(Base):
+    __tablename__ = "password_history"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "users.id",
+            name="fk_password_history_user_id_users_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_password_history"),
+        Index("ix_password_history_user_id", "user_id"),
+    )
+
+
+class RecoveryCode(Base):
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "users.id",
+            name="fk_recovery_codes_user_id_users_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    code_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    used_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_recovery_codes"),
+        Index("ix_recovery_codes_user_id", "user_id"),
+    )
+
+
+class UserSession(Base):
+    __tablename__ = "sessions"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_sessions_user_id_users_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    csrf_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ip: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+    last_seen_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+    expires_at: Mapped[str] = mapped_column(Text, nullable=False)
+    revoked_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_sessions"),
+        UniqueConstraint("token_hash", name="uq_sessions_token_hash"),
+        Index("ix_sessions_user_id_expires_at", "user_id", "expires_at"),
+    )
+
+    @property
+    def is_active(self) -> bool:
+        return self.revoked_at is None and self.expires_at > utcnow()
+
+
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    identifier: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ip: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey(
+            "users.id",
+            name="fk_login_attempts_user_id_users_id",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    success: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        Index("ix_login_attempts_identifier_created_at", "identifier", "created_at"),
+        Index("ix_login_attempts_ip_created_at", "ip", "created_at"),
+    )
+
+
+class Invite(Base):
+    __tablename__ = "invites"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    code_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_invites_created_by_users_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    max_uses: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    expires_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+    revoked_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_invites"),
+        UniqueConstraint("code_hash", name="uq_invites_code_hash"),
+    )
+
+
+class ApiToken(Base):
+    __tablename__ = "api_tokens"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_api_tokens_user_id_users_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    scopes: Mapped[str] = mapped_column(Text, nullable=False)
+    last_used_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    revoked_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_api_tokens"),
+        UniqueConstraint("token_hash", name="uq_api_tokens_token_hash"),
+        Index("ix_api_tokens_user_id", "user_id"),
+    )
+
+
+class UserSetting(Base):
+    __tablename__ = "user_settings"
+
+    user_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_user_settings_user_id_users_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    settings_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow, onupdate=utcnow)
+
+    __table_args__ = (PrimaryKeyConstraint("user_id", name="pk_user_settings"),)
+
+
+__all__ = [
+    "ApiToken",
+    "Invite",
+    "LoginAttempt",
+    "PasswordHistory",
+    "RecoveryCode",
+    "User",
+    "UserSession",
+    "UserSetting",
+    "new_id",
+    "utcnow",
+]

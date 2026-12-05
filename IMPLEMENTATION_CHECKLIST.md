@@ -282,7 +282,7 @@ make dev
    Verify: `alembic upgrade head`; `alembic downgrade base`; `upgrade head` again.
    Commit: `M2-02: add database migrations`
 
-- [ ] **M2-03 — Auth schema, hashing, and policy primitives**
+- [x] **M2-03 — Auth schema, hashing, and policy primitives**
    Files: `storage/models.py`, migration, `security/passwords.py`, `security/policy.py`.
    Do: tables from `docs/AUTH.md` §11 (users, password_history, recovery_codes,
    sessions, login_attempts, invites, api_tokens, user_settings); Argon2id
