@@ -255,7 +255,7 @@ make dev
    Verify: `pytest tests/integration -q`
    Commit: `M1-20: add local analysis integration test`
 
-- [ ] **M1-21 — Real Ollama smoke script**
+- [x] **M1-21 — Real Ollama smoke script**
    Files: `scripts/isolated/smoke_llm.sh`.
    Do: ensure provider up, model present, analyze sample, print score + duration; skip gracefully.
    Verify: run after onboarding; exits 0 with a report.

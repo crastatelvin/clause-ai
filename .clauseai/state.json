@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M1",
-  "item": "M1-20",
+  "item": "M1-21",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-04T08:29:29Z",
+  "updated_at": "2026-12-05T06:34:54Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -45,7 +45,8 @@
     "M1-17",
     "M1-18",
     "M1-19",
-    "M1-20"
+    "M1-20",
+    "M1-21"
   ],
   "blocked": [],
   "notes": "Toolchain, Ollama 0.40.19, llama.cpp b12939, isolation scripts, config defaults, docs ADR log. qwen2.5:7b-instruct-q4_K_M pulling."

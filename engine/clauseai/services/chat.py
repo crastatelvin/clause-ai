@@ -120,11 +120,7 @@ def build_report_context(report: Report, *, max_tokens: int = MAX_CONTEXT_TOKENS
         parts.extend(["", "Contract clauses:", fit.text])
     text = "\n".join(parts)
     included = tuple(unit.id for unit in fit.units) if fit is not None else ()
-    truncated = (
-        bool(units)
-        if fit is None
-        else not fit.coverage.complete or fit.coverage.trimmed
-    )
+    truncated = bool(units) if fit is None else not fit.coverage.complete or fit.coverage.trimmed
     return ChatContext(
         text=text,
         tokens=estimate_tokens(text),

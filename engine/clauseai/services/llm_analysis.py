@@ -232,7 +232,7 @@ def _single_pass(
         ai=ai,
         strategy="single_pass",
         sections_analyzed=sections_total,
-        chars_analyzed=len(document),
+        chars_analyzed=sum(len(clause.text) for clause in clauses) if clauses else len(document),
         truncated=False,
         provider=caller.provider or _primary(router, "analysis")[0],
         model=caller.model or _primary(router, "analysis")[1],
