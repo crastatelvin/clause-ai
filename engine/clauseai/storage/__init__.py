@@ -6,6 +6,8 @@ from . import models
 from .blobs import BlobCorrupt, BlobError, BlobNotFound, BlobStore
 from .db import Base, Database, create_database
 from .repositories import (
+    AnalysisRecord,
+    AnalysisRepository,
     DocumentNotFound,
     DocumentRecord,
     DocumentRepository,
@@ -15,6 +17,8 @@ from .repositories import (
 )
 
 __all__ = [
+    "AnalysisRecord",
+    "AnalysisRepository",
     "Base",
     "BlobCorrupt",
     "BlobError",

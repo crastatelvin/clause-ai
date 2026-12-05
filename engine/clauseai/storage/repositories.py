@@ -8,11 +8,22 @@ so multi-row writes remain atomic.
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from ..models import AnalysisOptions, Report
 from .blobs import BlobStore
-from .models import Document, DocumentVersion, new_id, utcnow
+from .models import (
+    Analysis,
+    ClauseRow,
+    DimensionScoreRow,
+    Document,
+    DocumentVersion,
+    MissingClauseRow,
+    RiskRow,
+    new_id,
+    utcnow,
+)
 
 
 class RepositoryError(Exception):
@@ -150,9 +161,7 @@ class DocumentRepository:
         if not include_deleted:
             statement = statement.where(Document.deleted_at.is_(None))
         statement = (
-            statement.order_by(Document.created_at.desc(), Document.id)
-            .limit(limit)
-            .offset(offset)
+            statement.order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)
         )
         return [DocumentRecord.model_validate(row) for row in self.session.scalars(statement)]
 
@@ -202,8 +211,7 @@ class DocumentRepository:
             .order_by(DocumentVersion.version)
         )
         return [
-            DocumentVersionRecord.model_validate(row)
-            for row in self.session.scalars(statement)
+            DocumentVersionRecord.model_validate(row) for row in self.session.scalars(statement)
         ]
 
     def read(self, document_id: str, *, version: int | None = None) -> bytes:
@@ -243,7 +251,200 @@ class DocumentRepository:
         return True
 
 
+class AnalysisRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    document_id: str
+    status: str
+    depth: str | None = None
+    jurisdiction: str | None = None
+    language: str | None = None
+    provider: str | None = None
+    model: str | None = None
+    prompt_version: str | None = None
+    report_schema: int | None = None
+    risk_score: int | None = None
+    risk_level: str | None = None
+    error: str | None = None
+    created_at: str | None = None
+    started_at: str | None = None
+    completed_at: str | None = None
+
+
+class AnalysisRepository:
+    """Persist analysis metadata, the report snapshot, and query rows."""
+
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def create(
+        self,
+        *,
+        document_id: str,
+        options: AnalysisOptions,
+        analysis_id: str | None = None,
+        status: str = "queued",
+    ) -> AnalysisRecord:
+        analysis = Analysis(
+            id=analysis_id or new_id(),
+            document_id=document_id,
+            status=status,
+            depth=options.depth.value,
+            jurisdiction=options.jurisdiction,
+            language=options.language,
+            created_at=utcnow(),
+        )
+        self.session.add(analysis)
+        self.session.flush()
+        return AnalysisRecord.model_validate(analysis)
+
+    def get_analysis(self, analysis_id: str) -> AnalysisRecord | None:
+        analysis = self.session.get(Analysis, analysis_id)
+        return AnalysisRecord.model_validate(analysis) if analysis is not None else None
+
+    def get(self, analysis_id: str) -> Report | None:
+        """Return the persisted report snapshot, if present."""
+        analysis = self.session.get(Analysis, analysis_id)
+        if analysis is None or analysis.summary_json is None:
+            return None
+        return Report.model_validate_json(analysis.summary_json)
+
+    def save_report(self, report: Report) -> None:
+        """Atomically replace the snapshot and normalized rows for a report."""
+        now = utcnow()
+        analysis = self.session.get(Analysis, report.analysis_id)
+        if analysis is None:
+            analysis = Analysis(
+                id=report.analysis_id,
+                document_id=report.document.id,
+                status="succeeded",
+                created_at=now,
+            )
+            self.session.add(analysis)
+        analysis.document_id = report.document.id
+        analysis.status = "succeeded"
+        analysis.depth = report.options.depth.value
+        analysis.jurisdiction = report.options.jurisdiction
+        analysis.language = report.options.language
+        analysis.provider = report.provenance.provider
+        analysis.model = report.provenance.model
+        analysis.prompt_version = report.provenance.prompt_version
+        analysis.report_schema = report.provenance.report_schema
+        analysis.risk_score = report.risk_score.overall
+        analysis.risk_level = report.risk_score.level
+        analysis.coverage_json = report.coverage.model_dump_json()
+        analysis.summary_json = report.model_dump_json()
+        analysis.error = None
+        analysis.started_at = analysis.started_at or now
+        analysis.completed_at = now
+        self.session.flush()
+
+        for table in (ClauseRow, RiskRow, MissingClauseRow, DimensionScoreRow):
+            self.session.execute(delete(table).where(table.analysis_id == report.analysis_id))
+
+        for clause in report.clauses:
+            self.session.add(
+                ClauseRow(
+                    id=clause.id,
+                    analysis_id=report.analysis_id,
+                    idx=clause.index,
+                    type=clause.type,
+                    text=clause.text,
+                    char_start=clause.char_start,
+                    char_end=clause.char_end,
+                    section=clause.section,
+                    page=clause.page,
+                )
+            )
+        for finding in report.risks:
+            self.session.add(
+                RiskRow(
+                    id=finding.id,
+                    analysis_id=report.analysis_id,
+                    rule_id=finding.rule_id,
+                    name=finding.name,
+                    dimension=finding.dimension.value,
+                    severity=finding.severity.value,
+                    confidence=finding.confidence,
+                    char_start=finding.evidence.char_start,
+                    char_end=finding.evidence.char_end,
+                    excerpt=finding.evidence.excerpt,
+                    section=finding.section or finding.evidence.section,
+                    explanation=finding.explanation,
+                    recommendation=finding.recommendation,
+                    evidence_json=finding.evidence.model_dump_json(),
+                    source=finding.source,
+                )
+            )
+        for missing in report.missing_clauses:
+            self.session.add(
+                MissingClauseRow(
+                    id=missing.id,
+                    analysis_id=report.analysis_id,
+                    name=missing.name,
+                    importance=missing.importance.value,
+                    rationale=missing.rationale,
+                    suggested_clause=missing.suggested_clause,
+                    detected_by=missing.detected_by,
+                )
+            )
+        for dimension in report.dimensions:
+            self.session.add(
+                DimensionScoreRow(
+                    analysis_id=report.analysis_id,
+                    dimension=dimension.dimension.value,
+                    score=dimension.score,
+                    finding_count=dimension.finding_count,
+                )
+            )
+        self.session.flush()
+
+    def set_status(self, analysis_id: str, status: str, *, error: str | None = None) -> bool:
+        analysis = self.session.get(Analysis, analysis_id)
+        if analysis is None:
+            return False
+        now = utcnow()
+        analysis.status = status
+        if status == "running" and analysis.started_at is None:
+            analysis.started_at = now
+        if status in {"succeeded", "failed", "cancelled"}:
+            analysis.completed_at = now
+        if error is not None:
+            analysis.error = error
+        self.session.flush()
+        return True
+
+    def list_analyses(
+        self,
+        *,
+        document_id: str | None = None,
+        status: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[AnalysisRecord]:
+        statement = select(Analysis)
+        if document_id is not None:
+            statement = statement.where(Analysis.document_id == document_id)
+        if status is not None:
+            statement = statement.where(Analysis.status == status)
+        statement = (
+            statement.order_by(Analysis.created_at.desc(), Analysis.id).limit(limit).offset(offset)
+        )
+        return [AnalysisRecord.model_validate(row) for row in self.session.scalars(statement)]
+
+    def delete(self, analysis_id: str) -> bool:
+        analysis = self.session.get(Analysis, analysis_id)
+        if analysis is None:
+            return False
+        self.session.delete(analysis)
+        self.session.flush()
+        return True
+
+
 __all__ = [
+    "AnalysisRecord",
+    "AnalysisRepository",
     "DocumentNotFound",
     "DocumentRecord",
     "DocumentRepository",

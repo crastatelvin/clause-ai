@@ -298,7 +298,7 @@ make dev
    Verify: upload→store→read→hash match; dedupe same content.
    Commit: `M2-04: add document and blob storage`
 
-- [ ] **M2-05 — Analyses, clauses, risks**
+- [x] **M2-05 — Analyses, clauses, risks**
    Files: `storage/models.py`, `repositories.py`.
    Do: tables + repositories; save `Report` snapshot and normalized rows atomically.
    Verify: round-trip report equals input; cascade delete works.

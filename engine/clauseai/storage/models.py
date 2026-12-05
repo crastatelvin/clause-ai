@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -291,14 +292,148 @@ class DocumentVersion(Base):
     )
 
 
+class Analysis(Base):
+    __tablename__ = "analyses"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    document_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("documents.id", name="fk_analyses_document_id_documents_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    depth: Mapped[str | None] = mapped_column(Text, nullable=True)
+    jurisdiction: Mapped[str | None] = mapped_column(Text, nullable=True)
+    language: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provider: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    report_schema: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    risk_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    risk_level: Mapped[str | None] = mapped_column(Text, nullable=True)
+    coverage_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str | None] = mapped_column(Text, nullable=True, default=utcnow)
+    started_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completed_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_analyses"),
+        Index("ix_analyses_document_id_created_at", "document_id", "created_at"),
+        Index("ix_analyses_status_created_at", "status", "created_at"),
+    )
+
+
+class ClauseRow(Base):
+    __tablename__ = "clauses"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("analyses.id", name="fk_clauses_analysis_id_analyses_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    idx: Mapped[int] = mapped_column(Integer, nullable=False)
+    type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    section: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_clauses"),
+        Index("ix_clauses_analysis_id_idx", "analysis_id", "idx"),
+    )
+
+
+class RiskRow(Base):
+    __tablename__ = "risks"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("analyses.id", name="fk_risks_analysis_id_analyses_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    rule_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dimension: Mapped[str | None] = mapped_column(Text, nullable=True)
+    severity: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    section: Mapped[str | None] = mapped_column(Text, nullable=True)
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recommendation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_risks"),
+        Index("ix_risks_analysis_id_severity", "analysis_id", "severity"),
+    )
+
+
+class MissingClauseRow(Base):
+    __tablename__ = "missing_clauses"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "analyses.id",
+            name="fk_missing_clauses_analysis_id_analyses_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    importance: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    suggested_clause: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detected_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_missing_clauses"),
+        Index("ix_missing_clauses_analysis_id", "analysis_id"),
+    )
+
+
+class DimensionScoreRow(Base):
+    __tablename__ = "dimension_scores"
+
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "analyses.id",
+            name="fk_dimension_scores_analysis_id_analyses_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    dimension: Mapped[str] = mapped_column(Text, nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    finding_count: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    __table_args__ = (PrimaryKeyConstraint("analysis_id", "dimension", name="pk_dimension_scores"),)
+
+
 __all__ = [
+    "Analysis",
     "ApiToken",
+    "ClauseRow",
+    "DimensionScoreRow",
     "Document",
     "DocumentVersion",
     "Invite",
     "LoginAttempt",
+    "MissingClauseRow",
     "PasswordHistory",
     "RecoveryCode",
+    "RiskRow",
     "User",
     "UserSession",
     "UserSetting",

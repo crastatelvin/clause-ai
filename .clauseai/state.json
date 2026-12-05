@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-04",
+  "item": "M2-05",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-05T06:52:30Z",
+  "updated_at": "2026-12-05T06:55:14Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -51,8 +51,9 @@
     "M2-01",
     "M2-02",
     "M2-03",
-    "M2-04"
+    "M2-04",
+    "M2-05"
   ],
   "blocked": [],
-  "notes": "M2: SQLite/Alembic, auth primitives, content-addressed documents and versions."
+  "notes": "M2: SQLite/Alembic, auth primitives, documents/blobs, analysis persistence."
 }
