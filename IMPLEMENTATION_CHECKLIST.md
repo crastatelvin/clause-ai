@@ -310,7 +310,7 @@ make dev
    Verify: append/read thread; ordering stable.
    Commit: `M2-06: add chat persistence`
 
-- [ ] **M2-07 — Jobs and events**
+- [x] **M2-07 — Jobs and events**
    Files: `storage/models.py`, `storage/jobs.py`.
    Do: job table, claim/lease/heartbeat, events, retry, cancel, recovery.
    Verify: concurrency test with two workers claims once; expired lease requeues.

@@ -5,6 +5,13 @@ from __future__ import annotations
 from . import models
 from .blobs import BlobCorrupt, BlobError, BlobNotFound, BlobStore
 from .db import Base, Database, create_database
+from .jobs import (
+    JobEventRecord,
+    JobNotFound,
+    JobQueue,
+    JobQueueError,
+    JobRecord,
+)
 from .repositories import (
     AnalysisRecord,
     AnalysisRepository,
@@ -37,6 +44,11 @@ __all__ = [
     "DocumentRecord",
     "DocumentRepository",
     "DocumentVersionRecord",
+    "JobEventRecord",
+    "JobNotFound",
+    "JobQueue",
+    "JobQueueError",
+    "JobRecord",
     "RepositoryError",
     "VersionNotFound",
     "create_database",
