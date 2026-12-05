@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-03",
+  "item": "M2-04",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-05T06:49:53Z",
+  "updated_at": "2026-12-05T06:52:30Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -50,8 +50,9 @@
     "M1-22",
     "M2-01",
     "M2-02",
-    "M2-03"
+    "M2-03",
+    "M2-04"
   ],
   "blocked": [],
-  "notes": "M2: SQLite + Alembic schema, auth ORM models, Argon2id, policy, recovery codes."
+  "notes": "M2: SQLite/Alembic, auth primitives, content-addressed documents and versions."
 }

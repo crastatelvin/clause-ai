@@ -292,7 +292,7 @@ make dev
    duplicate username/email, recovery-code single use.
    Commit: `M2-03: add auth schema, hashing, and password policy`
 
-- [ ] **M2-04 — Documents and versions**
+- [x] **M2-04 — Documents and versions**
    Files: `storage/models.py`, `repositories.py`, `blobs.py`.
    Do: content-addressed store; document/version CRUD; soft delete.
    Verify: upload→store→read→hash match; dedupe same content.

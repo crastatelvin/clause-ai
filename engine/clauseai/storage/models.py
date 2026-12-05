@@ -236,8 +236,65 @@ class UserSetting(Base):
     __table_args__ = (PrimaryKeyConstraint("user_id", name="pk_user_settings"),)
 
 
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_documents_user_id_users_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    filename: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mime: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sha256: Mapped[str | None] = mapped_column(Text, nullable=True)
+    size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    word_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    blob_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str | None] = mapped_column(Text, nullable=True, default=utcnow)
+    deleted_at: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_documents"),
+        Index("ix_documents_user_id_created_at", "user_id", "created_at"),
+        Index("ix_documents_sha256", "sha256"),
+    )
+
+    @property
+    def is_deleted(self) -> bool:
+        return self.deleted_at is not None
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    document_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey(
+            "documents.id",
+            name="fk_document_versions_document_id_documents_id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    blob_path: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_document_versions"),
+        UniqueConstraint("document_id", "version", name="uq_document_versions_document_id_version"),
+        Index("ix_document_versions_sha256", "sha256"),
+    )
+
+
 __all__ = [
     "ApiToken",
+    "Document",
+    "DocumentVersion",
     "Invite",
     "LoginAttempt",
     "PasswordHistory",
