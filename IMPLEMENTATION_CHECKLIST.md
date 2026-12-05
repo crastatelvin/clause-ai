@@ -270,7 +270,7 @@ make dev
 
 ## M2 — Persistence, jobs, API, auth
 
-- [ ] **M2-01 — SQLAlchemy base and session**
+- [x] **M2-01 — SQLAlchemy base and session**
    Files: `engine/clauseai/storage/db.py`.
    Do: engine/session factory, SQLite pragmas, transaction helper, `data/` paths.
    Verify: creates `data/clauseai.db`; `PRAGMA journal_mode` returns `wal`.

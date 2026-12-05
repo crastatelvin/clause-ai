@@ -2,11 +2,11 @@
   "schema_version": 1,
   "project": "clause-ai",
   "branch": "local-first",
-  "milestone": "M1",
-  "item": "M1-22",
+  "milestone": "M2",
+  "item": "M2-01",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-05T06:39:48Z",
+  "updated_at": "2026-12-05T06:41:47Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -47,8 +47,9 @@
     "M1-19",
     "M1-20",
     "M1-21",
-    "M1-22"
+    "M1-22",
+    "M2-01"
   ],
   "blocked": [],
-  "notes": "M1 complete: local engine, providers, prompts, parsing, rules, scoring, LLM analysis, chat, contract and integration tests, real Ollama smoke. Legacy cloud backend removed; README rewritten for local-first."
+  "notes": "M2 started: SQLite engine with WAL, foreign keys, busy timeout, session/transaction helpers, and data path integration."
 }
