@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-09",
+  "item": "M2-10",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-06T09:03:14Z",
+  "updated_at": "2026-12-06T09:05:59Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -56,8 +56,9 @@
     "M2-06",
     "M2-07",
     "M2-08",
-    "M2-09"
+    "M2-09",
+    "M2-10"
   ],
   "blocked": [],
-  "notes": "M2: persistence, queue/worker, API factory with middleware, CORS, and rate limits."
+  "notes": "M2: persistence, worker, API middleware, and documents API."
 }

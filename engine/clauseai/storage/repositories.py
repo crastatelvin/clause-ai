@@ -11,7 +11,7 @@ import json
 from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import delete, func, literal_column, select
+from sqlalchemy import Select, delete, func, literal_column, select
 from sqlalchemy.orm import Session
 
 from ..models import AnalysisOptions, Report
@@ -161,18 +161,55 @@ class DocumentRepository:
         *,
         user_id: str | None = None,
         include_deleted: bool = False,
+        query: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[DocumentRecord]:
+        statement = self._document_statement(
+            user_id=user_id,
+            include_deleted=include_deleted,
+            query=query,
+        )
+        statement = (
+            statement.order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)
+        )
+        return [DocumentRecord.model_validate(row) for row in self.session.scalars(statement)]
+
+    def count_documents(
+        self,
+        *,
+        user_id: str | None = None,
+        include_deleted: bool = False,
+        query: str | None = None,
+    ) -> int:
+        statement = self._document_statement(
+            user_id=user_id,
+            include_deleted=include_deleted,
+            query=query,
+        )
+        return int(
+            self.session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+        )
+
+    @staticmethod
+    def _document_statement(
+        *,
+        user_id: str | None,
+        include_deleted: bool,
+        query: str | None,
+    ) -> Select[Document]:
         statement = select(Document)
         if user_id is not None:
             statement = statement.where(Document.user_id == user_id)
         if not include_deleted:
             statement = statement.where(Document.deleted_at.is_(None))
-        statement = (
-            statement.order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)
-        )
-        return [DocumentRecord.model_validate(row) for row in self.session.scalars(statement)]
+        if query:
+            needle = query.strip().lower()
+            if needle:
+                statement = statement.where(
+                    func.lower(Document.filename).contains(needle, autoescape=True)
+                )
+        return statement
 
     def add_version(
         self,

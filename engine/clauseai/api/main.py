@@ -90,7 +90,14 @@ def create_app(
 
     register_exception_handlers(app)
     _register_system_routes(app)
+    _register_routers(app)
     return app
+
+
+def _register_routers(app: FastAPI) -> None:
+    from .routers import documents
+
+    app.include_router(documents.router, prefix="/api/v1")
 
 
 def _register_system_routes(app: FastAPI) -> None:

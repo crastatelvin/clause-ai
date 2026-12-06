@@ -328,7 +328,7 @@ make dev
    Verify: `curl /api/v1/healthz`; unknown route returns envelope; request id echoed.
    Commit: `M2-09: add API app factory and middleware`
 
-- [ ] **M2-10 — Documents router**
+- [x] **M2-10 — Documents router**
    Files: `api/routers/documents.py`.
    Do: upload with validation, list/search/paginate, get, delete.
    Verify: `curl -F file=@sample_docs/sample_nda.txt /api/v1/documents`; list contains it.
