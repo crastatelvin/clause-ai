@@ -324,6 +324,15 @@ class OnboardingSmokeIn(BaseModel):
     use_llm: bool = False
 
 
+class RestoreIn(BaseModel):
+    name: str
+    confirm: bool = False
+
+
+class DeleteAllIn(BaseModel):
+    confirmation: str = ""
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
@@ -340,6 +349,7 @@ __all__ = [
     "ChatThreadSummary",
     "ChatThreadTitle",
     "CsrfResponse",
+    "DeleteAllIn",
     "DocumentPage",
     "DocumentSummary",
     "LoginIn",
@@ -356,6 +366,7 @@ __all__ = [
     "ReadinessCheck",
     "ReadinessOut",
     "RegisterOut",
+    "RestoreIn",
     "RulePackImported",
     "RulePackInfo",
     "RulePackPage",

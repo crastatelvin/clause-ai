@@ -372,7 +372,7 @@ make dev
    Verify: status→detect→complete; state survives restart.
    Commit: `M2-16: add onboarding API`
 
-- [ ] **M2-17 — Backup, restore, delete-all**
+- [x] **M2-17 — Backup, restore, delete-all**
    Files: `scripts/isolated/backup.sh`, `api/routers/data.py` or CLI.
    Do: zip DB+blobs+config; restore; delete-all with confirmation.
    Verify: backup→delete→restore round-trip.

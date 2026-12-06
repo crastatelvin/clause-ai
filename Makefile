@@ -9,7 +9,8 @@ VENV := $(CLAUSE_HOME)/.venv
 PY := $(VENV)/bin/python
 
 .PHONY: help onboard doctor status dev provider api web worker test lint \
-        verify verify-full offline-check isolation stop clean-local backup containers
+        verify verify-full offline-check isolation stop clean-local backup restore \
+        delete-all containers
 
 help: ## Show targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -60,8 +61,16 @@ offline-check: ## Prove the system works with no network egress
 isolation: ## Validate the project-local contract
 	@./scripts/isolated/verify_isolation.sh
 
-backup: ## Backup the database and documents
-	@./scripts/isolated/backup.sh
+backup: ## Backup the database, documents, and config
+	@./scripts/isolated/backup.sh create
+
+restore: ## Restore a backup: make restore FILE=backups/clauseai-....tar.gz
+	@test -n "$(FILE)" || { echo "usage: make restore FILE=backups/clauseai-....tar.gz" >&2; exit 2; }
+	@./scripts/isolated/backup.sh restore "$(notdir $(FILE))" --yes
+
+delete-all: ## Delete all rows and user files (requires CONFIRM=DELETE_ALL_DATA)
+	@test "$(CONFIRM)" = "DELETE_ALL_DATA" || { echo "refusing: pass CONFIRM=DELETE_ALL_DATA" >&2; exit 2; }
+	@./scripts/isolated/backup.sh delete-all --yes
 
 containers: ## Tier 2: build and start the container stack
 	@./scripts/container/up.sh
