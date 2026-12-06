@@ -102,12 +102,13 @@ def create_app(
 
 def _register_routers(app: FastAPI) -> None:
     from .events import ws_router
-    from .routers import analyses, chat, documents, exports
+    from .routers import analyses, auth, chat, documents, exports
 
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(analyses.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(exports.router, prefix="/api/v1")
+    app.include_router(auth.router, prefix="/api/v1")
     app.include_router(ws_router)
 
 

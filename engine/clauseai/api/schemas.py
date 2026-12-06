@@ -141,18 +141,133 @@ class ChatThreadPage(BaseModel):
     total: int
 
 
+class BootstrapStatus(BaseModel):
+    required: bool
+
+
+class CsrfResponse(BaseModel):
+    csrf_token: str
+
+
+class RegisterIn(BaseModel):
+    username: str
+    password: str
+    email: str | None = None
+    display_name: str | None = None
+    bootstrap_token: str | None = None
+
+
+class LoginIn(BaseModel):
+    identifier: str
+    password: str
+    remember: bool = False
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str
+
+
+class UserOut(BaseModel):
+    id: str
+    username: str
+    email: str | None = None
+    display_name: str
+    role: str
+    status: str
+    must_change_password: bool = False
+    created_at: str | None = None
+
+
+class RegisterOut(BaseModel):
+    user: UserOut
+    recovery_codes: list[str]
+
+
+class LoginOut(BaseModel):
+    user: UserOut
+    csrf_token: str
+    session_id: str
+    expires_at: str
+
+
+class MeOut(BaseModel):
+    user: UserOut
+    session_id: str | None = None
+    token_id: str | None = None
+    scopes: list[str] = Field(default_factory=list)
+    is_admin: bool = False
+
+
+class SessionOut(BaseModel):
+    id: str
+    ip: str | None = None
+    user_agent: str | None = None
+    created_at: str
+    last_seen_at: str
+    expires_at: str
+    current: bool = False
+
+
+class SessionPage(BaseModel):
+    items: list[SessionOut]
+
+
+class TokenCreateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    scopes: list[str] = Field(default_factory=lambda: ["read"])
+    expires_days: int | None = Field(default=None, ge=1, le=3650)
+
+
+class TokenOut(BaseModel):
+    id: str
+    name: str
+    scopes: list[str]
+    last_used_at: str | None = None
+    expires_at: str | None = None
+    created_at: str
+
+
+class TokenCreated(TokenOut):
+    token: str
+
+
+class TokenPage(BaseModel):
+    items: list[TokenOut]
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
     "AnalysisPage",
     "AnalysisProgress",
     "AnalysisSummary",
+    "BootstrapStatus",
     "ChatMessageOut",
     "ChatRequestIn",
     "ChatThreadDetail",
     "ChatThreadPage",
     "ChatThreadSummary",
     "ChatThreadTitle",
+    "CsrfResponse",
     "DocumentPage",
     "DocumentSummary",
+    "LoginIn",
+    "LoginOut",
+    "MeOut",
+    "PasswordChangeIn",
+    "ProfileUpdate",
+    "RegisterIn",
+    "RegisterOut",
+    "SessionOut",
+    "SessionPage",
+    "TokenCreateIn",
+    "TokenCreated",
+    "TokenOut",
+    "TokenPage",
+    "UserOut",
 ]

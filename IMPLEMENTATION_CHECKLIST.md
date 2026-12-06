@@ -352,7 +352,7 @@ make dev
    Verify: each format opens/parses; JSON validates against schema.
    Commit: `M2-13: add server-side report exports`
 
-- [ ] **M2-14 — Core auth routers**
+- [x] **M2-14 — Core auth routers**
    Files: `api/routers/auth.py`, `security/csrf.py`, `security/sessions.py`.
    Do: csrf, bootstrap-status, register, login, logout, me, password change,
    sessions list/revoke, token CRUD; cookie flags; rate limit + lockout.

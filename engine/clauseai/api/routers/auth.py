@@ -1,0 +1,627 @@
+"""Account authentication: CSRF, registration, login, sessions, and tokens."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
+
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import func, select
+
+from ...security.csrf import new_csrf_token
+from ...security.passwords import (
+    dummy_verify,
+    hash_password,
+    needs_rehash,
+    verify_password,
+)
+from ...security.policy import (
+    IdentityPolicyError,
+    PasswordPolicyError,
+    validate_display_name,
+    validate_email,
+    validate_password,
+    validate_username,
+)
+from ...security.recovery import generate_recovery_codes, hash_recovery_code
+from ...security.sessions import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    create_api_token,
+    create_session,
+    list_api_tokens,
+    list_sessions,
+    revoke_all_sessions,
+    revoke_api_token,
+    revoke_session,
+    tokens_equal,
+)
+from ...storage import Database
+from ...storage.models import (
+    LoginAttempt,
+    PasswordHistory,
+    RecoveryCode,
+    User,
+    utcnow,
+)
+from ..deps import CsrfDep, DatabaseDep, PrincipalDep, SettingsDep
+from ..errors import ApiError
+from ..schemas import (
+    BootstrapStatus,
+    CsrfResponse,
+    LoginIn,
+    LoginOut,
+    MeOut,
+    PasswordChangeIn,
+    ProfileUpdate,
+    RegisterIn,
+    RegisterOut,
+    SessionOut,
+    SessionPage,
+    TokenCreated,
+    TokenCreateIn,
+    TokenOut,
+    TokenPage,
+    UserOut,
+)
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+GENERIC_LOGIN_ERROR = "Invalid username or password."
+RECOVERY_CODE_COUNT = 10
+PASSWORD_HISTORY_LIMIT = 5
+
+
+def _client_ip(request: Request, trust_proxy: bool) -> str | None:
+    if trust_proxy:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",", 1)[0].strip() or None
+    return request.client.host if request.client else None
+
+
+def _set_session_cookie(response: Response, token: str, *, max_age: int, secure: bool) -> None:
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=max_age,
+        httponly=True,
+        samesite="lax",
+        secure=secure,
+        path="/",
+    )
+
+
+def _set_csrf_cookie(response: Response, token: str, *, secure: bool) -> None:
+    response.set_cookie(
+        CSRF_COOKIE,
+        token,
+        max_age=7 * 24 * 3600,
+        httponly=False,
+        samesite="lax",
+        secure=secure,
+        path="/",
+    )
+
+
+def _user_out(user: User) -> UserOut:
+    return UserOut(
+        id=user.id,
+        username=user.username,
+        email=user.email,
+        display_name=user.display_name,
+        role=user.role,
+        status=user.status,
+        must_change_password=user.must_change_password,
+        created_at=user.created_at,
+    )
+
+
+def _find_user(session: Any, identifier: str) -> User | None:
+    needle = identifier.strip().lower()
+    if not needle:
+        return None
+    return cast(
+        User | None,
+        session.scalar(
+            select(User).where(
+                (func.lower(User.username) == needle) | (func.lower(User.email) == needle)
+            )
+        ),
+    )
+
+
+def _active_user_count(database: Database) -> int:
+    with database.session() as session:
+        return int(session.scalar(select(func.count()).select_from(User)) or 0)
+
+
+def _bootstrap_problem(settings: Any, supplied: str | None) -> str | None:
+    path = settings.paths.data_dir / "bootstrap.token"
+    if not path.exists():
+        return None
+    try:
+        expected = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "bootstrap token could not be read"
+    if not supplied or not expected or not tokens_equal(expected, supplied.strip()):
+        return "bootstrap token is invalid"
+    return None
+
+
+def _recent_failures(session: Any, identifier: str, ip: str | None, minutes: int) -> int:
+    since = (
+        (datetime.now(UTC) - timedelta(minutes=minutes))
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z")
+    )
+    criteria = [func.lower(LoginAttempt.identifier) == identifier.lower()]
+    if ip:
+        criteria.append(LoginAttempt.ip == ip)
+    statement = (
+        select(func.count())
+        .select_from(LoginAttempt)
+        .where(
+            LoginAttempt.success.is_(False),
+            LoginAttempt.created_at >= since,
+            (criteria[0] if len(criteria) == 1 else criteria[0] | criteria[1]),
+        )
+    )
+    return int(session.scalar(statement) or 0)
+
+
+def _record_attempt(
+    session: Any,
+    *,
+    identifier: str,
+    ip: str | None,
+    success: bool,
+    user_id: str | None = None,
+    reason: str | None = None,
+) -> None:
+    session.add(
+        LoginAttempt(
+            identifier=identifier.strip()[:254] or None,
+            ip=ip,
+            user_id=user_id,
+            success=success,
+            reason=reason,
+            created_at=utcnow(),
+        )
+    )
+    session.flush()
+
+
+# --------------------------------------------------------------------------- #
+# Public endpoints
+# --------------------------------------------------------------------------- #
+
+
+@router.get("/csrf", response_model=CsrfResponse)
+def issue_csrf(request: Request, response: Response, settings: SettingsDep) -> CsrfResponse:
+    token = new_csrf_token()
+    _set_csrf_cookie(response, token, secure=settings.app.access.tls.enabled)
+    return CsrfResponse(csrf_token=token)
+
+
+@router.get("/bootstrap-status", response_model=BootstrapStatus)
+def bootstrap_status(database: DatabaseDep) -> BootstrapStatus:
+    return BootstrapStatus(required=_active_user_count(database) == 0)
+
+
+@router.post("/register", response_model=RegisterOut, status_code=201)
+def register(
+    payload: RegisterIn,
+    request: Request,
+    database: DatabaseDep,
+    settings: SettingsDep,
+    _: CsrfDep,
+) -> RegisterOut:
+    policy = settings.app.access.registration_policy
+    with database.transaction() as session:
+        total_users = int(session.scalar(select(func.count()).select_from(User)) or 0)
+        if total_users == 0:
+            problem = _bootstrap_problem(settings, payload.bootstrap_token)
+            if problem:
+                raise ApiError(403, "AUTH_BOOTSTRAP_INVALID", problem)
+        elif policy == "open":
+            pass
+        elif policy == "invite":
+            raise ApiError(
+                403,
+                "AUTH_REGISTRATION_CLOSED",
+                "Registration requires an invitation.",
+            )
+        else:
+            raise ApiError(
+                403,
+                "AUTH_REGISTRATION_CLOSED",
+                "Registration is closed.",
+            )
+
+        try:
+            username = validate_username(payload.username)
+            email = validate_email(payload.email)
+            display_name = validate_display_name(payload.display_name or payload.username)
+        except IdentityPolicyError as exc:
+            raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+
+        if session.scalar(select(User.id).where(func.lower(User.username) == username)):
+            raise ApiError(409, "AUTH_USERNAME_TAKEN", "That username is already taken.")
+        if email and session.scalar(select(User.id).where(func.lower(User.email) == email)):
+            raise ApiError(409, "AUTH_EMAIL_TAKEN", "That email address is already registered.")
+
+        try:
+            validate_password(payload.password, username=username, email=email)
+        except PasswordPolicyError as exc:
+            raise ApiError(
+                422,
+                "VALIDATION_ERROR",
+                "Password does not meet policy.",
+                details={"problems": exc.problems},
+            ) from exc
+
+        password_hash = hash_password(payload.password)
+        user = User(
+            username=username,
+            email=email,
+            display_name=display_name,
+            password_hash=password_hash,
+            role="admin" if total_users == 0 else "analyst",
+            status="active",
+            password_changed_at=utcnow(),
+            created_at=utcnow(),
+            updated_at=utcnow(),
+        )
+        session.add(user)
+        session.flush()
+        session.add(
+            PasswordHistory(
+                user_id=user.id,
+                password_hash=password_hash,
+                created_at=utcnow(),
+            )
+        )
+        codes = generate_recovery_codes(RECOVERY_CODE_COUNT)
+        for code in codes:
+            session.add(
+                RecoveryCode(
+                    user_id=user.id,
+                    code_hash=hash_recovery_code(code),
+                    created_at=utcnow(),
+                )
+            )
+        session.flush()
+        result = _user_out(user)
+
+    return RegisterOut(user=result, recovery_codes=codes)
+
+
+@router.post("/login", response_model=LoginOut)
+def login(
+    payload: LoginIn,
+    request: Request,
+    response: Response,
+    database: DatabaseDep,
+    settings: SettingsDep,
+    _: CsrfDep,
+) -> LoginOut:
+    access = settings.app.access
+    identifier = payload.identifier.strip()
+    ip = _client_ip(request, access.trust_proxy)
+    user_agent = request.headers.get("user-agent")
+    token = ""
+    csrf = ""
+    absolute_days = access.session_absolute_days
+    result: LoginOut | None = None
+    reason: str | None = None
+
+    with database.transaction() as session:
+        failures = _recent_failures(session, identifier, ip, access.lockout_minutes)
+        if failures >= access.lockout_failures:
+            retry_after = access.lockout_minutes * 60
+            raise ApiError(
+                429,
+                "AUTH_RATE_LIMITED",
+                "Too many sign-in attempts; try again later.",
+                details={"retry_after": retry_after},
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        user = _find_user(session, identifier)
+        if user is None or not user.is_active:
+            dummy_verify(payload.password)
+            reason = "unknown" if user is None else "inactive"
+            _record_attempt(
+                session,
+                identifier=identifier,
+                ip=ip,
+                success=False,
+                user_id=user.id if user is not None else None,
+                reason=reason,
+            )
+        elif not verify_password(user.password_hash, payload.password):
+            reason = "bad_password"
+            _record_attempt(
+                session,
+                identifier=identifier,
+                ip=ip,
+                success=False,
+                user_id=user.id,
+                reason=reason,
+            )
+        else:
+            if needs_rehash(user.password_hash):
+                user.password_hash = hash_password(payload.password)
+            absolute_days = (
+                access.remember_days if payload.remember else access.session_absolute_days
+            )
+            token, row = create_session(
+                session,
+                user,
+                ip=ip,
+                user_agent=user_agent,
+                idle_hours=access.session_idle_hours,
+                absolute_days=absolute_days,
+            )
+            _record_attempt(
+                session,
+                identifier=identifier,
+                ip=ip,
+                success=True,
+                user_id=user.id,
+                reason="ok",
+            )
+            csrf = new_csrf_token()
+            result = LoginOut(
+                user=_user_out(user),
+                csrf_token=csrf,
+                session_id=row.id,
+                expires_at=row.expires_at,
+            )
+
+    if result is None:
+        raise ApiError(401, "AUTH_INVALID_CREDENTIALS", GENERIC_LOGIN_ERROR)
+
+    secure = access.tls.enabled
+    _set_session_cookie(response, token, max_age=absolute_days * 86400, secure=secure)
+    _set_csrf_cookie(response, csrf, secure=secure)
+    return result
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    response: Response,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        if principal.session_id:
+            revoke_session(session, principal.user_id, principal.session_id)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+    response.status_code = 204
+    return response
+
+
+# --------------------------------------------------------------------------- #
+# Current account
+# --------------------------------------------------------------------------- #
+
+
+@router.get("/me", response_model=MeOut)
+def me(principal: PrincipalDep) -> MeOut:
+    user = UserOut(
+        id=principal.user_id,
+        username=principal.username,
+        email=principal.email,
+        display_name=principal.display_name,
+        role=principal.role,
+        status="active",
+        created_at=principal.created_at,
+    )
+    return MeOut(
+        user=user,
+        session_id=principal.session_id,
+        token_id=principal.token_id,
+        scopes=list(principal.scopes),
+        is_admin=principal.is_admin,
+    )
+
+
+@router.patch("/me", response_model=UserOut)
+def update_profile(
+    payload: ProfileUpdate,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> UserOut:
+    try:
+        display_name = validate_display_name(payload.display_name)
+    except IdentityPolicyError as exc:
+        raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+    with database.transaction() as session:
+        user = session.get(User, principal.user_id)
+        if user is None:
+            raise ApiError(404, "NOT_FOUND", "Account not found.")
+        user.display_name = display_name
+        user.updated_at = utcnow()
+        session.flush()
+        return _user_out(user)
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    payload: PasswordChangeIn,
+    response: Response,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    settings: SettingsDep,
+    _: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        user = session.get(User, principal.user_id)
+        if user is None:
+            raise ApiError(404, "NOT_FOUND", "Account not found.")
+        if principal.token_id is not None:
+            raise ApiError(403, "FORBIDDEN", "Use the web session to change your password.")
+        if not verify_password(user.password_hash, payload.current_password):
+            raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Current password is incorrect.")
+        history = list(
+            session.scalars(
+                select(PasswordHistory)
+                .where(PasswordHistory.user_id == user.id)
+                .order_by(PasswordHistory.created_at.desc())
+                .limit(PASSWORD_HISTORY_LIMIT)
+            )
+        )
+        try:
+            validate_password(
+                payload.new_password,
+                username=user.username,
+                email=user.email,
+                previous_hashes=[row.password_hash for row in history],
+            )
+        except PasswordPolicyError as exc:
+            raise ApiError(
+                422,
+                "VALIDATION_ERROR",
+                "Password does not meet policy.",
+                details={"problems": exc.problems},
+            ) from exc
+
+        new_hash = hash_password(payload.new_password)
+        user.password_hash = new_hash
+        user.password_changed_at = utcnow()
+        user.must_change_password = False
+        user.updated_at = utcnow()
+        session.add(
+            PasswordHistory(
+                user_id=user.id,
+                password_hash=new_hash,
+                created_at=utcnow(),
+            )
+        )
+        revoke_all_sessions(session, user.id, except_session_id=principal.session_id)
+
+    csrf = new_csrf_token()
+    _set_csrf_cookie(response, csrf, secure=settings.app.access.tls.enabled)
+    response.status_code = 204
+    return response
+
+
+# --------------------------------------------------------------------------- #
+# Sessions
+# --------------------------------------------------------------------------- #
+
+
+@router.get("/sessions", response_model=SessionPage)
+def sessions(
+    database: DatabaseDep,
+    principal: PrincipalDep,
+) -> SessionPage:
+    with database.session() as session:
+        rows = list_sessions(session, principal.user_id)
+    return SessionPage(
+        items=[
+            SessionOut(
+                id=row.id,
+                ip=row.ip,
+                user_agent=row.user_agent,
+                created_at=row.created_at,
+                last_seen_at=row.last_seen_at,
+                expires_at=row.expires_at,
+                current=row.id == principal.session_id,
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def remove_session(
+    session_id: str,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        revoked = revoke_session(session, principal.user_id, session_id)
+    if not revoked:
+        raise ApiError(404, "NOT_FOUND", "Session not found.")
+    return Response(status_code=204)
+
+
+@router.post("/sessions/revoke-all", status_code=204)
+def revoke_everywhere(
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        revoke_all_sessions(session, principal.user_id)
+    return Response(status_code=204)
+
+
+# --------------------------------------------------------------------------- #
+# API tokens
+# --------------------------------------------------------------------------- #
+
+
+def _token_out(row: Any) -> TokenOut:
+    return TokenOut(
+        id=row.id,
+        name=row.name,
+        scopes=json.loads(row.scopes) if row.scopes else [],
+        last_used_at=row.last_used_at,
+        expires_at=row.expires_at,
+        created_at=row.created_at,
+    )
+
+
+@router.get("/tokens", response_model=TokenPage)
+def tokens(database: DatabaseDep, principal: PrincipalDep) -> TokenPage:
+    with database.session() as session:
+        rows = list_api_tokens(session, principal.user_id)
+    return TokenPage(items=[_token_out(row) for row in rows])
+
+
+@router.post("/tokens", response_model=TokenCreated, status_code=201)
+def create_token(
+    payload: TokenCreateIn,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> TokenCreated:
+    with database.transaction() as session:
+        try:
+            plaintext, row = create_api_token(
+                session,
+                principal.user_id,
+                name=payload.name.strip(),
+                scopes=payload.scopes,
+                expires_days=payload.expires_days,
+            )
+        except ValueError as exc:
+            raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+        base = _token_out(row)
+    return TokenCreated(**base.model_dump(), token=plaintext)
+
+
+@router.delete("/tokens/{token_id}", status_code=204)
+def delete_token(
+    token_id: str,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        revoked = revoke_api_token(session, principal.user_id, token_id)
+    if not revoked:
+        raise ApiError(404, "NOT_FOUND", "API token not found.")
+    return Response(status_code=204)
+
+
+__all__ = ["router"]

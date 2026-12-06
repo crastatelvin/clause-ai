@@ -8,8 +8,18 @@ from fastapi import Depends, Request
 
 from ..config import Settings
 from ..llm.router import LLMRouter
+from ..security.csrf import CsrfError, check_double_submit
+from ..security.sessions import (
+    CSRF_COOKIE,
+    CSRF_HEADER,
+    SESSION_COOKIE,
+    Principal,
+    authenticate_bearer,
+    authenticate_cookie,
+)
 from ..storage import BlobStore, Database
 from ..storage.jobs import JobQueue
+from .errors import ApiError
 
 
 def get_settings(request: Request) -> Settings:
@@ -37,22 +47,78 @@ def get_request_id(request: Request) -> str:
     return value if isinstance(value, str) else ""
 
 
+def get_csrf(request: Request) -> None:
+    """Enforce the double-submit check on a mutating request."""
+    settings: Settings = request.app.state.settings
+    authorization = request.headers.get("authorization", "")
+    has_bearer = authorization.lower().startswith("bearer ")
+    try:
+        check_double_submit(
+            method=request.method,
+            cookie=request.cookies.get(CSRF_COOKIE),
+            header=request.headers.get(CSRF_HEADER),
+            origin=request.headers.get("origin"),
+            referer=request.headers.get("referer"),
+            allowed_origins=settings.app.server.cors_origins,
+            has_bearer=has_bearer,
+        )
+    except CsrfError as exc:
+        raise ApiError(403, "AUTH_CSRF", str(exc)) from exc
+
+
+def get_principal(request: Request, database: DatabaseDep) -> Principal:
+    """Resolve an API token or session cookie, or raise a 401 envelope."""
+    authorization = request.headers.get("authorization", "")
+    token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else None
+    cookie = request.cookies.get(SESSION_COOKIE)
+    settings: Settings = request.app.state.settings
+    with database.transaction() as session:
+        if token is not None:
+            # A supplied bearer token is authoritative: never fall back to an
+            # ambient cookie, or a revoked token would keep working.
+            principal = authenticate_bearer(session, token)
+        else:
+            principal = authenticate_cookie(
+                session,
+                cookie,
+                idle_hours=settings.app.access.session_idle_hours,
+            )
+    if principal is None:
+        raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
+    return principal
+
+
+def get_admin(principal: PrincipalDep) -> Principal:
+    if not principal.is_admin:
+        raise ApiError(403, "FORBIDDEN", "Administrator access required.")
+    return principal
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
 BlobsDep = Annotated[BlobStore, Depends(get_blobs)]
 RequestIdDep = Annotated[str, Depends(get_request_id)]
 RouterDep = Annotated[LLMRouter, Depends(get_router)]
+PrincipalDep = Annotated[Principal, Depends(get_principal)]
+AdminDep = Annotated[Principal, Depends(get_admin)]
+CsrfDep = Annotated[None, Depends(get_csrf)]
 
 __all__ = [
+    "AdminDep",
     "BlobsDep",
+    "CsrfDep",
     "DatabaseDep",
     "QueueDep",
+    "PrincipalDep",
     "RequestIdDep",
     "RouterDep",
     "SettingsDep",
+    "get_admin",
     "get_blobs",
+    "get_csrf",
     "get_database",
+    "get_principal",
     "get_queue",
     "get_request_id",
     "get_router",

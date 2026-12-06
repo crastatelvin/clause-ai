@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-13",
+  "item": "M2-14",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-06T09:15:23Z",
+  "updated_at": "2026-12-06T09:24:15Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -60,8 +60,9 @@
     "M2-10",
     "M2-11",
     "M2-12",
-    "M2-13"
+    "M2-13",
+    "M2-14"
   ],
   "blocked": [],
-  "notes": "M2: persistence, worker, documents/analyses/chat APIs, and JSON/MD/PDF/DOCX exports."
+  "notes": "M2: persistence, worker, APIs, exports, and cookie auth with CSRF, lockout, sessions, and tokens."
 }
