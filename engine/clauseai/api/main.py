@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .. import __version__
 from ..config import Settings, load_settings
+from ..llm.router import LLMRouter
 from ..storage import BlobStore, Database
 from ..storage.jobs import JobQueue
 from .errors import register_exception_handlers
@@ -29,6 +30,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.owns_database = owns_database
     app.state.queue = JobQueue(database)
     app.state.blobs = BlobStore(settings.paths.blob_dir)
+    if app.state.router is None:
+        app.state.router = LLMRouter(settings.models)
     LOGGER.info("API ready at data root %s", settings.paths.data_dir)
     try:
         yield
@@ -37,6 +40,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             database.dispose()
         app.state.queue = None
         app.state.blobs = None
+        app.state.router = None
 
 
 def create_app(
@@ -45,6 +49,7 @@ def create_app(
     *,
     rate_limit: bool = True,
     limiter: RateLimiter | None = None,
+    router: LLMRouter | None = None,
 ) -> FastAPI:
     """Build the API application.
 
@@ -64,6 +69,7 @@ def create_app(
     app.state.database = database
     app.state.queue = None
     app.state.blobs = None
+    app.state.router = router
     app.state.owns_database = False
 
     app.add_middleware(
@@ -96,10 +102,11 @@ def create_app(
 
 def _register_routers(app: FastAPI) -> None:
     from .events import ws_router
-    from .routers import analyses, documents
+    from .routers import analyses, chat, documents
 
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(analyses.router, prefix="/api/v1")
+    app.include_router(chat.router, prefix="/api/v1")
     app.include_router(ws_router)
 
 

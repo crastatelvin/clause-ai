@@ -5,7 +5,12 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import AnalysisOptions
-from ..storage.repositories import AnalysisRecord, DocumentRecord
+from ..storage.repositories import (
+    AnalysisRecord,
+    ChatMessageRecord,
+    ChatThreadRecord,
+    DocumentRecord,
+)
 
 
 class DocumentSummary(BaseModel):
@@ -85,12 +90,69 @@ class AnalysisProgress(BaseModel):
     job_id: str | None = None
 
 
+class ChatRequestIn(BaseModel):
+    message: str = Field(min_length=1, max_length=8000)
+    thread_id: str | None = None
+
+
+class ChatThreadTitle(BaseModel):
+    thread_id: str
+    title: str | None = None
+
+
+class ChatMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    thread_id: str
+    role: str
+    content: str
+    citations: list[str] = Field(default_factory=list)
+    model: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    latency_ms: int | None = None
+    created_at: str
+
+    @classmethod
+    def from_record(cls, record: ChatMessageRecord) -> ChatMessageOut:
+        return cls.model_validate(record, from_attributes=True)
+
+
+class ChatThreadSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    analysis_id: str
+    title: str | None = None
+    created_at: str
+
+    @classmethod
+    def from_record(cls, record: ChatThreadRecord) -> ChatThreadSummary:
+        return cls.model_validate(record, from_attributes=True)
+
+
+class ChatThreadDetail(ChatThreadSummary):
+    messages: list[ChatMessageOut] = Field(default_factory=list)
+
+
+class ChatThreadPage(BaseModel):
+    items: list[ChatThreadSummary]
+    total: int
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
     "AnalysisPage",
     "AnalysisProgress",
     "AnalysisSummary",
+    "ChatMessageOut",
+    "ChatRequestIn",
+    "ChatThreadDetail",
+    "ChatThreadPage",
+    "ChatThreadSummary",
+    "ChatThreadTitle",
     "DocumentPage",
     "DocumentSummary",
 ]

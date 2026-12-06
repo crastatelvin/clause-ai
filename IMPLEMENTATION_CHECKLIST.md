@@ -340,7 +340,7 @@ make dev
    Verify: create→stream→complete; reconnect with `Last-Event-ID` gets missed events.
    Commit: `M2-11: add analyses API and progress streaming`
 
-- [ ] **M2-12 — Chat router**
+- [x] **M2-12 — Chat router**
    Files: `api/routers/chat.py`.
    Do: SSE chat, history, citations placeholder, usage.
    Verify: curl streaming returns tokens and `done`.
