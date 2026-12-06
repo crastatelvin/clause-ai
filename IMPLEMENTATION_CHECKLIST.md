@@ -360,7 +360,7 @@ make dev
    configured failures; logout revokes.
    Commit: `M2-14: add core authentication routers`
 
-- [ ] **M2-15 — Settings, rules, audit, health**
+- [x] **M2-15 — Settings, rules, audit, health**
    Files: `api/routers/settings.py`, `rules.py`, `audit.py`, `health.py`.
    Do: settings CRUD, rule pack list/import, audit list, readiness.
    Verify: settings round-trip; audit records analyze/export.

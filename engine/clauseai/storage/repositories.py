@@ -389,10 +389,15 @@ class AnalysisRepository:
         for table in (ClauseRow, RiskRow, MissingClauseRow, DimensionScoreRow):
             self.session.execute(delete(table).where(table.analysis_id == report.analysis_id))
 
+        # Report-local ids (``c1``, ``rf_...``, ``mc_...``) repeat across
+        # analyses, so persisted rows are namespaced by analysis id to keep the
+        # global primary keys unique without changing the report contract.
+        row_prefix = f"{report.analysis_id}:"
+
         for clause in report.clauses:
             self.session.add(
                 ClauseRow(
-                    id=clause.id,
+                    id=row_prefix + clause.id,
                     analysis_id=report.analysis_id,
                     idx=clause.index,
                     type=clause.type,
@@ -406,7 +411,7 @@ class AnalysisRepository:
         for finding in report.risks:
             self.session.add(
                 RiskRow(
-                    id=finding.id,
+                    id=row_prefix + finding.id,
                     analysis_id=report.analysis_id,
                     rule_id=finding.rule_id,
                     name=finding.name,
@@ -426,7 +431,7 @@ class AnalysisRepository:
         for missing in report.missing_clauses:
             self.session.add(
                 MissingClauseRow(
-                    id=missing.id,
+                    id=row_prefix + missing.id,
                     analysis_id=report.analysis_id,
                     name=missing.name,
                     importance=missing.importance.value,

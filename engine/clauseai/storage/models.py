@@ -223,6 +223,60 @@ class ApiToken(Base):
     )
 
 
+class Setting(Base):
+    """A runtime override of one app-settings subtree (key-value JSON)."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(Text, nullable=False)
+    value_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow, onupdate=utcnow)
+
+    __table_args__ = (PrimaryKeyConstraint("key", name="pk_settings"),)
+
+
+class RulePackRow(Base):
+    __tablename__ = "rule_packs"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    version: Mapped[str] = mapped_column(Text, nullable=False)
+    jurisdiction: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("1")
+    )
+    rules_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_rule_packs"),
+        Index("ix_rule_packs_name_version", "name", "version"),
+    )
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("users.id", name="fk_audit_events_user_id_users_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    entity: Mapped[str | None] = mapped_column(Text, nullable=True)
+    entity_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meta_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ip: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, nullable=False, default=utcnow)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_audit_events"),
+        Index("ix_audit_events_created_at", "created_at"),
+        Index("ix_audit_events_entity_entity_id", "entity", "entity_id"),
+    )
+
+
 class UserSetting(Base):
     __tablename__ = "user_settings"
 
@@ -522,6 +576,7 @@ class JobEvent(Base):
 __all__ = [
     "Analysis",
     "ApiToken",
+    "AuditEvent",
     "ChatMessage",
     "ChatThread",
     "ClauseRow",
@@ -536,6 +591,8 @@ __all__ = [
     "PasswordHistory",
     "RecoveryCode",
     "RiskRow",
+    "RulePackRow",
+    "Setting",
     "User",
     "UserSession",
     "UserSetting",

@@ -31,6 +31,7 @@ from .config import ResolvedPaths, Settings, load_settings
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth
 from .services import ProgressEvent, analyze_bytes
+from .services.audit import record as record_audit
 from .services.export import (
     ExportError,
     export_report,
@@ -262,6 +263,17 @@ class Worker:
             )
             with self.database.transaction() as session:
                 AnalysisRepository(session).save_report(report)
+                record_audit(
+                    session,
+                    "analysis.completed",
+                    entity="analysis",
+                    entity_id=report.analysis_id,
+                    meta={
+                        "risk_level": report.risk_score.level,
+                        "findings": len(report.risks),
+                        "ai_status": report.ai_analysis.status,
+                    },
+                )
         except JobCancelled:
             self._set_analysis_status(analysis_id, "cancelled")
             raise
@@ -318,6 +330,14 @@ class Worker:
         temporary.write_bytes(blob)
         temporary.chmod(0o600)
         temporary.replace(target)
+        with self.database.transaction() as session:
+            record_audit(
+                session,
+                "analysis.exported",
+                entity="analysis",
+                entity_id=str(analysis_id),
+                meta={"format": export_format, "bytes": target.stat().st_size},
+            )
         context.progress(100, "export", f"wrote {target.name}")
         return {
             "analysis_id": str(analysis_id),

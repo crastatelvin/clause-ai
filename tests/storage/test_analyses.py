@@ -135,6 +135,27 @@ def test_save_report_replaces_previous_rows(database: Database) -> None:
         assert session.scalar(select(func.count()).select_from(RiskRow)) == len(report.risks)
 
 
+def test_two_reports_for_the_same_document_do_not_collide(database: Database) -> None:
+    first = _sample_report("an_first")
+    second = _sample_report("an_second")
+    with database.transaction() as session:
+        _ensure_document(session, first)
+        repository = AnalysisRepository(session)
+        for report in (first, second):
+            repository.create(
+                document_id=report.document.id,
+                options=report.options,
+                analysis_id=report.analysis_id,
+            )
+            repository.save_report(report)
+
+    with database.session() as session:
+        assert session.scalar(select(func.count()).select_from(ClauseRow)) == 2 * len(first.clauses)
+        assert session.scalar(select(func.count()).select_from(RiskRow)) == 2 * len(first.risks)
+        ids = list(session.scalars(select(ClauseRow.id)))
+        assert len(ids) == len(set(ids))
+
+
 def test_list_filters_by_document_and_status(database: Database) -> None:
     report = _sample_report()
     with database.transaction() as session:

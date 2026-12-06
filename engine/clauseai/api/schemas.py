@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import AnalysisOptions
@@ -240,12 +242,69 @@ class TokenPage(BaseModel):
     items: list[TokenOut]
 
 
+class SettingsOut(BaseModel):
+    settings: dict[str, Any]
+    overrides: dict[str, Any]
+    updated_at: str | None = None
+
+
+class RulePackInfo(BaseModel):
+    id: str
+    name: str
+    version: str
+    jurisdiction: str
+    source: str | None = None
+    enabled: bool = True
+    built_in: bool = False
+    rule_count: int = 0
+    protection_count: int = 0
+
+
+class RulePackPage(BaseModel):
+    items: list[RulePackInfo]
+
+
+class RulePackImported(BaseModel):
+    pack: RulePackInfo
+
+
+class AuditEventOut(BaseModel):
+    id: str
+    user_id: str | None = None
+    action: str
+    entity: str | None = None
+    entity_id: str | None = None
+    meta: dict[str, Any] = Field(default_factory=dict)
+    ip: str | None = None
+    created_at: str
+
+
+class AuditPage(BaseModel):
+    items: list[AuditEventOut]
+    total: int
+    limit: int
+    offset: int
+
+
+class ReadinessCheck(BaseModel):
+    ok: bool
+    detail: str | None = None
+
+
+class ReadinessOut(BaseModel):
+    status: str
+    version: str
+    checks: dict[str, ReadinessCheck]
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
     "AnalysisPage",
     "AnalysisProgress",
     "AnalysisSummary",
+    "AuditEventOut",
+    "AuditPage",
     "BootstrapStatus",
     "ChatMessageOut",
     "ChatRequestIn",
@@ -262,12 +321,18 @@ __all__ = [
     "PasswordChangeIn",
     "ProfileUpdate",
     "RegisterIn",
+    "ReadinessCheck",
+    "ReadinessOut",
     "RegisterOut",
+    "RulePackImported",
+    "RulePackInfo",
+    "RulePackPage",
     "SessionOut",
     "SessionPage",
     "TokenCreateIn",
     "TokenCreated",
     "TokenOut",
+    "SettingsOut",
     "TokenPage",
     "UserOut",
 ]

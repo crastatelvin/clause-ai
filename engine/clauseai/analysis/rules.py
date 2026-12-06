@@ -125,6 +125,10 @@ class RulePack:
     def load(cls, path: Path | str | None = None) -> RulePack:
         return _load(Path(path) if path is not None else DEFAULT_PACK)
 
+    @classmethod
+    def from_text(cls, raw: str, *, name: str = "<upload>") -> RulePack:
+        return _load_text(raw, name)
+
 
 @dataclass(frozen=True, slots=True)
 class RuleResult:
@@ -269,21 +273,25 @@ def _load(path: Path) -> RulePack:
         raw = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise RulePackError(f"cannot read rule pack {path}: {exc}") from exc
+    return _load_text(raw, path.name)
+
+
+def _load_text(raw: str, name: str) -> RulePack:
     try:
         payload: Any = yaml.safe_load(raw)
     except yaml.YAMLError as exc:
-        raise RulePackError(f"rule pack {path.name} has invalid YAML: {exc}") from exc
+        raise RulePackError(f"rule pack {name} has invalid YAML: {exc}") from exc
     if not isinstance(payload, dict):
-        raise RulePackError(f"rule pack {path.name} must be a mapping")
+        raise RulePackError(f"rule pack {name} must be a mapping")
 
     try:
         pack = _PackFile.model_validate(payload)
     except ValueError as exc:
-        raise RulePackError(f"rule pack {path.name} is invalid: {exc}") from exc
+        raise RulePackError(f"rule pack {name} is invalid: {exc}") from exc
 
-    rules = tuple(_compile_rule(rule, path.name) for rule in pack.rules)
+    rules = tuple(_compile_rule(rule, name) for rule in pack.rules)
     protections = tuple(
-        _compile_protection(protection, path.name) for protection in pack.required_protections
+        _compile_protection(protection, name) for protection in pack.required_protections
     )
     return RulePack(
         version=pack.version,

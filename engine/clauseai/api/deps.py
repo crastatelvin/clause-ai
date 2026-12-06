@@ -94,6 +94,38 @@ def get_admin(principal: PrincipalDep) -> Principal:
     return principal
 
 
+def get_optional_principal(request: Request, database: DatabaseDep) -> Principal | None:
+    """Return the caller when authenticated, otherwise ``None``."""
+    authorization = request.headers.get("authorization", "")
+    token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else None
+    cookie = request.cookies.get(SESSION_COOKIE)
+    settings: Settings = request.app.state.settings
+    with database.transaction() as session:
+        if token is not None:
+            return authenticate_bearer(session, token)
+        return authenticate_cookie(
+            session,
+            cookie,
+            idle_hours=settings.app.access.session_idle_hours,
+        )
+
+
+def get_admin_or_loopback(
+    request: Request,
+    database: DatabaseDep,
+) -> Principal | None:
+    """Admin gate for settings and rules, relaxed only in loopback mode."""
+    settings: Settings = request.app.state.settings
+    principal = get_optional_principal(request, database)
+    if not settings.app.access.auth_required:
+        return principal
+    if principal is None:
+        raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
+    if not principal.is_admin:
+        raise ApiError(403, "FORBIDDEN", "Administrator access required.")
+    return principal
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
@@ -102,22 +134,28 @@ RequestIdDep = Annotated[str, Depends(get_request_id)]
 RouterDep = Annotated[LLMRouter, Depends(get_router)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 AdminDep = Annotated[Principal, Depends(get_admin)]
+OptionalPrincipalDep = Annotated[Principal | None, Depends(get_optional_principal)]
+AdminOrLoopbackDep = Annotated[Principal | None, Depends(get_admin_or_loopback)]
 CsrfDep = Annotated[None, Depends(get_csrf)]
 
 __all__ = [
     "AdminDep",
+    "AdminOrLoopbackDep",
     "BlobsDep",
     "CsrfDep",
     "DatabaseDep",
     "QueueDep",
+    "OptionalPrincipalDep",
     "PrincipalDep",
     "RequestIdDep",
     "RouterDep",
     "SettingsDep",
     "get_admin",
+    "get_admin_or_loopback",
     "get_blobs",
     "get_csrf",
     "get_database",
+    "get_optional_principal",
     "get_principal",
     "get_queue",
     "get_request_id",
