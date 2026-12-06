@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-18",
+  "item": "M2-19",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-06T09:46:34Z",
+  "updated_at": "2026-12-06T09:50:02Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -65,8 +65,9 @@
     "M2-15",
     "M2-16",
     "M2-17",
-    "M2-18"
+    "M2-18",
+    "M2-19"
   ],
   "blocked": [],
-  "notes": "M2: persistence, worker, APIs, exports, settings/rules/audit/health, onboarding, backup, jobs, and API tests."
+  "notes": "M2: persistence, worker, APIs, exports, settings/rules/audit/health, onboarding, backup, jobs, API tests, restart persistence."
 }

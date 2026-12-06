@@ -384,7 +384,7 @@ make dev
    Verify: `pytest tests/api -q`
    Commit: `M2-18: add API test suite`
 
-- [ ] **M2-19 — Restart persistence test**
+- [x] **M2-19 — Restart persistence test**
    Files: `tests/integration/test_restart.py`.
    Do: create analysis, dispose engine, reopen DB, fetch report.
    Verify: report byte-identical (minus timestamps) after restart.
