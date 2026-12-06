@@ -346,7 +346,7 @@ make dev
    Verify: curl streaming returns tokens and `done`.
    Commit: `M2-12: add chat streaming API`
 
-- [ ] **M2-13 — Exports router and service**
+- [x] **M2-13 — Exports router and service**
    Files: `api/routers/exports.py`, `services/export.py`.
    Do: PDF/DOCX/MD/JSON; complete content; disclaimer; download headers.
    Verify: each format opens/parses; JSON validates against schema.

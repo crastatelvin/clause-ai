@@ -8,7 +8,7 @@ and an unexpected exception is recorded rather than killing the process.
 Handlers are registered by job type:
 
 * ``analyze``    — run the analysis pipeline for a stored document
-* ``export``     — write a report snapshot (JSON now; richer formats in M2-13)
+* ``export``     — render a report as JSON, Markdown, PDF, or DOCX
 * ``pull_model`` — ask Ollama to pull a model, streaming progress
 """
 
@@ -31,6 +31,12 @@ from .config import ResolvedPaths, Settings, load_settings
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth
 from .services import ProgressEvent, analyze_bytes
+from .services.export import (
+    ExportError,
+    export_report,
+    filename_for,
+    normalise_format,
+)
 from .storage import BlobStore, Database, DocumentRepository
 from .storage.jobs import JobQueue, JobRecord
 from .storage.repositories import AnalysisRepository
@@ -290,25 +296,32 @@ class Worker:
         analysis_id = payload.get("analysis_id")
         if not analysis_id:
             raise WorkerError("export job requires 'analysis_id'")
-        export_format = str(payload.get("format") or "json").lower()
-        if export_format != "json":
-            raise WorkerError(f"export format '{export_format}' is not available yet; use 'json'")
+        try:
+            export_format = normalise_format(str(payload.get("format") or "json"))
+        except ExportError as exc:
+            raise WorkerError(str(exc)) from exc
 
         with self.database.session() as session:
             report = AnalysisRepository(session).get(str(analysis_id))
         if report is None:
             raise WorkerError(f"analysis {analysis_id} not found")
 
-        target = self.settings.paths.export_dir / f"{analysis_id}.json"
+        context.progress(10, "export", f"rendering {export_format}")
+        try:
+            blob = export_report(report, export_format)
+        except ExportError as exc:
+            raise WorkerError(str(exc)) from exc
+
+        target = self.settings.paths.export_dir / filename_for(report, export_format)
         target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        temporary = target.with_suffix(".json.tmp")
-        temporary.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        temporary = target.with_name(target.name + ".tmp")
+        temporary.write_bytes(blob)
         temporary.chmod(0o600)
         temporary.replace(target)
         context.progress(100, "export", f"wrote {target.name}")
         return {
             "analysis_id": str(analysis_id),
-            "format": "json",
+            "format": export_format,
             "path": str(target),
             "bytes": target.stat().st_size,
         }

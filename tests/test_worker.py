@@ -145,16 +145,54 @@ def test_export_writes_a_report_snapshot(database: Database, tmp_path: Path) -> 
     assert payload["risk_score"]["level"] == "CRITICAL"
 
 
+def test_worker_exports_a_pdf(database: Database, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    document_id = _store_document(database, settings)
+    queue = JobQueue(database)
+    queue.enqueue(
+        "analyze",
+        {
+            "document_id": document_id,
+            "analysis_id": "an_export_pdf",
+            "options": {"use_llm": False},
+        },
+    )
+    worker = Worker(database, settings)
+    worker.run_once()
+
+    export = queue.enqueue("export", {"analysis_id": "an_export_pdf", "format": "pdf"})
+    record = worker.run_once()
+
+    assert record is not None
+    assert record.status == "succeeded"
+    result = queue.events(export.id)[-1].event["result"]
+    target = Path(result["path"])
+    assert target.suffix == ".pdf"
+    assert target.read_bytes().startswith(b"%PDF-")
+
+
 def test_unsupported_export_format_fails(database: Database, tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     queue = JobQueue(database)
-    queue.enqueue("export", {"analysis_id": "missing", "format": "pdf"}, max_attempts=1)
+    queue.enqueue("export", {"analysis_id": "missing", "format": "xlsx"}, max_attempts=1)
 
     record = Worker(database, settings).run_once()
 
     assert record is not None
     assert record.status == FAILED
-    assert record.error and "not available yet" in record.error
+    assert record.error and "unsupported export format" in record.error
+
+
+def test_export_of_missing_analysis_fails(database: Database, tmp_path: Path) -> None:
+    settings = _settings(tmp_path)
+    queue = JobQueue(database)
+    queue.enqueue("export", {"analysis_id": "missing", "format": "json"}, max_attempts=1)
+
+    record = Worker(database, settings).run_once()
+
+    assert record is not None
+    assert record.status == FAILED
+    assert record.error and "not found" in record.error
 
 
 class _FakeProvider:

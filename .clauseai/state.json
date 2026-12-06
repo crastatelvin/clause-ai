@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-12",
+  "item": "M2-13",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-06T09:12:16Z",
+  "updated_at": "2026-12-06T09:15:23Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -59,8 +59,9 @@
     "M2-09",
     "M2-10",
     "M2-11",
-    "M2-12"
+    "M2-12",
+    "M2-13"
   ],
   "blocked": [],
-  "notes": "M2: persistence, worker, documents/analyses APIs, streaming chat with history and citations."
+  "notes": "M2: persistence, worker, documents/analyses/chat APIs, and JSON/MD/PDF/DOCX exports."
 }
