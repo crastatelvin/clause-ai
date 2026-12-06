@@ -334,7 +334,7 @@ make dev
    Verify: `curl -F file=@sample_docs/sample_nda.txt /api/v1/documents`; list contains it.
    Commit: `M2-10: add documents API`
 
-- [ ] **M2-11 — Analyses router and events**
+- [x] **M2-11 — Analyses router and events**
    Files: `api/routers/analyses.py`, `api/events.py`.
    Do: create job, get report, list, cancel, SSE progress with replay, WS compat.
    Verify: create→stream→complete; reconnect with `Last-Event-ID` gets missed events.

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from ..storage.repositories import DocumentRecord
+from ..models import AnalysisOptions
+from ..storage.repositories import AnalysisRecord, DocumentRecord
 
 
 class DocumentSummary(BaseModel):
@@ -40,4 +41,56 @@ class DocumentPage(BaseModel):
     offset: int
 
 
-__all__ = ["DocumentPage", "DocumentSummary"]
+class AnalysisCreate(BaseModel):
+    document_id: str
+    options: AnalysisOptions = Field(default_factory=AnalysisOptions)
+
+
+class AnalysisAccepted(BaseModel):
+    analysis_id: str
+    job_id: str
+
+
+class AnalysisSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    document_id: str
+    status: str
+    depth: str | None = None
+    jurisdiction: str | None = None
+    risk_score: int | None = None
+    risk_level: str | None = None
+    error: str | None = None
+    created_at: str | None = None
+    started_at: str | None = None
+    completed_at: str | None = None
+
+    @classmethod
+    def from_record(cls, record: AnalysisRecord) -> AnalysisSummary:
+        return cls.model_validate(record, from_attributes=True)
+
+
+class AnalysisPage(BaseModel):
+    items: list[AnalysisSummary]
+    total: int
+    limit: int
+    offset: int
+
+
+class AnalysisProgress(BaseModel):
+    analysis_id: str
+    status: str
+    progress: int = 0
+    job_id: str | None = None
+
+
+__all__ = [
+    "AnalysisAccepted",
+    "AnalysisCreate",
+    "AnalysisPage",
+    "AnalysisProgress",
+    "AnalysisSummary",
+    "DocumentPage",
+    "DocumentSummary",
+]

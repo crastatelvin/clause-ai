@@ -171,6 +171,20 @@ class JobQueue:
             )
             return [JobRecord.from_job(row) for row in session.scalars(statement)]
 
+    def find_for_analysis(self, analysis_id: str) -> JobRecord | None:
+        """Return the newest analyze job for an analysis, if any."""
+        with self.database.session() as session:
+            job = session.scalar(
+                select(Job)
+                .where(
+                    Job.type == "analyze",
+                    func.json_extract(Job.payload_json, "$.analysis_id") == analysis_id,
+                )
+                .order_by(Job.created_at.desc(), literal_column("jobs.rowid").desc())
+                .limit(1)
+            )
+            return JobRecord.from_job(job) if job is not None else None
+
     def counts_by_status(self) -> dict[str, int]:
         with self.database.session() as session:
             rows = session.execute(select(Job.status, func.count()).group_by(Job.status)).all()

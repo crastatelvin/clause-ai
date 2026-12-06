@@ -469,15 +469,39 @@ class AnalysisRepository:
         limit: int = 50,
         offset: int = 0,
     ) -> list[AnalysisRecord]:
+        statement = self._analysis_statement(document_id=document_id, status=status)
+        statement = (
+            statement.order_by(
+                Analysis.created_at.desc(), literal_column("analyses.rowid").desc()
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        return [AnalysisRecord.model_validate(row) for row in self.session.scalars(statement)]
+
+    def count_analyses(
+        self,
+        *,
+        document_id: str | None = None,
+        status: str | None = None,
+    ) -> int:
+        statement = self._analysis_statement(document_id=document_id, status=status)
+        return int(
+            self.session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+        )
+
+    @staticmethod
+    def _analysis_statement(
+        *,
+        document_id: str | None,
+        status: str | None,
+    ) -> Select[Analysis]:
         statement = select(Analysis)
         if document_id is not None:
             statement = statement.where(Analysis.document_id == document_id)
         if status is not None:
             statement = statement.where(Analysis.status == status)
-        statement = (
-            statement.order_by(Analysis.created_at.desc(), Analysis.id).limit(limit).offset(offset)
-        )
-        return [AnalysisRecord.model_validate(row) for row in self.session.scalars(statement)]
+        return statement
 
     def delete(self, analysis_id: str) -> bool:
         analysis = self.session.get(Analysis, analysis_id)

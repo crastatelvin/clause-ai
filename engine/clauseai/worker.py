@@ -232,6 +232,11 @@ class Worker:
         if payload.get("use_llm") is not None:
             options = options.model_copy(update={"use_llm": bool(payload["use_llm"])})
 
+        analysis_id = payload.get("analysis_id")
+        if analysis_id:
+            with self.database.transaction() as session:
+                AnalysisRepository(session).set_status(str(analysis_id), "running")
+
         router = self._router_for(options)
         context.progress(2, "parsing", "reading document")
 
@@ -239,17 +244,24 @@ class Worker:
             context.check_cancelled()
             context.progress(event.percent, event.stage, event.message, detail=event.detail)
 
-        report = analyze_bytes(
-            data,
-            filename,
-            options,
-            progress=on_progress,
-            router=router,
-            analysis_id=payload.get("analysis_id"),
-            document_id=str(document_id),
-        )
-        with self.database.transaction() as session:
-            AnalysisRepository(session).save_report(report)
+        try:
+            report = analyze_bytes(
+                data,
+                filename,
+                options,
+                progress=on_progress,
+                router=router,
+                analysis_id=str(analysis_id) if analysis_id else None,
+                document_id=str(document_id),
+            )
+            with self.database.transaction() as session:
+                AnalysisRepository(session).save_report(report)
+        except JobCancelled:
+            self._set_analysis_status(analysis_id, "cancelled")
+            raise
+        except Exception as exc:
+            self._set_analysis_status(analysis_id, "failed", error=str(exc))
+            raise
 
         return {
             "analysis_id": report.analysis_id,
@@ -258,6 +270,20 @@ class Worker:
             "findings": len(report.risks),
             "ai_status": report.ai_analysis.status,
         }
+
+    def _set_analysis_status(
+        self,
+        analysis_id: Any,
+        status: str,
+        *,
+        error: str | None = None,
+    ) -> None:
+        if not analysis_id:
+            return
+        with self.database.transaction() as session:
+            AnalysisRepository(session).set_status(
+                str(analysis_id), status, error=error[:4000] if error else None
+            )
 
     def _handle_export(self, context: JobContext) -> dict[str, Any]:
         payload = context.job.payload

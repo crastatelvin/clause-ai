@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-10",
+  "item": "M2-11",
   "status": "done",
   "last_commit": "2be7f1c",
-  "updated_at": "2026-12-06T09:05:59Z",
+  "updated_at": "2026-12-06T09:09:27Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -57,8 +57,9 @@
     "M2-07",
     "M2-08",
     "M2-09",
-    "M2-10"
+    "M2-10",
+    "M2-11"
   ],
   "blocked": [],
-  "notes": "M2: persistence, worker, API middleware, and documents API."
+  "notes": "M2: persistence, worker, documents API, analyses API with SSE/WS progress."
 }
