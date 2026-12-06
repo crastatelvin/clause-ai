@@ -202,13 +202,14 @@ def analyze_bytes(
     prompts: PromptRegistry | None = None,
     max_clauses: int = MAX_CLAUSES,
     analysis_id: str | None = None,
+    document_id: str | None = None,
     created_at: datetime | None = None,
 ) -> Report:
     """Parse bytes into a document and run the rules-only pipeline."""
     _emit(progress, "queued", "analysis queued", 0)
     _emit(progress, "parsing", "reading uploaded file", 5)
     parsed = parse_document(data, filename, limits=limits)
-    document = document_from_parsed(parsed, data, created_at=created_at)
+    document = document_from_parsed(parsed, data, document_id=document_id, created_at=created_at)
     return analyze(
         document,
         parsed.text,
@@ -226,11 +227,12 @@ def document_from_parsed(
     parsed: ParsedDocument,
     data: bytes,
     *,
+    document_id: str | None = None,
     created_at: datetime | None = None,
 ) -> DocumentInfo:
     digest = hashlib.sha256(data).hexdigest()
     return DocumentInfo(
-        id=f"doc_{digest[:16]}",
+        id=document_id or f"doc_{digest[:16]}",
         filename=parsed.filename,
         mime=_MIME_TYPES[parsed.file_type],
         sha256=digest,

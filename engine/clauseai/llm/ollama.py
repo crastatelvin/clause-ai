@@ -7,7 +7,7 @@ Streaming uses newline-delimited JSON, not SSE.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
@@ -207,6 +207,38 @@ class OllamaProvider:
             usage=Usage(prompt_tokens=prompt_tokens, completion_tokens=completion_tokens),
         )
         yield StreamEvent(type="done")
+
+    def pull_model(
+        self,
+        model: str,
+        *,
+        progress: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        """Pull a model, streaming Ollama's progress objects to ``progress``."""
+        timeout = httpx.Timeout(connect=5.0, read=None, write=30.0, pool=10.0)
+        with (
+            translate_transport_errors(),
+            self._client.stream(
+                "POST",
+                "/api/pull",
+                json={"model": model, "stream": True},
+                timeout=timeout,
+            ) as response,
+        ):
+            raise_for_status(response)
+            for line in response.iter_lines():
+                if not line.strip():
+                    continue
+                try:
+                    payload = json.loads(line)
+                except ValueError as exc:
+                    raise InvalidResponse("ollama /api/pull returned invalid JSON") from exc
+                if not isinstance(payload, dict):
+                    continue
+                if payload.get("error"):
+                    raise InvalidResponse(str(payload["error"]))
+                if progress is not None:
+                    progress(payload)
 
     def embed(self, texts: list[str], model: str) -> list[list[float]]:
         if not texts:

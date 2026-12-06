@@ -316,7 +316,7 @@ make dev
    Verify: concurrency test with two workers claims once; expired lease requeues.
    Commit: `M2-07: add durable job queue`
 
-- [ ] **M2-08 — Worker process**
+- [x] **M2-08 — Worker process**
    Files: `worker/main.py`, `engine/clauseai/worker.py`.
    Do: run analyze/export/pull jobs; progress events; graceful shutdown.
    Verify: `python -m clauseai.worker --once` processes a queued job.
