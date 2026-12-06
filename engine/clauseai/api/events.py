@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from ..storage.jobs import JobEventRecord, JobQueue
+from ..storage.jobs import JobEventRecord, JobQueue, JobRecord
 
 POLL_SECONDS = 0.25
 KEEPALIVE_SECONDS = 15.0
@@ -48,7 +48,17 @@ async def job_event_stream(
             )
         )
         return
+    async for frame in job_stream(queue, job, after_seq=after_seq):
+        yield frame
 
+
+async def job_stream(
+    queue: JobQueue,
+    job: JobRecord,
+    *,
+    after_seq: int = 0,
+) -> AsyncIterator[str]:
+    """Yield one job's stored and new events as SSE frames."""
     last = after_seq
     started = asyncio.get_running_loop().time()
     last_keepalive = started

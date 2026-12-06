@@ -378,7 +378,7 @@ make dev
    Verify: backup→delete→restore round-trip.
    Commit: `M2-17: add local backup and data deletion`
 
-- [ ] **M2-18 — API tests**
+- [x] **M2-18 — API tests**
    Files: `tests/api/*`.
    Do: TestClient tests for all routers, errors, auth, jobs, SSE.
    Verify: `pytest tests/api -q`
