@@ -366,7 +366,7 @@ make dev
    Verify: settings round-trip; audit records analyze/export.
    Commit: `M2-15: add settings, rules, audit, and health APIs`
 
-- [ ] **M2-16 — Onboarding API**
+- [x] **M2-16 — Onboarding API**
    Files: `api/routers/onboarding.py`, `engine/clauseai/onboarding.py`.
    Do: status/detect/step/complete/reset/smoke-test; persist `data/onboarding.json`.
    Verify: status→detect→complete; state survives restart.

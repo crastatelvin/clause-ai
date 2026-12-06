@@ -297,6 +297,33 @@ class ReadinessOut(BaseModel):
     checks: dict[str, ReadinessCheck]
 
 
+class OnboardingStepOut(BaseModel):
+    id: str
+    label: str
+    complete: bool
+
+
+class OnboardingStatusOut(BaseModel):
+    status: str
+    steps: list[OnboardingStepOut]
+    state: dict[str, Any]
+
+
+class OnboardingStepIn(BaseModel):
+    step: str
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class OnboardingCompleteOut(BaseModel):
+    status: str
+    completed_at: str | None = None
+    state: dict[str, Any]
+
+
+class OnboardingSmokeIn(BaseModel):
+    use_llm: bool = False
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
@@ -318,6 +345,11 @@ __all__ = [
     "LoginIn",
     "LoginOut",
     "MeOut",
+    "OnboardingCompleteOut",
+    "OnboardingSmokeIn",
+    "OnboardingStatusOut",
+    "OnboardingStepIn",
+    "OnboardingStepOut",
     "PasswordChangeIn",
     "ProfileUpdate",
     "RegisterIn",

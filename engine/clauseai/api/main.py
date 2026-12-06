@@ -110,6 +110,7 @@ def _register_routers(app: FastAPI) -> None:
         documents,
         exports,
         health,
+        onboarding,
         rules,
         settings,
     )
@@ -123,6 +124,7 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(rules.router, prefix="/api/v1")
     app.include_router(audit.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")
+    app.include_router(onboarding.router, prefix="/api/v1")
     app.include_router(ws_router)
 
 
