@@ -322,7 +322,7 @@ make dev
    Verify: `python -m clauseai.worker --once` processes a queued job.
    Commit: `M2-08: add background worker`
 
-- [ ] **M2-09 — API app factory and middleware**
+- [x] **M2-09 — API app factory and middleware**
    Files: `api/main.py`, `api/middleware.py`, `api/deps.py`.
    Do: app factory, request IDs, error envelope, security headers, CORS, rate limit, lifespan.
    Verify: `curl /api/v1/healthz`; unknown route returns envelope; request id echoed.
