@@ -471,10 +471,13 @@ class AnalysisRepository:
         *,
         document_id: str | None = None,
         status: str | None = None,
+        user_id: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[AnalysisRecord]:
-        statement = self._analysis_statement(document_id=document_id, status=status)
+        statement = self._analysis_statement(
+            document_id=document_id, status=status, user_id=user_id
+        )
         statement = (
             statement.order_by(
                 Analysis.created_at.desc(), literal_column("analyses.rowid").desc()
@@ -489,8 +492,11 @@ class AnalysisRepository:
         *,
         document_id: str | None = None,
         status: str | None = None,
+        user_id: str | None = None,
     ) -> int:
-        statement = self._analysis_statement(document_id=document_id, status=status)
+        statement = self._analysis_statement(
+            document_id=document_id, status=status, user_id=user_id
+        )
         return int(
             self.session.scalar(select(func.count()).select_from(statement.subquery())) or 0
         )
@@ -500,13 +506,28 @@ class AnalysisRepository:
         *,
         document_id: str | None,
         status: str | None,
+        user_id: str | None = None,
     ) -> Select[Analysis]:
         statement = select(Analysis)
         if document_id is not None:
             statement = statement.where(Analysis.document_id == document_id)
         if status is not None:
             statement = statement.where(Analysis.status == status)
+        if user_id is not None:
+            # Ownership lives on the document; analyses inherit it.
+            statement = statement.join(
+                Document, Document.id == Analysis.document_id
+            ).where(Document.user_id == user_id)
         return statement
+
+    def owner_of(self, analysis_id: str) -> str | None:
+        """The user id that owns the document behind an analysis."""
+        row = self.session.scalar(
+            select(Document.user_id)
+            .join(Analysis, Analysis.document_id == Document.id)
+            .where(Analysis.id == analysis_id)
+        )
+        return None if row is None else str(row)
 
     def delete(self, analysis_id: str) -> bool:
         analysis = self.session.get(Analysis, analysis_id)

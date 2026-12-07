@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M2",
-  "item": "M2-25",
+  "item": "M2-26",
   "status": "done",
-  "last_commit": "856f69a",
-  "updated_at": "2026-12-07T07:52:55Z",
+  "last_commit": "48c2695",
+  "updated_at": "2026-12-07T08:17:09Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -72,8 +72,9 @@
     "M2-22",
     "M2-23",
     "M2-24",
-    "M2-25"
+    "M2-25",
+    "M2-26"
   ],
   "blocked": [],
-  "notes": "M2: persistence, worker, APIs, exports, onboarding, backup, jobs, API tests, backend verification, admin bootstrap, policies/invites, hardened login, profile/password/recovery, session management and account deletion."
+  "notes": "M2: persistence, worker, APIs, exports, onboarding, backup, jobs, API tests, backend verification, auth (bootstrap, policies, login, profile/recovery, sessions, deletion), roles, ownership scoping, user administration."
 }

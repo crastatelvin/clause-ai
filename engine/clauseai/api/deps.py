@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -9,6 +10,7 @@ from fastapi import Depends, Request
 from ..config import Settings
 from ..llm.router import LLMRouter
 from ..security.csrf import CsrfError, check_double_submit
+from ..security.permissions import can
 from ..security.sessions import (
     CSRF_COOKIE,
     CSRF_HEADER,
@@ -64,6 +66,19 @@ def get_csrf(request: Request) -> None:
         )
     except CsrfError as exc:
         raise ApiError(403, "AUTH_CSRF", str(exc)) from exc
+
+
+def get_csrf_if_auth(request: Request) -> None:
+    """CSRF for cookie-authenticated deployments only.
+
+    Loopback mode is a single-user local install with no ambient credential to
+    abuse, so it stays frictionless; ``local`` and ``lan`` modes require the
+    double-submit token on every mutating request.
+    """
+    settings: Settings = request.app.state.settings
+    if not settings.app.access.auth_required:
+        return
+    get_csrf(request)
 
 
 def get_principal(request: Request, database: DatabaseDep) -> Principal:
@@ -126,6 +141,37 @@ def get_admin_or_loopback(
     return principal
 
 
+def make_capability_guard(
+    capability: str,
+) -> Callable[[Request, Database], Principal | None]:
+    """Build a dependency that enforces one role capability.
+
+    In loopback mode (a single-user local install) anonymous callers keep full
+    access, because there is nobody to attribute the work to and the product is
+    used before the first account exists. Once ``access.mode`` is local or lan,
+    an anonymous caller is refused and a signed-in caller must have the
+    capability for their role.
+    """
+
+    def guard(request: Request, database: DatabaseDep) -> Principal | None:
+        settings: Settings = request.app.state.settings
+        principal = get_optional_principal(request, database)
+        if not settings.app.access.auth_required:
+            return principal
+        if principal is None:
+            raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
+        if not can(principal.role, capability):
+            raise ApiError(
+                403,
+                "FORBIDDEN",
+                f"Your role cannot perform this action ({capability}).",
+                details={"capability": capability, "role": principal.role},
+            )
+        return principal
+
+    return guard
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 QueueDep = Annotated[JobQueue, Depends(get_queue)]
@@ -137,17 +183,30 @@ AdminDep = Annotated[Principal, Depends(get_admin)]
 OptionalPrincipalDep = Annotated[Principal | None, Depends(get_optional_principal)]
 AdminOrLoopbackDep = Annotated[Principal | None, Depends(get_admin_or_loopback)]
 CsrfDep = Annotated[None, Depends(get_csrf)]
+CsrfAuthDep = Annotated[None, Depends(get_csrf_if_auth)]
+UploadDep = Annotated[Principal | None, Depends(make_capability_guard("upload"))]
+AnalyzeDep = Annotated[Principal | None, Depends(make_capability_guard("analyze"))]
+ChatDep = Annotated[Principal | None, Depends(make_capability_guard("chat"))]
+ExportDep = Annotated[Principal | None, Depends(make_capability_guard("export"))]
+DeleteAnyDep = Annotated[Principal | None, Depends(make_capability_guard("delete_any"))]
 
 __all__ = [
     "AdminDep",
+    "AnalyzeDep",
+    "ChatDep",
+    "DeleteAnyDep",
+    "ExportDep",
+    "UploadDep",
     "AdminOrLoopbackDep",
     "BlobsDep",
+    "CsrfAuthDep",
     "CsrfDep",
     "DatabaseDep",
     "QueueDep",
     "OptionalPrincipalDep",
     "PrincipalDep",
     "RequestIdDep",
+    "make_capability_guard",
     "RouterDep",
     "SettingsDep",
     "get_admin",

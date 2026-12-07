@@ -437,7 +437,7 @@ make dev
    deletion returns `AUTH_LAST_ADMIN`.
    Commit: `M2-25: add session management and account deletion`
 
-- [ ] **M2-26 — Roles and user administration**
+- [x] **M2-26 — Roles and user administration**
    Files: `security/permissions.py`, `api/routers/users.py`.
    Do: admin/analyst/viewer matrix; ownership checks in services; list/create/
    patch/disable/delete users; admin password reset with forced change.

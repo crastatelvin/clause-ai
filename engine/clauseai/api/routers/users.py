@@ -11,7 +11,7 @@ from __future__ import annotations
 import secrets
 from typing import Any, cast
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from sqlalchemy import func, select
 
 from ...security.invites import ROLES
@@ -24,10 +24,18 @@ from ...security.policy import (
     validate_password,
     validate_username,
 )
+from ...security.sessions import revoke_all_sessions
+from ...services.accounts import is_last_admin, soft_delete_account
 from ...storage.models import PasswordHistory, User, utcnow
 from ..deps import AdminDep, CsrfDep, DatabaseDep
 from ..errors import ApiError
-from ..schemas import UserCreateIn, UserOut, UserPage
+from ..schemas import (
+    UserCreateIn,
+    UserOut,
+    UserPage,
+    UserPasswordResetOut,
+    UserPatchIn,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -111,6 +119,123 @@ def create_user(
         result = _user_out(user)
     _ = cast(Any, principal)
     return result
+
+
+def _get_user(session: Any, user_id: str) -> User:
+    user: User | None = session.get(User, user_id)
+    if user is None:
+        raise ApiError(404, "NOT_FOUND", f"User {user_id} not found.")
+    return user
+
+
+@router.patch("/{user_id}", response_model=UserOut)
+def patch_user(
+    user_id: str,
+    payload: UserPatchIn,
+    database: DatabaseDep,
+    _: AdminDep,
+    __: CsrfDep,
+) -> UserOut:
+    """Change role, status, or profile fields; role/status changes revoke sessions."""
+    supplied = payload.model_fields_set
+    if not supplied:
+        raise ApiError(422, "VALIDATION_ERROR", "Nothing to update.")
+    if payload.role is not None and payload.role not in ROLES:
+        raise ApiError(422, "VALIDATION_ERROR", f"Unknown role '{payload.role}'.")
+
+    revoke = False
+    with database.transaction() as session:
+        user = _get_user(session, user_id)
+        if payload.display_name is not None:
+            try:
+                user.display_name = validate_display_name(payload.display_name)
+            except IdentityPolicyError as exc:
+                raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+        if "email" in supplied:
+            try:
+                email = validate_email(payload.email)
+            except IdentityPolicyError as exc:
+                raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+            if email and email != user.email:
+                taken = session.scalar(
+                    select(User.id).where(func.lower(User.email) == email, User.id != user.id)
+                )
+                if taken:
+                    raise ApiError(
+                        409, "AUTH_EMAIL_TAKEN", "That email address is already registered."
+                    )
+            user.email = email
+        if payload.role is not None and payload.role != user.role:
+            if user.role == "admin" and is_last_admin(session, user):
+                raise ApiError(
+                    409,
+                    "AUTH_LAST_ADMIN",
+                    "The last administrator cannot lose the admin role.",
+                )
+            user.role = payload.role
+            revoke = True
+        if payload.status is not None and payload.status != user.status:
+            if payload.status != "active" and is_last_admin(session, user):
+                raise ApiError(
+                    409,
+                    "AUTH_LAST_ADMIN",
+                    "The last administrator cannot be disabled.",
+                )
+            user.status = payload.status
+            revoke = True
+        user.updated_at = utcnow()
+        session.flush()
+        if revoke:
+            revoke_all_sessions(session, user.id)
+        return _user_out(user)
+
+
+@router.delete("/{user_id}", status_code=204)
+def delete_user(
+    user_id: str,
+    database: DatabaseDep,
+    _: AdminDep,
+    __: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        user = _get_user(session, user_id)
+        if _.user_id == user.id:
+            raise ApiError(422, "VALIDATION_ERROR", "Delete your own account from /auth/me.")
+        if is_last_admin(session, user):
+            raise ApiError(
+                409, "AUTH_LAST_ADMIN", "The last administrator cannot be deleted."
+            )
+        soft_delete_account(session, user)
+    return Response(status_code=204)
+
+
+@router.post("/{user_id}/password", response_model=UserPasswordResetOut)
+def reset_user_password(
+    user_id: str,
+    database: DatabaseDep,
+    _: AdminDep,
+    __: CsrfDep,
+) -> UserPasswordResetOut:
+    """Issue a one-time password and force a change at next login."""
+    with database.transaction() as session:
+        user = _get_user(session, user_id)
+        password = temporary_password()
+        password_hash = hash_password(password)
+        user.password_hash = password_hash
+        user.must_change_password = True
+        user.password_changed_at = utcnow()
+        user.updated_at = utcnow()
+        session.add(
+            PasswordHistory(
+                user_id=user.id,
+                password_hash=password_hash,
+                created_at=utcnow(),
+            )
+        )
+        session.flush()
+        revoke_all_sessions(session, user.id)
+        result = _user_out(user)
+    return UserPasswordResetOut(user=result, temporary_password=password)
 
 
 __all__ = ["router", "temporary_password"]

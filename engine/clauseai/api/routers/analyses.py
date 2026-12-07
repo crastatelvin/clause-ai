@@ -9,7 +9,14 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from ...storage import DocumentRepository
 from ...storage.repositories import AnalysisRepository
-from ..deps import BlobsDep, DatabaseDep, QueueDep
+from ..deps import (
+    AnalyzeDep,
+    BlobsDep,
+    CsrfAuthDep,
+    DatabaseDep,
+    OptionalPrincipalDep,
+    QueueDep,
+)
 from ..errors import ApiError
 from ..events import job_event_stream
 from ..schemas import (
@@ -29,6 +36,23 @@ _SSE_HEADERS = {
 }
 
 
+def _visibility_user_id(principal: Any) -> str | None:
+    if principal is None or principal.is_admin:
+        return None
+    return str(principal.user_id)
+
+
+def _owns(principal: Any, owner_id: str | None) -> bool:
+    """Anonymous and admin callers see everything; others only their rows."""
+    if principal is None or principal.is_admin:
+        return True
+    return bool(owner_id == principal.user_id)
+
+
+def _visible_to(principal: Any, record: Any) -> bool:
+    return bool(_owns(principal, getattr(record, "user_id", None)))
+
+
 def _require_analysis(database: DatabaseDep, analysis_id: str):  # type: ignore[no-untyped-def]
     with database.session() as session:
         record = AnalysisRepository(session).get_analysis(analysis_id)
@@ -43,10 +67,12 @@ def create_analysis(
     database: DatabaseDep,
     blobs: BlobsDep,
     queue: QueueDep,
+    principal: AnalyzeDep,
+    _: CsrfAuthDep,
 ) -> AnalysisAccepted:
     with database.session() as session:
         document = DocumentRepository(session, blobs).get(payload.document_id)
-    if document is None:
+    if document is None or not _visible_to(principal, document):
         raise ApiError(404, "NOT_FOUND", f"Document {payload.document_id} not found.")
 
     options = payload.options
@@ -80,20 +106,25 @@ def create_analysis(
 @router.get("", response_model=AnalysisPage)
 def list_analyses(
     database: DatabaseDep,
+    principal: OptionalPrincipalDep,
     document_id: Annotated[str | None, Query()] = None,
     status: Annotated[str | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> AnalysisPage:
+    user_id = _visibility_user_id(principal)
     with database.session() as session:
         repository = AnalysisRepository(session)
         records = repository.list_analyses(
             document_id=document_id,
             status=status,
+            user_id=user_id,
             limit=limit,
             offset=offset,
         )
-        total = repository.count_analyses(document_id=document_id, status=status)
+        total = repository.count_analyses(
+            document_id=document_id, status=status, user_id=user_id
+        )
     return AnalysisPage(
         items=[AnalysisSummary.from_record(record) for record in records],
         total=total,
@@ -107,10 +138,13 @@ def get_analysis(
     analysis_id: str,
     database: DatabaseDep,
     queue: QueueDep,
+    principal: OptionalPrincipalDep,
 ) -> Any:
     with database.session() as session:
         repository = AnalysisRepository(session)
         record = repository.get_analysis(analysis_id)
+        if record is not None and not _owns(principal, repository.owner_of(analysis_id)):
+            record = None
         report = repository.get(analysis_id) if record is not None else None
 
     if record is None:

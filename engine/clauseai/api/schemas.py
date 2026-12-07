@@ -203,6 +203,18 @@ class UserCreateIn(BaseModel):
     must_change_password: bool = True
 
 
+class UserPatchIn(BaseModel):
+    display_name: str | None = None
+    email: str | None = None
+    role: Literal["admin", "analyst", "viewer"] | None = None
+    status: Literal["active", "disabled"] | None = None
+
+
+class UserPasswordResetOut(BaseModel):
+    user: UserOut
+    temporary_password: str
+
+
 class UserPage(BaseModel):
     items: list[UserOut]
     total: int
