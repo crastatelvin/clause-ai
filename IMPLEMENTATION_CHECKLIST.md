@@ -420,7 +420,7 @@ make dev
    429 with `Retry-After`; CSRF reject/allow.
    Commit: `M2-23: add hardened login and session handling`
 
-- [ ] **M2-24 — Profile, password change, recovery codes**
+- [x] **M2-24 — Profile, password change, recovery codes**
    Files: `api/routers/auth.py`, `security/recovery.py`.
    Do: `PATCH /auth/me`; change password (current required, history-5, revoke
    other sessions); generate 10 recovery codes at registration; reset via code;

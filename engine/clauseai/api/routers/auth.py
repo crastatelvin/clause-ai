@@ -39,7 +39,11 @@ from ...security.policy import (
     validate_password,
     validate_username,
 )
-from ...security.recovery import generate_recovery_codes, hash_recovery_code
+from ...security.recovery import (
+    consume_recovery_code,
+    generate_recovery_codes,
+    hash_recovery_code,
+)
 from ...security.sessions import (
     CSRF_COOKIE,
     SESSION_COOKIE,
@@ -75,6 +79,11 @@ from ..schemas import (
     MeOut,
     PasswordChangeIn,
     ProfileUpdate,
+    RecoveryCodesOut,
+    RecoveryForgotIn,
+    RecoveryRegenerateIn,
+    RecoveryResetIn,
+    RecoveryStatusOut,
     RegisterIn,
     RegisterOut,
     SessionOut,
@@ -450,6 +459,153 @@ def logout(
 
 
 # --------------------------------------------------------------------------- #
+# Password recovery (no email required)
+# --------------------------------------------------------------------------- #
+
+RECOVERY_GENERIC_REPLY = (
+    "If the account exists and has unused recovery codes, you can reset the "
+    "password with one of them."
+)
+
+
+def _recovery_status(session: Any, user_id: str) -> tuple[int, int]:
+    total = int(
+        session.scalar(
+            select(func.count())
+            .select_from(RecoveryCode)
+            .where(RecoveryCode.user_id == user_id)
+        )
+        or 0
+    )
+    remaining = int(
+        session.scalar(
+            select(func.count())
+            .select_from(RecoveryCode)
+            .where(RecoveryCode.user_id == user_id, RecoveryCode.used_at.is_(None))
+        )
+        or 0
+    )
+    return total, remaining
+
+
+@router.get("/recovery-codes", response_model=RecoveryStatusOut)
+def recovery_codes_status(
+    database: DatabaseDep,
+    principal: PrincipalDep,
+) -> RecoveryStatusOut:
+    with database.session() as session:
+        total, remaining = _recovery_status(session, principal.user_id)
+    return RecoveryStatusOut(total=total, remaining=remaining)
+
+
+@router.post("/recovery-codes", response_model=RecoveryCodesOut, status_code=201)
+def regenerate_recovery_codes(
+    payload: RecoveryRegenerateIn,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> RecoveryCodesOut:
+    """Replace every unused code with a fresh set; requires the password."""
+    with database.transaction() as session:
+        user = session.get(User, principal.user_id)
+        if user is None:
+            raise ApiError(404, "NOT_FOUND", "Account not found.")
+        if not verify_password(user.password_hash, payload.password):
+            raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Password is incorrect.")
+        for row in session.scalars(
+            select(RecoveryCode).where(
+                RecoveryCode.user_id == user.id, RecoveryCode.used_at.is_(None)
+            )
+        ):
+            row.used_at = utcnow()
+        codes = generate_recovery_codes(RECOVERY_CODE_COUNT)
+        for code in codes:
+            session.add(
+                RecoveryCode(
+                    user_id=user.id,
+                    code_hash=hash_recovery_code(code),
+                    created_at=utcnow(),
+                )
+            )
+        session.flush()
+    return RecoveryCodesOut(recovery_codes=codes)
+
+
+@router.post("/password/forgot", status_code=202)
+def forgot_password(
+    payload: RecoveryForgotIn,
+    database: DatabaseDep,
+    _: CsrfDep,
+) -> dict[str, str]:
+    """Generic reply: never reveal whether an account exists."""
+    with database.session() as session:
+        user = _find_user(session, payload.identifier)
+        if user is not None and user.is_active:
+            # Touch the code table so the reply time does not depend on whether
+            # unused codes exist.
+            _recovery_status(session, user.id)
+    return {"message": RECOVERY_GENERIC_REPLY}
+
+
+@router.post("/password/reset", status_code=204)
+def reset_password(
+    payload: RecoveryResetIn,
+    database: DatabaseDep,
+    _: CsrfDep,
+) -> Response:
+    """Reset a password with a single-use recovery code.
+
+    The code is consumed only after the new password passes policy, so a typo
+    does not burn a code. Remaining codes stay valid, and every session is
+    revoked: the account owner has to sign in again.
+    """
+    with database.transaction() as session:
+        user = _find_user(session, payload.identifier)
+        if user is None or not user.is_active:
+            dummy_verify(payload.recovery_code)
+            raise ApiError(401, "AUTH_RECOVERY_CODE_INVALID", "Invalid code or account.")
+        history = list(
+            session.scalars(
+                select(PasswordHistory)
+                .where(PasswordHistory.user_id == user.id)
+                .order_by(PasswordHistory.created_at.desc())
+                .limit(PASSWORD_HISTORY_LIMIT)
+            )
+        )
+        try:
+            validate_password(
+                payload.new_password,
+                username=user.username,
+                email=user.email,
+                previous_hashes=[row.password_hash for row in history],
+            )
+        except PasswordPolicyError as exc:
+            raise ApiError(
+                422,
+                "VALIDATION_ERROR",
+                "Password does not meet policy.",
+                details={"problems": exc.problems},
+            ) from exc
+        if not consume_recovery_code(session, user.id, payload.recovery_code):
+            raise ApiError(401, "AUTH_RECOVERY_CODE_INVALID", "Invalid code or account.")
+        new_hash = hash_password(payload.new_password)
+        user.password_hash = new_hash
+        user.password_changed_at = utcnow()
+        user.must_change_password = False
+        user.updated_at = utcnow()
+        session.add(
+            PasswordHistory(
+                user_id=user.id,
+                password_hash=new_hash,
+                created_at=utcnow(),
+            )
+        )
+        revoke_all_sessions(session, user.id)
+        session.flush()
+    return Response(status_code=204)
+
+
+# --------------------------------------------------------------------------- #
 # Invitations (admin)
 # --------------------------------------------------------------------------- #
 
@@ -552,15 +708,32 @@ def update_profile(
     principal: PrincipalDep,
     _: CsrfDep,
 ) -> UserOut:
+    supplied = payload.model_fields_set
+    if not supplied:
+        raise ApiError(422, "VALIDATION_ERROR", "Nothing to update.")
     try:
-        display_name = validate_display_name(payload.display_name)
+        display_name = (
+            validate_display_name(payload.display_name)
+            if "display_name" in supplied and payload.display_name is not None
+            else None
+        )
+        email = validate_email(payload.email) if "email" in supplied else None
     except IdentityPolicyError as exc:
         raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
     with database.transaction() as session:
         user = session.get(User, principal.user_id)
         if user is None:
             raise ApiError(404, "NOT_FOUND", "Account not found.")
-        user.display_name = display_name
+        if email and email != user.email:
+            taken = session.scalar(
+                select(User.id).where(func.lower(User.email) == email, User.id != user.id)
+            )
+            if taken:
+                raise ApiError(409, "AUTH_EMAIL_TAKEN", "That email address is already registered.")
+        if "email" in supplied:
+            user.email = email
+        if display_name is not None:
+            user.display_name = display_name
         user.updated_at = utcnow()
         session.flush()
         return _user_out(user)

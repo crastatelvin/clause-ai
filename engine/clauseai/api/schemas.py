@@ -220,7 +220,31 @@ class PasswordChangeIn(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
-    display_name: str
+    display_name: str | None = None
+    email: str | None = None
+
+
+class RecoveryForgotIn(BaseModel):
+    identifier: str
+
+
+class RecoveryResetIn(BaseModel):
+    identifier: str
+    recovery_code: str
+    new_password: str
+
+
+class RecoveryRegenerateIn(BaseModel):
+    password: str
+
+
+class RecoveryStatusOut(BaseModel):
+    total: int
+    remaining: int
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]
 
 
 class UserOut(BaseModel):
