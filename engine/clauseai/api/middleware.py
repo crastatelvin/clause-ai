@@ -12,7 +12,7 @@ import math
 import re
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from fastapi import Request
@@ -144,11 +144,17 @@ class RequestContextMiddleware:
         max_body_bytes: int = 32 * 1024 * 1024,
         limiter: RateLimiter | None = None,
         hsts: bool = False,
+        allowed_hosts: Sequence[str] | None = None,
+        no_store_prefixes: Sequence[str] = ("/api/v1/auth",),
     ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
         self.limiter = limiter
         self.hsts = hsts
+        self.allowed_hosts = tuple(
+            host.strip().lower() for host in (allowed_hosts or ()) if host.strip()
+        )
+        self.no_store_prefixes = tuple(no_store_prefixes)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -181,7 +187,17 @@ class RequestContextMiddleware:
                         "Strict-Transport-Security",
                         "max-age=31536000; includeSubDomains",
                     )
+                if path.startswith(self.no_store_prefixes):
+                    headers["Cache-Control"] = "no-store"
+                    headers["Pragma"] = "no-cache"
             await send(message)
+
+        # The Host allowlist applies to every request, including health checks.
+        host_problem = self._host_problem(scope)
+        if host_problem is not None:
+            await host_problem(scope, receive, send_wrapper)
+            self._log(method, path, 400, started, request_id)
+            return
 
         if path not in _EXEMPT_PATHS:
             too_large = self._content_length_problem(scope)
@@ -225,6 +241,36 @@ class RequestContextMiddleware:
                 raise
         finally:
             self._log(method, path, status_code, started, request_id)
+
+    def _host_problem(self, scope: Scope) -> JSONResponse | None:
+        """Reject requests whose Host header is not on the allowlist.
+
+        Only used when an allowlist is configured (LAN deployments), which is
+        what stops DNS-rebinding from reaching the API through a foreign name.
+        """
+        if not self.allowed_hosts:
+            return None
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope.get("headers", [])
+        }
+        raw = headers.get("host", "").strip().lower()
+        host = raw.rsplit(":", 1)[0] if ":" in raw and not raw.startswith("[") else raw
+        if host.endswith("]") is False and raw.startswith("["):
+            host = raw.split("]", 1)[0] + "]"
+        if host in self.allowed_hosts:
+            return None
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error": {
+                    "code": "HOST_NOT_ALLOWED",
+                    "message": "This host name is not allowed by the server configuration.",
+                    "details": {"allowed_hosts": list(self.allowed_hosts)},
+                    "request_id": scope.get("state", {}).get("request_id", "req_unknown"),
+                }
+            },
+        )
 
     def _content_length_problem(self, scope: Scope) -> JSONResponse | None:
         headers = {

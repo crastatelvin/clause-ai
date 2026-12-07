@@ -89,6 +89,56 @@ else
   skip "mypy" "engine package not ready"
 fi
 
+# --- lan/tls startup guards -------------------------------------------------
+lan_guards() {
+  "$PY" - <<'PYCODE'
+import sys
+from pathlib import Path
+
+from clauseai.config import ConfigError, SettingsLoader, load_settings
+
+root = Path.cwd()
+base = load_settings(root)
+access = base.app.access
+
+# lan without TLS must be refused
+try:
+    SettingsLoader(root).load({"app": {"access": {"mode": "lan"}}})
+except ConfigError:
+    pass
+else:
+    print("lan without TLS was accepted", file=sys.stderr)
+    raise SystemExit(1)
+
+# lan without a host allowlist must be refused
+try:
+    SettingsLoader(root).load(
+        {
+            "app": {
+                "access": {
+                    "mode": "lan",
+                    "tls": {"enabled": True, "cert": "c.pem", "key": "k.pem"},
+                }
+            }
+        }
+    )
+except ConfigError:
+    pass
+else:
+    print("lan without allowed_hosts was accepted", file=sys.stderr)
+    raise SystemExit(1)
+
+# the committed default must be a safe local configuration
+assert access.mode in {"loopback", "local"}, access.mode
+assert base.offline is True
+print(f"mode={access.mode} offline={base.offline}")
+PYCODE
+}
+
+if [ -x "$PY" ]; then
+  step "lan/tls guards" lan_guards
+fi
+
 # --- python tests -----------------------------------------------------------
 if [ -d "${ROOT}/tests" ] && find "${ROOT}/tests" -name 'test_*.py' -print -quit | grep -q .; then
   if [ "$MODE" = "full" ]; then

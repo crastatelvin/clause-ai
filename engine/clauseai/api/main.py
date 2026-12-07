@@ -35,6 +35,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.blobs = BlobStore(settings.paths.blob_dir)
     if app.state.router is None:
         app.state.router = LLMRouter(settings.models)
+    _enforce_lan_guard(settings, database)
     _announce_bootstrap_token(settings, database)
     LOGGER.info("API ready at data root %s", settings.paths.data_dir)
     try:
@@ -69,6 +70,23 @@ def _announce_bootstrap_token(settings: Settings, database: Database) -> None:
             "(%s).",
             BOOTSTRAP_FILENAME,
         )
+
+
+def _enforce_lan_guard(settings: Settings, database: Database) -> None:
+    """Refuse to serve a LAN deployment that nobody can administer."""
+    if settings.app.access.mode != "lan":
+        return
+    from ..services.accounts import active_admin_count
+
+    with database.session() as session:
+        admins = active_admin_count(session)
+    if admins:
+        return
+    raise RuntimeError(
+        "access.mode=lan requires at least one active admin account. Create the "
+        "first admin in local mode (or with registration_policy=bootstrap), then "
+        "switch the mode to lan."
+    )
 
 
 def create_app(
@@ -115,11 +133,14 @@ def create_app(
         expose_headers=["X-Request-ID", "Retry-After"],
         max_age=600,
     )
+    access = resolved.app.access
     app.add_middleware(
         RequestContextMiddleware,
         max_body_bytes=resolved.app.server.max_request_mb * 1024 * 1024,
         limiter=(limiter or RateLimiter()) if rate_limit else None,
-        hsts=resolved.app.access.tls.enabled,
+        hsts=access.tls.enabled,
+        # The Host allowlist matters once the API is reachable from a network.
+        allowed_hosts=access.allowed_hosts if access.mode == "lan" else None,
     )
 
     register_exception_handlers(app)

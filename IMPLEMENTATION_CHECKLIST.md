@@ -467,7 +467,7 @@ make dev
    Verify: `pytest tests/api tests/integration -q`; flow passes.
    Commit: `M2-29: test the full auth lifecycle`
 
-- [ ] **M2-30 — LAN/TLS startup guards and auth verification**
+- [x] **M2-30 — LAN/TLS startup guards and auth verification**
    Files: `engine/clauseai/config.py`, `api/main.py`, `scripts/verify.sh`.
    Do: refuse `lan` without TLS/trusted proxy and an admin; Host allowlist;
    `Secure` cookies under TLS; auth pages `Cache-Control: no-store`.

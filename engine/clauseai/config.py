@@ -29,6 +29,7 @@ RegistrationPolicy = Literal["bootstrap", "invite", "open", "closed"]
 Depth = Literal["fast", "balanced", "deep"]
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
+LOOPBACK_NAMES = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0", "[::1]"})
 
 
 # --------------------------------------------------------------------------- #
@@ -520,6 +521,13 @@ class SettingsLoader:
             raise ConfigError(
                 "access.mode=lan requires TLS (access.tls.enabled) or access.trust_proxy"
             )
+        if access.mode == "lan":
+            extra = {host.strip().lower() for host in access.allowed_hosts} - LOOPBACK_NAMES
+            if not extra:
+                raise ConfigError(
+                    "access.mode=lan requires access.allowed_hosts to name the host(s) "
+                    "clients use (for example CLAUSE_ALLOWED_HOSTS=clauseai.lan)"
+                )
 
     @staticmethod
     def _require_loopback(name: str, base_url: str | None) -> None:

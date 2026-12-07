@@ -106,9 +106,43 @@ def test_lan_with_tls_is_accepted(root: Path, clean_env: None) -> None:
     settings = SettingsLoader(root).load(
         {
             "app": {
-                "access": {"mode": "lan", "tls": {"enabled": True, "cert": "c.pem", "key": "k.pem"}}
+                "access": {
+                    "mode": "lan",
+                    "tls": {"enabled": True, "cert": "c.pem", "key": "k.pem"},
+                    "allowed_hosts": ["clauseai.lan"],
+                }
             }
         }
     )
 
     assert settings.app.access.auth_required is True
+
+
+def test_lan_requires_a_host_allowlist(root: Path, clean_env: None) -> None:
+    with pytest.raises(ConfigError, match="allowed_hosts"):
+        SettingsLoader(root).load(
+            {
+                "app": {
+                    "access": {
+                        "mode": "lan",
+                        "tls": {"enabled": True, "cert": "c.pem", "key": "k.pem"},
+                    }
+                }
+            }
+        )
+
+
+def test_lan_accepts_a_trusted_proxy_instead_of_tls(root: Path, clean_env: None) -> None:
+    settings = SettingsLoader(root).load(
+        {
+            "app": {
+                "access": {
+                    "mode": "lan",
+                    "trust_proxy": True,
+                    "allowed_hosts": ["clauseai.internal"],
+                }
+            }
+        }
+    )
+
+    assert settings.app.access.mode == "lan"
