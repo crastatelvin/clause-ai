@@ -411,7 +411,7 @@ make dev
    public register; duplicate username/email rejected.
    Commit: `M2-22: add registration policies and invites`
 
-- [ ] **M2-23 — Login, sessions, CSRF, lockout**
+- [x] **M2-23 — Login, sessions, CSRF, lockout**
    Files: `security/sessions.py`, `security/csrf.py`, `api/routers/auth.py`.
    Do: identifier login (username/email), dummy verify, session issue/rotate,
    idle/absolute expiry, remember-me, CSRF double-submit, Origin check, per-IP

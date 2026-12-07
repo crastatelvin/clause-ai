@@ -24,6 +24,8 @@ CSRF_HEADER = "X-CSRF-Token"
 API_TOKEN_PREFIX = "clause_pat_"
 TOKEN_SCOPES = frozenset({"read", "write", "export", "chat", "admin"})
 LAST_SEEN_REFRESH_SECONDS = 60
+MAX_LOCKOUT_MINUTES = 24 * 60
+MAX_BACKOFF_LEVELS = 8
 
 
 class Principal(BaseModel):
@@ -191,6 +193,53 @@ def revoke_all_sessions(
     return count
 
 
+def lockout_backoff_seconds(
+    failures: int,
+    *,
+    threshold: int,
+    base_minutes: int,
+) -> int | None:
+    """Seconds a caller must wait after repeated failures.
+
+    The first block is the configured ``lockout_minutes``. Every further block of
+    ``threshold`` failures doubles the wait, up to a day, so a patient attacker
+    pays an exponential price while an ordinary typo costs nothing.
+    """
+    if threshold < 1 or base_minutes < 1:
+        return None
+    if failures < threshold:
+        return None
+    level: int = min((failures - threshold) // threshold, MAX_BACKOFF_LEVELS)
+    minutes: int = min(base_minutes * (2**level), MAX_LOCKOUT_MINUTES)
+    return minutes * 60
+
+
+def rotate_session(
+    session: Session,
+    current_session_id: str | None,
+    user: User,
+    *,
+    ip: str | None,
+    user_agent: str | None,
+    absolute_days: int,
+) -> tuple[str, UserSession]:
+    """Replace a session with a fresh token, revoking the old row.
+
+    Rotating on credential changes means a stolen cookie stops working as soon
+    as the legitimate owner acts, without signing them out of the new session.
+    """
+    if current_session_id:
+        revoke_session(session, user.id, current_session_id)
+    return create_session(
+        session,
+        user,
+        ip=ip,
+        user_agent=user_agent,
+        idle_hours=0,
+        absolute_days=absolute_days,
+    )
+
+
 def create_api_token(
     session: Session,
     user_id: str,
@@ -249,11 +298,14 @@ __all__ = [
     "create_api_token",
     "create_session",
     "hash_token",
+    "MAX_LOCKOUT_MINUTES",
     "list_api_tokens",
     "list_sessions",
+    "lockout_backoff_seconds",
     "new_token",
     "revoke_all_sessions",
     "revoke_api_token",
     "revoke_session",
+    "rotate_session",
     "tokens_equal",
 ]

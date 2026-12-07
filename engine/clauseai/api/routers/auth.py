@@ -47,9 +47,11 @@ from ...security.sessions import (
     create_session,
     list_api_tokens,
     list_sessions,
+    lockout_backoff_seconds,
     revoke_all_sessions,
     revoke_api_token,
     revoke_session,
+    rotate_session,
 )
 from ...storage import Database
 from ...storage.models import (
@@ -356,13 +358,17 @@ def login(
 
     with database.transaction() as session:
         failures = _recent_failures(session, identifier, ip, access.lockout_minutes)
-        if failures >= access.lockout_failures:
-            retry_after = access.lockout_minutes * 60
+        retry_after = lockout_backoff_seconds(
+            failures,
+            threshold=access.lockout_failures,
+            base_minutes=access.lockout_minutes,
+        )
+        if retry_after is not None:
             raise ApiError(
                 429,
                 "AUTH_RATE_LIMITED",
                 "Too many sign-in attempts; try again later.",
-                details={"retry_after": retry_after},
+                details={"retry_after": retry_after, "failures": failures},
                 headers={"Retry-After": str(retry_after)},
             )
 
@@ -563,12 +569,15 @@ def update_profile(
 @router.post("/password", status_code=204)
 def change_password(
     payload: PasswordChangeIn,
+    request: Request,
     response: Response,
     database: DatabaseDep,
     principal: PrincipalDep,
     settings: SettingsDep,
     _: CsrfDep,
 ) -> Response:
+    session_token = ""
+    absolute_days = settings.app.access.session_absolute_days
     with database.transaction() as session:
         user = session.get(User, principal.user_id)
         if user is None:
@@ -613,9 +622,27 @@ def change_password(
             )
         )
         revoke_all_sessions(session, user.id, except_session_id=principal.session_id)
+        # Rotate the caller's own session: a cookie stolen before the change must
+        # stop working, while the person who changed the password stays signed in.
+        session_token, _row = rotate_session(
+            session,
+            principal.session_id,
+            user,
+            ip=_client_ip(request, settings.app.access.trust_proxy),
+            user_agent=request.headers.get("user-agent"),
+            absolute_days=absolute_days,
+        )
 
     csrf = new_csrf_token()
-    _set_csrf_cookie(response, csrf, secure=settings.app.access.tls.enabled)
+    secure = settings.app.access.tls.enabled
+    if session_token:
+        _set_session_cookie(
+            response,
+            session_token,
+            max_age=absolute_days * 86400,
+            secure=secure,
+        )
+    _set_csrf_cookie(response, csrf, secure=secure)
     response.status_code = 204
     return response
 
