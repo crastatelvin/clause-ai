@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -16,13 +15,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..storage.models import ApiToken, User, UserSession, utcnow
+from ..storage.models import User, UserSession, utcnow
 
 SESSION_COOKIE = "clause_session"
 CSRF_COOKIE = "clause_csrf"
 CSRF_HEADER = "X-CSRF-Token"
-API_TOKEN_PREFIX = "clause_pat_"
-TOKEN_SCOPES = frozenset({"read", "write", "export", "chat", "admin"})
 LAST_SEEN_REFRESH_SECONDS = 60
 MAX_LOCKOUT_MINUTES = 24 * 60
 MAX_BACKOFF_LEVELS = 8
@@ -118,26 +115,6 @@ def authenticate_cookie(
         row.last_seen_at = _iso(now)
         session.flush()
     return _principal(user, row)
-
-
-def authenticate_bearer(session: Session, token: str | None) -> Principal | None:
-    """Resolve an API token; revoked, expired, or malformed tokens fail closed."""
-    if not token or not token.startswith(API_TOKEN_PREFIX):
-        return None
-    row = session.scalar(select(ApiToken).where(ApiToken.token_hash == hash_token(token)))
-    if row is None or row.revoked_at is not None:
-        return None
-    now = datetime.now(UTC)
-    if row.expires_at is not None and _parse(row.expires_at) <= now:
-        return None
-    user = session.get(User, row.user_id)
-    if user is None or not user.is_active:
-        return None
-    row.last_used_at = _iso(now)
-    session.flush()
-    scopes = tuple(json.loads(row.scopes)) if row.scopes else ()
-    principal = _principal(user, None)
-    return principal.model_copy(update={"token_id": row.id, "scopes": scopes})
 
 
 def _principal(user: User, row: UserSession | None) -> Principal:
@@ -240,71 +217,20 @@ def rotate_session(
     )
 
 
-def create_api_token(
-    session: Session,
-    user_id: str,
-    *,
-    name: str,
-    scopes: list[str],
-    expires_days: int | None,
-) -> tuple[str, ApiToken]:
-    unknown = sorted(set(scopes) - TOKEN_SCOPES)
-    if unknown:
-        raise ValueError(f"unknown scopes: {', '.join(unknown)}")
-    token = API_TOKEN_PREFIX + secrets.token_urlsafe(32)
-    now = datetime.now(UTC)
-    row = ApiToken(
-        user_id=user_id,
-        name=name,
-        token_hash=hash_token(token),
-        scopes=json.dumps(sorted(set(scopes))),
-        expires_at=_iso(now + timedelta(days=expires_days)) if expires_days else None,
-        created_at=_iso(now),
-    )
-    session.add(row)
-    session.flush()
-    return token, row
-
-
-def list_api_tokens(session: Session, user_id: str) -> list[ApiToken]:
-    return list(
-        session.scalars(
-            select(ApiToken)
-            .where(ApiToken.user_id == user_id, ApiToken.revoked_at.is_(None))
-            .order_by(ApiToken.created_at.desc(), ApiToken.id)
-        )
-    )
-
-
-def revoke_api_token(session: Session, user_id: str, token_id: str) -> bool:
-    row = session.get(ApiToken, token_id)
-    if row is None or row.user_id != user_id or row.revoked_at is not None:
-        return False
-    row.revoked_at = utcnow()
-    session.flush()
-    return True
-
-
 __all__ = [
-    "API_TOKEN_PREFIX",
     "CSRF_COOKIE",
     "CSRF_HEADER",
     "LAST_SEEN_REFRESH_SECONDS",
     "Principal",
     "SESSION_COOKIE",
-    "TOKEN_SCOPES",
-    "authenticate_bearer",
     "authenticate_cookie",
-    "create_api_token",
     "create_session",
     "hash_token",
     "MAX_LOCKOUT_MINUTES",
-    "list_api_tokens",
     "list_sessions",
     "lockout_backoff_seconds",
     "new_token",
     "revoke_all_sessions",
-    "revoke_api_token",
     "revoke_session",
     "rotate_session",
     "tokens_equal",

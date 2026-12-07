@@ -16,9 +16,9 @@ from ..security.sessions import (
     CSRF_HEADER,
     SESSION_COOKIE,
     Principal,
-    authenticate_bearer,
     authenticate_cookie,
 )
+from ..security.tokens import authenticate_bearer, scope_for, token_permits
 from ..storage import BlobStore, Database
 from ..storage.jobs import JobQueue
 from .errors import ApiError
@@ -106,6 +106,17 @@ def get_principal(request: Request, database: DatabaseDep) -> Principal:
 def get_admin(principal: PrincipalDep) -> Principal:
     if not principal.is_admin:
         raise ApiError(403, "FORBIDDEN", "Administrator access required.")
+    if principal.token_id is not None and not token_permits(principal.scopes, "manage_users"):
+        raise ApiError(
+            403,
+            "FORBIDDEN",
+            "This API token lacks the 'admin' scope.",
+            details={
+                "capability": "manage_users",
+                "required_scope": "admin",
+                "scopes": list(principal.scopes),
+            },
+        )
     return principal
 
 
@@ -166,6 +177,18 @@ def make_capability_guard(
                 "FORBIDDEN",
                 f"Your role cannot perform this action ({capability}).",
                 details={"capability": capability, "role": principal.role},
+            )
+        if principal.token_id is not None and not token_permits(principal.scopes, capability):
+            needed = scope_for(capability)
+            raise ApiError(
+                403,
+                "FORBIDDEN",
+                f"This API token lacks the '{needed}' scope.",
+                details={
+                    "capability": capability,
+                    "required_scope": needed,
+                    "scopes": list(principal.scopes),
+                },
             )
         return principal
 

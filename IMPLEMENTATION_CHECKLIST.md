@@ -445,7 +445,7 @@ make dev
    change revokes sessions.
    Commit: `M2-26: add roles and user administration`
 
-- [ ] **M2-27 — API tokens**
+- [x] **M2-27 — API tokens**
    Files: `security/tokens.py`, `api/routers/auth.py`.
    Do: `clause_` tokens, SHA-256 storage, scopes, expiry, last-used, revoke;
    bearer auth dependency for CLI/MCP.
