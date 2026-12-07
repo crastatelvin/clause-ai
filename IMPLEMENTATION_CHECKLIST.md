@@ -453,7 +453,7 @@ make dev
    returned only once.
    Commit: `M2-27: add scoped API tokens`
 
-- [ ] **M2-28 — Auth security tests**
+- [x] **M2-28 — Auth security tests**
    Files: `tests/security/test_auth.py`, `test_csrf.py`, `test_enumeration.py`.
    Do: enumeration timing, open redirect, session fixation, cookie flags, brute
    force, password history, last admin, disabled user.
