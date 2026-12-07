@@ -93,9 +93,12 @@ def test_risky_contract_produces_findings_with_valid_evidence() -> None:
         assert RISKY_CONTRACT[evidence.char_start : evidence.char_end]
         assert evidence.excerpt
         assert evidence.char_start < evidence.char_end
-        assert finding.id == f"rf_{finding.rule_id}"
+        assert finding.id.startswith(f"rf_{finding.rule_id}")
         assert finding.source == "rule"
         assert 0 <= finding.confidence <= 1
+
+    # Multi-match ids stay unique so they can be persisted as primary keys.
+    assert len({finding.id for finding in result.findings}) == len(result.findings)
 
 
 def test_evidence_points_at_the_matched_text() -> None:

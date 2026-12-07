@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-01",
+  "item": "M3-02",
   "status": "done",
-  "last_commit": "7ff2de0",
-  "updated_at": "2026-12-07T09:54:31Z",
+  "last_commit": "a1d153b",
+  "updated_at": "2026-12-07T10:11:56Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -78,8 +78,9 @@
     "M2-28",
     "M2-29",
     "M2-30",
-    "M3-01"
+    "M3-01",
+    "M3-02"
   ],
   "blocked": [],
-  "notes": "M2 complete (30 items). M3 started: versioned rule pack schema, compilation, content digest, and line-aware validation errors."
+  "notes": "M3: rule pack schema + digest; multi-match detection with negation/context windows."
 }

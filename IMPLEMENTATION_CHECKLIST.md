@@ -485,7 +485,7 @@ make dev
    Verify: invalid pack fails with field path; valid pack loads.
    Commit: `M3-01: add versioned rule pack schema`
 
-- [ ] **M3-02 — Multi-match matcher**
+- [x] **M3-02 — Multi-match matcher**
    Files: `analysis/rules.py`.
    Do: all matches, overlap dedupe, per-rule cap, negation window, context window, confidence.
    Verify: fixtures fire on positives, not negatives; repeated clause yields multiple findings.
