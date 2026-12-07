@@ -2,11 +2,11 @@
   "schema_version": 1,
   "project": "clause-ai",
   "branch": "local-first",
-  "milestone": "M2",
-  "item": "M2-30",
+  "milestone": "M3",
+  "item": "M3-01",
   "status": "done",
-  "last_commit": "9c54a72",
-  "updated_at": "2026-12-07T09:31:37Z",
+  "last_commit": "7ff2de0",
+  "updated_at": "2026-12-07T09:54:31Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -77,8 +77,9 @@
     "M2-27",
     "M2-28",
     "M2-29",
-    "M2-30"
+    "M2-30",
+    "M3-01"
   ],
   "blocked": [],
-  "notes": "M2 complete: persistence, worker, APIs, exports, onboarding, backup, jobs, API tests, backend verification, full auth stack (bootstrap, policies, login, profile/recovery, sessions, deletion, roles/ownership, scoped tokens, security suite, lifecycle tests), LAN/TLS startup guards. Next: M3."
+  "notes": "M2 complete (30 items). M3 started: versioned rule pack schema, compilation, content digest, and line-aware validation errors."
 }

@@ -172,7 +172,7 @@ def analyze(
         coverage=coverage,
         provenance=Provenance(
             app_version=__version__,
-            rules_version=f"{active_pack.name}_v{active_pack.version}",
+            rules_version=active_pack.version_string,
             prompt_version=prompt_version,
             provider=provider,
             model=model,

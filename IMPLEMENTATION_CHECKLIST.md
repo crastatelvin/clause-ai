@@ -479,7 +479,7 @@ make dev
 
 ## M3 — Risk engine v2 and RAG
 
-- [ ] **M3-01 — Rule pack schema and loader**
+- [x] **M3-01 — Rule pack schema and loader**
    Files: `engine/clauseai/analysis/rulepack.py`, `rules/core.yaml`.
    Do: Pydantic schema; regex compilation; version/hash; validation errors with line context.
    Verify: invalid pack fails with field path; valid pack loads.

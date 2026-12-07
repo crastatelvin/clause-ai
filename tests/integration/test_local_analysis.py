@@ -91,7 +91,8 @@ def test_sample_runs_through_the_whole_local_pipeline(sample: Path) -> None:
     assert report.coverage.chars_total == report.document.char_count
     assert 0 < report.coverage.chars_analyzed <= report.coverage.chars_total
     assert report.coverage.truncated is False
-    assert report.provenance.rules_version == "core_v1"
+    assert report.provenance.rules_version.startswith("core_v1+")
+    assert len(report.provenance.rules_version.split("+", 1)[1]) == 12
     assert report.provenance.prompt_version.startswith("v1-")
     assert report.provenance.provider == "mock"
     assert report.provenance.model == "mock-model"

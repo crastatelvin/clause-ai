@@ -14,6 +14,11 @@ from .clauses import (
     extract_structure,
     split_clauses,
 )
+from .rulepack import (
+    PackFile,
+    load_pack_file,
+    load_pack_text,
+)
 from .rules import (
     DEFAULT_PACK,
     CompiledProtection,
@@ -52,6 +57,7 @@ __all__ = [
     "CompiledProtection",
     "CompiledRule",
     "DocumentStructure",
+    "PackFile",
     "ProtectionSpec",
     "RulePack",
     "RulePackError",
@@ -68,6 +74,8 @@ __all__ = [
     "extract_structure",
     "find_missing",
     "load_pack",
+    "load_pack_file",
+    "load_pack_text",
     "match_rules",
     "risk_level",
     "scoring_from_config",

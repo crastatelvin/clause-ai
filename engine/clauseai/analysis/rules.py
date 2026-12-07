@@ -1,11 +1,10 @@
 """Deterministic rule engine backed by a YAML rule pack.
 
-The pack is the only place detection logic lives. Patterns are compiled when
-the pack loads, so a regex typo fails at startup with the rule id in the
-message rather than silently never matching. Matching is single-pass and
+The pack is the only place detection logic lives; :mod:`analysis.rulepack` owns
+the schema, compilation, and content digest. Matching here is single-pass and
 single-match per rule: the first clause that satisfies the rule produces one
-finding, which keeps findings stable and audit-friendly. Overlapping or
-repeated matches are a later milestone, not a source of nondeterminism here.
+finding, which keeps findings stable and audit-friendly. Multi-match detection
+and confidence blending arrive with formula version 2.
 """
 
 from __future__ import annotations
@@ -14,120 +13,26 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
-import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-from ..errors import ClauseAIError
 from ..models import (
     Clause,
-    Dimension,
     Evidence,
     MissingClause,
     RiskFinding,
     Section,
-    Severity,
 )
 from .clauses import assign_sections, detect_sections, split_clauses
+from .rulepack import (
+    DEFAULT_PACK,
+    CompiledProtection,
+    CompiledRule,
+    ProtectionSpec,
+    RulePack,
+    RulePackError,
+    RuleSpec,
+)
 
-DEFAULT_PACK = Path(__file__).resolve().parents[1] / "rules" / "core.yaml"
 EXCERPT_LIMIT = 400
-
-
-class RulePackError(ClauseAIError):
-    """The rule pack is missing, malformed, or contains invalid patterns."""
-
-    code = "rule_pack_error"
-    http_status = 500
-
-
-class RuleSpec(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
-    name: str
-    dimension: Dimension
-    severity: Severity
-    confidence: float = Field(ge=0, le=1)
-    patterns: list[str] = Field(min_length=1)
-    negative_patterns: list[str] = Field(default_factory=list)
-    require_context: list[str] = Field(default_factory=list)
-    explanation: str
-    recommendation: str
-    legal_basis: str | None = None
-    tags: list[str] = Field(default_factory=list)
-
-
-class ProtectionSpec(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
-    name: str
-    importance: Severity
-    headings: list[str] = Field(default_factory=list)
-    body: list[str] = Field(default_factory=list)
-    rationale: str
-    suggested_clause: str | None = None
-
-    @model_validator(mode="after")
-    def _has_a_detector(self) -> ProtectionSpec:
-        if not self.headings and not self.body:
-            raise ValueError(f"protection {self.id} has no headings or body patterns")
-        return self
-
-
-class _PackFile(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    version: int = Field(ge=1)
-    name: str
-    jurisdiction: str
-    rules: list[RuleSpec]
-    required_protections: list[ProtectionSpec] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def _ids_are_unique(self) -> _PackFile:
-        rule_ids = [rule.id for rule in self.rules]
-        duplicates = sorted({item for item in rule_ids if rule_ids.count(item) > 1})
-        if duplicates:
-            raise ValueError(f"duplicate rule ids: {', '.join(duplicates)}")
-        protection_ids = [item.id for item in self.required_protections]
-        duplicates = sorted({item for item in protection_ids if protection_ids.count(item) > 1})
-        if duplicates:
-            raise ValueError(f"duplicate protection ids: {', '.join(duplicates)}")
-        return self
-
-
-@dataclass(frozen=True, slots=True)
-class CompiledRule:
-    spec: RuleSpec
-    patterns: tuple[re.Pattern[str], ...]
-    negative_patterns: tuple[re.Pattern[str], ...]
-
-
-@dataclass(frozen=True, slots=True)
-class CompiledProtection:
-    spec: ProtectionSpec
-    headings: tuple[re.Pattern[str], ...]
-    body: tuple[re.Pattern[str], ...]
-
-
-@dataclass(frozen=True, slots=True)
-class RulePack:
-    version: int
-    name: str
-    jurisdiction: str
-    rules: tuple[CompiledRule, ...]
-    protections: tuple[CompiledProtection, ...]
-
-    @classmethod
-    def load(cls, path: Path | str | None = None) -> RulePack:
-        return _load(Path(path) if path is not None else DEFAULT_PACK)
-
-    @classmethod
-    def from_text(cls, raw: str, *, name: str = "<upload>") -> RulePack:
-        return _load_text(raw, name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,79 +173,15 @@ def _protection_present(protection: CompiledProtection, text: str, headings: lis
     return any(pattern.search(text) for pattern in protection.body)
 
 
-def _load(path: Path) -> RulePack:
-    try:
-        raw = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise RulePackError(f"cannot read rule pack {path}: {exc}") from exc
-    return _load_text(raw, path.name)
-
-
-def _load_text(raw: str, name: str) -> RulePack:
-    try:
-        payload: Any = yaml.safe_load(raw)
-    except yaml.YAMLError as exc:
-        raise RulePackError(f"rule pack {name} has invalid YAML: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise RulePackError(f"rule pack {name} must be a mapping")
-
-    try:
-        pack = _PackFile.model_validate(payload)
-    except ValueError as exc:
-        raise RulePackError(f"rule pack {name} is invalid: {exc}") from exc
-
-    rules = tuple(_compile_rule(rule, name) for rule in pack.rules)
-    protections = tuple(
-        _compile_protection(protection, name) for protection in pack.required_protections
-    )
-    return RulePack(
-        version=pack.version,
-        name=pack.name,
-        jurisdiction=pack.jurisdiction,
-        rules=rules,
-        protections=protections,
-    )
-
-
-def _compile_rule(rule: RuleSpec, pack_name: str) -> CompiledRule:
-    patterns = tuple(_compile(pattern, f"rule {rule.id}", pack_name) for pattern in rule.patterns)
-    negatives = tuple(
-        _compile(pattern, f"rule {rule.id} negative", pack_name)
-        for pattern in rule.negative_patterns
-    )
-    return CompiledRule(spec=rule, patterns=patterns, negative_patterns=negatives)
-
-
-def _compile_protection(protection: ProtectionSpec, pack_name: str) -> CompiledProtection:
-    headings = tuple(
-        _compile(pattern, f"protection {protection.id} heading", pack_name)
-        for pattern in protection.headings
-    )
-    body = tuple(
-        _compile(pattern, f"protection {protection.id} body", pack_name)
-        for pattern in protection.body
-    )
-    return CompiledProtection(spec=protection, headings=headings, body=body)
-
-
-def _compile(pattern: str, label: str, pack_name: str) -> re.Pattern[str]:
-    try:
-        return re.compile(pattern)
-    except re.error as exc:
-        raise RulePackError(
-            f"{pack_name}: {label} has an invalid regex {pattern!r}: {exc}"
-        ) from exc
-
-
 __all__ = [
     "DEFAULT_PACK",
     "CompiledProtection",
     "CompiledRule",
+    "ProtectionSpec",
     "RulePack",
     "RulePackError",
     "RuleResult",
     "RuleSpec",
-    "ProtectionSpec",
     "default_pack",
     "evaluate",
     "find_missing",
