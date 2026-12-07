@@ -96,15 +96,17 @@ start_provider() {
 start_api() {
   local pidf="${CLAUSE_RUN_DIR}/api.pid"
   if pid_alive "$pidf"; then log "api already running (pid $(pid_of "$pidf"))"; return; fi
-  if [ ! -f "${ROOT}/api/main.py" ]; then log "api not implemented yet (api/main.py missing)"; return; fi
+  if [ ! -d "${ROOT}/engine/clauseai/api" ]; then log "engine api package missing"; return; fi
   log "starting api on ${CLAUSE_API_HOST}:${CLAUSE_API_PORT}"
+  # ``python -m clauseai.api.main`` builds the app through ``create_app`` and
+  # reads host/port from the settings loader (CLAUSE_API_HOST/CLAUSE_API_PORT).
   if [ "$DRY_RUN" -eq 0 ]; then
-    detach "${CLAUSE_HOME}/.venv/bin/python" -m uvicorn api.main:app \
-      --host "$CLAUSE_API_HOST" --port "$CLAUSE_API_PORT" \
+    CLAUSE_API_HOST="$CLAUSE_API_HOST" CLAUSE_API_PORT="$CLAUSE_API_PORT" \
+      detach "${CLAUSE_HOME}/.venv/bin/python" -m clauseai.api.main \
       >"${CLAUSE_LOG_DIR}/api.log" 2>&1 &
     echo $! >"$pidf"
   else
-    printf '  + %s -m uvicorn api.main:app --host %s --port %s\n' \
+    printf '  + %s -m clauseai.api.main  (CLAUSE_API_HOST=%s CLAUSE_API_PORT=%s)\n' \
       "${CLAUSE_HOME}/.venv/bin/python" "$CLAUSE_API_HOST" "$CLAUSE_API_PORT"
   fi
   if wait_http "http://${CLAUSE_API_HOST}:${CLAUSE_API_PORT}/api/v1/healthz"; then log "api ready"; else log "api not ready (see ${CLAUSE_LOG_DIR}/api.log)"; fi
@@ -113,14 +115,15 @@ start_api() {
 start_web() {
   local pidf="${CLAUSE_RUN_DIR}/web.pid"
   if pid_alive "$pidf"; then log "web already running (pid $(pid_of "$pidf"))"; return; fi
-  if [ ! -d "${ROOT}/web/node_modules" ]; then log "web deps missing (run npm install in web/)"; return; fi
+  if [ ! -d "${ROOT}/frontend/node_modules" ]; then log "web deps missing (run npm install in frontend/)"; return; fi
   log "starting web on 127.0.0.1:${CLAUSE_WEB_PORT}"
   if [ "$DRY_RUN" -eq 0 ]; then
-    detach npm --prefix "${ROOT}/web" run dev -- --host 127.0.0.1 --port "$CLAUSE_WEB_PORT" \
+    HOST=127.0.0.1 PORT="$CLAUSE_WEB_PORT" BROWSER=none \
+      detach npm --prefix "${ROOT}/frontend" start \
       >"${CLAUSE_LOG_DIR}/web.log" 2>&1 &
     echo $! >"$pidf"
   else
-    printf '  + npm --prefix %s/web run dev -- --host 127.0.0.1 --port %s\n' "$ROOT" "$CLAUSE_WEB_PORT"
+    printf '  + HOST=127.0.0.1 PORT=%s npm --prefix %s/frontend start\n' "$CLAUSE_WEB_PORT" "$ROOT"
   fi
   if wait_http "http://127.0.0.1:${CLAUSE_WEB_PORT}/"; then log "web ready"; else log "web not ready"; fi
 }

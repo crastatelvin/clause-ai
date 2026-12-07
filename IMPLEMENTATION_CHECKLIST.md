@@ -390,7 +390,7 @@ make dev
    Verify: report byte-identical (minus timestamps) after restart.
    Commit: `M2-19: prove reports survive restart`
 
-- [ ] **M2-20 — M2 verification**
+- [x] **M2-20 — M2 verification**
    Do: `./scripts/verify.sh --fast`, start API, upload→analyze→export.
    Verify: all pass; no in-memory-only report path remains.
    Commit: `M2-20: verify backend product`
