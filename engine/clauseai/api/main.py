@@ -143,6 +143,7 @@ def _register_routers(app: FastAPI) -> None:
         onboarding,
         rules,
         settings,
+        users,
     )
 
     app.include_router(documents.router, prefix="/api/v1")
@@ -150,6 +151,7 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(exports.router, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(users.router, prefix="/api/v1")
     app.include_router(settings.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
     app.include_router(audit.router, prefix="/api/v1")

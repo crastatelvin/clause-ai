@@ -15,6 +15,16 @@ from ...security.bootstrap import (
     verify_bootstrap_token,
 )
 from ...security.csrf import new_csrf_token
+from ...security.disclaimer import DISCLAIMER_VERSION
+from ...security.invites import (
+    InviteError,
+    consume_invite,
+    create_invite,
+    expiry_from_now,
+    invite_problem,
+    list_invites,
+    revoke_invite,
+)
 from ...security.passwords import (
     dummy_verify,
     hash_password,
@@ -49,11 +59,15 @@ from ...storage.models import (
     User,
     utcnow,
 )
-from ..deps import CsrfDep, DatabaseDep, PrincipalDep, SettingsDep
+from ..deps import AdminDep, CsrfDep, DatabaseDep, PrincipalDep, SettingsDep
 from ..errors import ApiError
 from ..schemas import (
     BootstrapStatus,
     CsrfResponse,
+    InviteCreated,
+    InviteCreateIn,
+    InviteOut,
+    InvitePage,
     LoginIn,
     LoginOut,
     MeOut,
@@ -226,7 +240,16 @@ def register(
     _: CsrfDep,
 ) -> RegisterOut:
     policy = settings.app.access.registration_policy
+    if not payload.accept_disclaimer:
+        raise ApiError(
+            422,
+            "VALIDATION_ERROR",
+            "The disclaimer must be accepted before creating an account.",
+            details={"disclaimer_version": DISCLAIMER_VERSION},
+        )
+
     first_user = False
+    role = "analyst"
     with database.transaction() as session:
         total_users = int(session.scalar(select(func.count()).select_from(User)) or 0)
         if total_users == 0:
@@ -234,19 +257,20 @@ def register(
             if problem:
                 raise ApiError(403, "AUTH_BOOTSTRAP_INVALID", problem)
             first_user = True
+            role = "admin"
         elif policy == "open":
-            pass
+            role = "analyst"
         elif policy == "invite":
-            raise ApiError(
-                403,
-                "AUTH_REGISTRATION_CLOSED",
-                "Registration requires an invitation.",
-            )
+            try:
+                invite = consume_invite(session, payload.invite_code or "")
+            except InviteError as exc:
+                raise ApiError(403, "AUTH_INVITE_INVALID", str(exc)) from exc
+            role = invite.role
         else:
             raise ApiError(
                 403,
                 "AUTH_REGISTRATION_CLOSED",
-                "Registration is closed.",
+                "Registration is closed. Ask an administrator to create the account.",
             )
 
         try:
@@ -277,8 +301,9 @@ def register(
             email=email,
             display_name=display_name,
             password_hash=password_hash,
-            role="admin" if total_users == 0 else "analyst",
+            role=role,
             status="active",
+            disclaimer_version=DISCLAIMER_VERSION,
             password_changed_at=utcnow(),
             created_at=utcnow(),
             updated_at=utcnow(),
@@ -416,6 +441,77 @@ def logout(
     response.delete_cookie(CSRF_COOKIE, path="/")
     response.status_code = 204
     return response
+
+
+# --------------------------------------------------------------------------- #
+# Invitations (admin)
+# --------------------------------------------------------------------------- #
+
+
+def _invite_out(row: Any) -> InviteOut:
+    return InviteOut(
+        id=row.id,
+        role=row.role,
+        expires_at=row.expires_at,
+        max_uses=row.max_uses,
+        uses=row.uses,
+        revoked_at=row.revoked_at,
+        created_by=row.created_by,
+        created_at=row.created_at,
+        usable=invite_problem(row) is None,
+    )
+
+
+@router.get("/invites", response_model=InvitePage)
+def invites(database: DatabaseDep, _: AdminDep) -> InvitePage:
+    with database.session() as session:
+        rows = list_invites(session)
+        items = [_invite_out(row) for row in rows]
+    return InvitePage(items=items, total=len(items))
+
+
+@router.post("/invites", response_model=InviteCreated, status_code=201)
+def create_invitation(
+    payload: InviteCreateIn,
+    database: DatabaseDep,
+    principal: AdminDep,
+    _: CsrfDep,
+) -> InviteCreated:
+    expires_at = expiry_from_now(payload.expires_hours) if payload.expires_hours else None
+    with database.transaction() as session:
+        try:
+            code, row = create_invite(
+                session,
+                role=payload.role,
+                created_by=principal.user_id,
+                expires_at=expires_at,
+                max_uses=payload.max_uses,
+            )
+        except InviteError as exc:
+            raise ApiError(422, "VALIDATION_ERROR", str(exc)) from exc
+        return InviteCreated(
+            id=row.id,
+            code=code,
+            role=row.role,
+            expires_at=row.expires_at,
+            max_uses=row.max_uses,
+            uses=row.uses,
+            created_at=row.created_at,
+        )
+
+
+@router.delete("/invites/{invite_id}", status_code=204)
+def revoke_invitation(
+    invite_id: str,
+    database: DatabaseDep,
+    _: AdminDep,
+    __: CsrfDep,
+) -> Response:
+    with database.transaction() as session:
+        row = revoke_invite(session, invite_id)
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", f"Invite {invite_id} not found.")
+    return Response(status_code=204)
 
 
 # --------------------------------------------------------------------------- #

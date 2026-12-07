@@ -403,7 +403,7 @@ make dev
    `bootstrap-status` flips to `required:false`.
    Commit: `M2-21: add first-admin bootstrap flow`
 
-- [ ] **M2-22 — Registration, invites, policies**
+- [x] **M2-22 — Registration, invites, policies**
    Files: `security/invites.py`, `api/routers/auth.py`, `api/routers/users.py`.
    Do: `bootstrap|invite|open|closed` policies; hashed single-use invites with
    expiry and max uses; admin user creation; disclaimer version capture.

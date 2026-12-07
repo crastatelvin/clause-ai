@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -157,6 +157,55 @@ class RegisterIn(BaseModel):
     email: str | None = None
     display_name: str | None = None
     bootstrap_token: str | None = None
+    invite_code: str | None = None
+    accept_disclaimer: bool = False
+
+
+class InviteCreateIn(BaseModel):
+    role: Literal["admin", "analyst", "viewer"] = "analyst"
+    expires_hours: int = Field(default=72, ge=1, le=8760)
+    max_uses: int = Field(default=1, ge=1, le=100)
+
+
+class InviteCreated(BaseModel):
+    id: str
+    code: str
+    role: str
+    expires_at: str | None = None
+    max_uses: int
+    uses: int = 0
+    created_at: str
+
+
+class InviteOut(BaseModel):
+    id: str
+    role: str
+    expires_at: str | None = None
+    max_uses: int
+    uses: int = 0
+    revoked_at: str | None = None
+    created_by: str | None = None
+    created_at: str
+    usable: bool = True
+
+
+class InvitePage(BaseModel):
+    items: list[InviteOut]
+    total: int
+
+
+class UserCreateIn(BaseModel):
+    username: str
+    password: str
+    email: str | None = None
+    display_name: str | None = None
+    role: Literal["admin", "analyst", "viewer"] = "analyst"
+    must_change_password: bool = True
+
+
+class UserPage(BaseModel):
+    items: list[UserOut]
+    total: int
 
 
 class LoginIn(BaseModel):

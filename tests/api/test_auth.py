@@ -62,6 +62,8 @@ def _register(
     password: str = PASSWORD,
     email: str | None = "analyst@example.com",
     bootstrap_token: str | None = None,
+    invite_code: str | None = None,
+    accept_disclaimer: bool = True,
 ):
     _csrf(client)
     return client.post(
@@ -74,6 +76,8 @@ def _register(
             "bootstrap_token": (
                 bootstrap_token if bootstrap_token is not None else _bootstrap_token(client)
             ),
+            "invite_code": invite_code,
+            "accept_disclaimer": accept_disclaimer,
         },
         headers=_headers(client),
     )
@@ -390,7 +394,7 @@ def test_bootstrap_token_is_accepted_once_and_removed(client: TestClient) -> Non
         bootstrap_token=token,
     )
     assert reuse.status_code == 403
-    assert reuse.json()["error"]["code"] == "AUTH_REGISTRATION_CLOSED"
+    assert reuse.json()["error"]["code"] == "AUTH_INVITE_INVALID"
 
 
 def test_first_registration_without_a_valid_token_is_refused(
@@ -402,7 +406,7 @@ def test_first_registration_without_a_valid_token_is_refused(
 
         missing = client.post(
             "/api/v1/auth/register",
-            json={"username": "squatter", "password": PASSWORD},
+            json={"username": "squatter", "password": PASSWORD, "accept_disclaimer": True},
             headers=_headers(client),
         )
         assert missing.status_code == 403
@@ -429,6 +433,199 @@ def test_bootstrap_attempts_are_rate_limited(client: TestClient) -> None:
     assert limited.status_code == 429
     assert limited.json()["error"]["code"] == "RATE_LIMITED"
     assert int(limited.headers["retry-after"]) > 0
+
+
+def test_registration_requires_the_disclaimer(client: TestClient) -> None:
+    _csrf(client)
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": "analyst",
+            "password": PASSWORD,
+            "accept_disclaimer": False,
+        },
+        headers=_headers(client),
+    )
+
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert "disclaimer" in error["message"].lower()
+    assert error["details"]["disclaimer_version"]
+
+
+def test_disclaimer_version_is_stored(client: TestClient, database: Database) -> None:
+    from clauseai.security.disclaimer import DISCLAIMER_VERSION
+
+    assert _register(client).status_code == 201
+
+    with database.session() as session:
+        user = session.scalar(select(User))
+    assert user is not None
+    assert user.disclaimer_version == DISCLAIMER_VERSION
+
+
+def test_invite_registration_creates_the_invited_role(
+    client: TestClient, database: Database
+) -> None:
+    _register(client)
+    _login(client)
+    created = client.post(
+        "/api/v1/auth/invites",
+        json={"role": "viewer", "expires_hours": 24, "max_uses": 1},
+        headers=_headers(client),
+    )
+    assert created.status_code == 201, created.text
+    invite = created.json()
+    assert invite["code"].startswith("inv_")
+
+    client.cookies.clear()
+    invited = _register(
+        client,
+        username="viewer1",
+        email="viewer1@example.com",
+        invite_code=invite["code"],
+    )
+    assert invited.status_code == 201, invited.text
+    assert invited.json()["user"]["role"] == "viewer"
+
+    reused = _register(
+        client,
+        username="viewer2",
+        email="viewer2@example.com",
+        invite_code=invite["code"],
+    )
+    assert reused.status_code == 403
+    assert reused.json()["error"]["code"] == "AUTH_INVITE_INVALID"
+
+
+def test_invite_policy_refuses_registration_without_a_code(
+    database: Database, tmp_path: Path
+) -> None:
+    with TestClient(create_app(_settings(tmp_path, registration_policy="invite"), database)) as client:
+        assert _register(client).status_code == 201
+
+        anonymous = _register(client, username="nobody", email="nobody@example.com")
+
+    assert anonymous.status_code == 403
+    assert anonymous.json()["error"]["code"] == "AUTH_INVITE_INVALID"
+
+
+def test_bootstrap_policy_refuses_second_account(database: Database, tmp_path: Path) -> None:
+    with TestClient(
+        create_app(_settings(tmp_path, registration_policy="bootstrap"), database)
+    ) as client:
+        assert _register(client).status_code == 201
+
+        second = _register(client, username="second", email="second@example.com")
+
+    assert second.status_code == 403
+    assert second.json()["error"]["code"] == "AUTH_REGISTRATION_CLOSED"
+
+
+def test_expired_and_revoked_invites_are_refused(
+    client: TestClient, database: Database
+) -> None:
+    _register(client)
+    _login(client)
+    fresh = client.post(
+        "/api/v1/auth/invites", json={"role": "analyst"}, headers=_headers(client)
+    ).json()
+    doomed = client.post(
+        "/api/v1/auth/invites", json={"role": "analyst"}, headers=_headers(client)
+    ).json()
+    revoked = client.delete(f"/api/v1/auth/invites/{doomed['id']}", headers=_headers(client))
+    assert revoked.status_code == 204
+
+    listing = client.get("/api/v1/auth/invites")
+    assert listing.status_code == 200
+    flags = {item["id"]: item["usable"] for item in listing.json()["items"]}
+    assert flags[fresh["id"]] is True
+    assert flags[doomed["id"]] is False
+
+    # Backdate the fresh invite so it is expired rather than merely unused.
+    from clauseai.storage.models import Invite
+
+    with database.transaction() as session:
+        row = session.get(Invite, fresh["id"])
+        assert row is not None
+        row.expires_at = "2020-01-01T00:00:00Z"
+
+    client.cookies.clear()
+    expired = _register(
+        client, username="late", email="late@example.com", invite_code=fresh["code"]
+    )
+    assert expired.status_code == 403
+    assert expired.json()["error"]["code"] == "AUTH_INVITE_INVALID"
+
+    revoked_attempt = _register(
+        client, username="revoked1", email="revoked1@example.com", invite_code=doomed["code"]
+    )
+    assert revoked_attempt.status_code == 403
+
+
+def test_invites_require_an_admin(client: TestClient) -> None:
+    _register(client)
+    _login(client)
+    invite = client.post(
+        "/api/v1/auth/invites", json={"role": "analyst"}, headers=_headers(client)
+    ).json()
+
+    client.cookies.clear()
+    assert _register(
+        client, username="viewer1", email="v1@example.com", invite_code=invite["code"]
+    ).status_code == 201
+    _login(client, identifier="viewer1")
+
+    forbidden = client.post(
+        "/api/v1/auth/invites", json={"role": "admin"}, headers=_headers(client)
+    )
+    assert forbidden.status_code == 403
+
+
+def test_admin_creates_users_directly(client: TestClient, database: Database) -> None:
+    _register(client)
+    _login(client)
+
+    created = client.post(
+        "/api/v1/users",
+        json={
+            "username": "made-by-admin",
+            "password": PASSWORD_2,
+            "email": "made@example.com",
+            "role": "analyst",
+        },
+        headers=_headers(client),
+    )
+
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["role"] == "analyst"
+    assert body["must_change_password"] is True
+
+    listing = client.get("/api/v1/users")
+    assert listing.status_code == 200
+    assert {item["username"] for item in listing.json()["items"]} == {"analyst", "made-by-admin"}
+
+
+def test_user_administration_requires_an_admin(client: TestClient) -> None:
+    _register(client)
+    _login(client)
+    invite = client.post(
+        "/api/v1/auth/invites", json={"role": "viewer"}, headers=_headers(client)
+    ).json()
+    client.cookies.clear()
+    assert _register(
+        client, username="viewer1", email="v1@example.com", invite_code=invite["code"]
+    ).status_code == 201
+    _login(client, identifier="viewer1")
+
+    assert client.get("/api/v1/users").status_code == 403
+    denied = client.post(
+        "/api/v1/users",
+        json={"username": "sneaky", "password": PASSWORD_2},
+        headers=_headers(client),
+    )
+    assert denied.status_code == 403
 
 
 def test_bootstrap_token_file_is_enforced(database: Database, tmp_path: Path) -> None:
