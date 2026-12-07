@@ -395,7 +395,7 @@ make dev
    Verify: all pass; no in-memory-only report path remains.
    Commit: `M2-20: verify backend product`
 
-- [ ] **M2-21 — Bootstrap first admin**
+- [x] **M2-21 — Bootstrap first admin**
    Files: `engine/clauseai/security/bootstrap.py`, `api/routers/auth.py`.
    Do: write `data/bootstrap.token` (0600) when `users == 0`; accept it once;
    delete atomically; constant-time compare; 5/min limit.

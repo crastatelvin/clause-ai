@@ -9,6 +9,11 @@ from typing import Any, cast
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import func, select
 
+from ...security.bootstrap import (
+    consume_bootstrap_token,
+    ensure_bootstrap_token,
+    verify_bootstrap_token,
+)
 from ...security.csrf import new_csrf_token
 from ...security.passwords import (
     dummy_verify,
@@ -35,7 +40,6 @@ from ...security.sessions import (
     revoke_all_sessions,
     revoke_api_token,
     revoke_session,
-    tokens_equal,
 )
 from ...storage import Database
 from ...storage.models import (
@@ -137,16 +141,16 @@ def _active_user_count(database: Database) -> int:
         return int(session.scalar(select(func.count()).select_from(User)) or 0)
 
 
-def _bootstrap_problem(settings: Any, supplied: str | None) -> str | None:
-    path = settings.paths.data_dir / "bootstrap.token"
-    if not path.exists():
+def _bootstrap_problem(settings: Any, supplied: str | None, *, users: int) -> str | None:
+    """Validate the first-admin token; there is no fallback when it is missing."""
+    if users != 0:
         return None
-    try:
-        expected = path.read_text(encoding="utf-8").strip()
-    except OSError:
-        return "bootstrap token could not be read"
-    if not supplied or not expected or not tokens_equal(expected, supplied.strip()):
-        return "bootstrap token is invalid"
+    ensure_bootstrap_token(settings.paths)
+    if not verify_bootstrap_token(settings.paths, supplied):
+        return (
+            "Bootstrap token is invalid. Read it from data/bootstrap.token "
+            "on the server."
+        )
     return None
 
 
@@ -206,8 +210,11 @@ def issue_csrf(request: Request, response: Response, settings: SettingsDep) -> C
 
 
 @router.get("/bootstrap-status", response_model=BootstrapStatus)
-def bootstrap_status(database: DatabaseDep) -> BootstrapStatus:
-    return BootstrapStatus(required=_active_user_count(database) == 0)
+def bootstrap_status(settings: SettingsDep, database: DatabaseDep) -> BootstrapStatus:
+    required = _active_user_count(database) == 0
+    if required:
+        ensure_bootstrap_token(settings.paths)
+    return BootstrapStatus(required=required)
 
 
 @router.post("/register", response_model=RegisterOut, status_code=201)
@@ -219,12 +226,14 @@ def register(
     _: CsrfDep,
 ) -> RegisterOut:
     policy = settings.app.access.registration_policy
+    first_user = False
     with database.transaction() as session:
         total_users = int(session.scalar(select(func.count()).select_from(User)) or 0)
         if total_users == 0:
-            problem = _bootstrap_problem(settings, payload.bootstrap_token)
+            problem = _bootstrap_problem(settings, payload.bootstrap_token, users=0)
             if problem:
                 raise ApiError(403, "AUTH_BOOTSTRAP_INVALID", problem)
+            first_user = True
         elif policy == "open":
             pass
         elif policy == "invite":
@@ -294,6 +303,9 @@ def register(
             )
         session.flush()
         result = _user_out(user)
+
+    if first_user:
+        consume_bootstrap_token(settings.paths)
 
     return RegisterOut(user=result, recovery_codes=codes)
 

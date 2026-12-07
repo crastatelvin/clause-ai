@@ -1,7 +1,8 @@
-"""Authentication: CSRF, registration, login, sessions, password, and tokens."""
+"""Authentication: CSRF, registration, bootstrap, login, sessions, and tokens."""
 
 from __future__ import annotations
 
+import stat
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,18 @@ def _headers(client: TestClient) -> dict[str, str]:
     return {"X-CSRF-Token": client.cookies.get("clause_csrf", "")}
 
 
+def _bootstrap_token(client: TestClient) -> str:
+    """Return the first-admin token the server wrote for this installation."""
+    data_dir = Path(client.app.state.settings.paths.data_dir)
+    path = data_dir / "bootstrap.token"
+    if not path.exists():
+        client.get("/api/v1/auth/bootstrap-status")
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 def _register(
     client: TestClient,
     *,
@@ -58,7 +71,9 @@ def _register(
             "password": password,
             "email": email,
             "display_name": "Test Analyst",
-            "bootstrap_token": bootstrap_token,
+            "bootstrap_token": (
+                bootstrap_token if bootstrap_token is not None else _bootstrap_token(client)
+            ),
         },
         headers=_headers(client),
     )
@@ -344,6 +359,78 @@ def test_unknown_token_scope_is_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_bootstrap_token_is_created_private_and_grouped(
+    client: TestClient,
+) -> None:
+    assert client.get("/api/v1/auth/bootstrap-status").json() == {"required": True}
+
+    path = Path(client.app.state.settings.paths.data_dir) / "bootstrap.token"
+    assert path.exists()
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    token = path.read_text(encoding="utf-8").strip()
+    assert len(token.split("-")) == 4
+    assert len(token.replace("-", "")) == 64
+
+
+def test_bootstrap_token_is_accepted_once_and_removed(client: TestClient) -> None:
+    token = _bootstrap_token(client)
+    path = Path(client.app.state.settings.paths.data_dir) / "bootstrap.token"
+
+    first = _register(client, bootstrap_token=token)
+
+    assert first.status_code == 201, first.text
+    assert first.json()["user"]["role"] == "admin"
+    assert not path.exists()
+    assert client.get("/api/v1/auth/bootstrap-status").json() == {"required": False}
+
+    reuse = _register(
+        client,
+        username="second",
+        email="second@example.com",
+        bootstrap_token=token,
+    )
+    assert reuse.status_code == 403
+    assert reuse.json()["error"]["code"] == "AUTH_REGISTRATION_CLOSED"
+
+
+def test_first_registration_without_a_valid_token_is_refused(
+    database: Database, tmp_path: Path
+) -> None:
+    with TestClient(create_app(_settings(tmp_path), database)) as client:
+        token = _bootstrap_token(client)
+        _csrf(client)
+
+        missing = client.post(
+            "/api/v1/auth/register",
+            json={"username": "squatter", "password": PASSWORD},
+            headers=_headers(client),
+        )
+        assert missing.status_code == 403
+        assert missing.json()["error"]["code"] == "AUTH_BOOTSTRAP_INVALID"
+
+        wrong = _register(client, bootstrap_token="f" * 32)
+        assert wrong.status_code == 403
+        assert wrong.json()["error"]["code"] == "AUTH_BOOTSTRAP_INVALID"
+
+        assert client.get("/api/v1/auth/bootstrap-status").json() == {"required": True}
+        accepted = _register(client, bootstrap_token=token)
+        assert accepted.status_code == 201
+
+
+def test_bootstrap_attempts_are_rate_limited(client: TestClient) -> None:
+    _csrf(client)
+
+    for _ in range(5):
+        attempt = _register(client, bootstrap_token="not-the-token")
+        assert attempt.status_code == 403
+
+    limited = _register(client, bootstrap_token="not-the-token")
+
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    assert int(limited.headers["retry-after"]) > 0
+
+
 def test_bootstrap_token_file_is_enforced(database: Database, tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     settings.paths.ensure()
@@ -351,7 +438,7 @@ def test_bootstrap_token_file_is_enforced(database: Database, tmp_path: Path) ->
 
     with TestClient(create_app(settings, database)) as client:
         _csrf(client)
-        missing = _register(client)
+        missing = _register(client, bootstrap_token="")
         assert missing.status_code == 403
         assert missing.json()["error"]["code"] == "AUTH_BOOTSTRAP_INVALID"
 
@@ -360,6 +447,7 @@ def test_bootstrap_token_file_is_enforced(database: Database, tmp_path: Path) ->
 
         right = _register(client, bootstrap_token="secret-bootstrap")
         assert right.status_code == 201
+        assert not (settings.paths.data_dir / "bootstrap.token").exists()
 
 
 def test_closed_registration_after_first_user(database: Database, tmp_path: Path) -> None:

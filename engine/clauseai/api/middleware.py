@@ -58,12 +58,14 @@ class RateLimiter:
         general_limit: int = 60,
         upload_limit: int = 10,
         chat_limit: int = 30,
+        bootstrap_limit: int = 5,
         window_seconds: float = 60.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.general_limit = general_limit
         self.upload_limit = upload_limit
         self.chat_limit = chat_limit
+        self.bootstrap_limit = bootstrap_limit
         self.window_seconds = window_seconds
         self.clock = clock
         self._buckets: dict[tuple[str, str], _Bucket] = {}
@@ -73,6 +75,8 @@ class RateLimiter:
             return self.upload_limit
         if category == "chat":
             return self.chat_limit
+        if category == "bootstrap":
+            return self.bootstrap_limit
         return self.general_limit
 
     def hit(self, key: str, category: str) -> tuple[bool, int]:
@@ -98,6 +102,8 @@ class RateLimiter:
 
 
 def _category(method: str, path: str) -> str:
+    if method == "POST" and path == "/api/v1/auth/register":
+        return "bootstrap"
     if method == "POST" and path == "/api/v1/documents":
         return "upload"
     if method == "POST" and path.startswith("/api/v1/analyses/") and path.endswith("/chat"):

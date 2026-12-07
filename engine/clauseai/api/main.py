@@ -9,12 +9,15 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import func, select
 
 from .. import __version__
 from ..config import Settings, load_settings
 from ..llm.router import LLMRouter
+from ..security.bootstrap import BOOTSTRAP_FILENAME, ensure_bootstrap_token
 from ..storage import BlobStore, Database
 from ..storage.jobs import JobQueue
+from ..storage.models import User
 from .errors import register_exception_handlers
 from .middleware import RateLimiter, RequestContextMiddleware
 
@@ -32,6 +35,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.blobs = BlobStore(settings.paths.blob_dir)
     if app.state.router is None:
         app.state.router = LLMRouter(settings.models)
+    _announce_bootstrap_token(settings, database)
     LOGGER.info("API ready at data root %s", settings.paths.data_dir)
     try:
         yield
@@ -41,6 +45,30 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.queue = None
         app.state.blobs = None
         app.state.router = None
+
+
+def _announce_bootstrap_token(settings: Settings, database: Database) -> None:
+    """Create the first-admin token on a fresh install and print it once."""
+    try:
+        with database.session() as session:
+            users = int(session.scalar(select(func.count()).select_from(User)) or 0)
+    except Exception as exc:  # noqa: BLE001 - startup must not fail on an unmigrated DB
+        LOGGER.debug("bootstrap check skipped: %s", exc)
+        return
+    if users:
+        return
+    created = ensure_bootstrap_token(settings.paths)
+    if created is not None:
+        LOGGER.warning(
+            "No accounts yet. Bootstrap token written to %s (mode 0600): %s",
+            created.path,
+            created.token,
+        )
+        LOGGER.warning(
+            "Register the first admin with this token; it is deleted afterwards "
+            "(%s).",
+            BOOTSTRAP_FILENAME,
+        )
 
 
 def create_app(
