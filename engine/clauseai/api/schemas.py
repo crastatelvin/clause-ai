@@ -224,6 +224,11 @@ class ProfileUpdate(BaseModel):
     email: str | None = None
 
 
+class AccountDeleteIn(BaseModel):
+    password: str
+    confirm_username: str
+
+
 class RecoveryForgotIn(BaseModel):
     identifier: str
 

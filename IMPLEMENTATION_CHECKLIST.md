@@ -429,7 +429,7 @@ make dev
    password and cannot be reused.
    Commit: `M2-24: add profile, password, and recovery flows`
 
-- [ ] **M2-25 — Session management and account deletion**
+- [x] **M2-25 — Session management and account deletion**
    Files: `api/routers/auth.py`, `services/accounts.py`.
    Do: list sessions with IP/UA/last-seen; revoke one/all; delete account with
    password + typed username; soft delete + anonymize; last-admin guard.

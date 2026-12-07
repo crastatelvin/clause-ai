@@ -57,6 +57,7 @@ from ...security.sessions import (
     revoke_session,
     rotate_session,
 )
+from ...services.accounts import is_last_admin, soft_delete_account
 from ...storage import Database
 from ...storage.models import (
     LoginAttempt,
@@ -68,6 +69,7 @@ from ...storage.models import (
 from ..deps import AdminDep, CsrfDep, DatabaseDep, PrincipalDep, SettingsDep
 from ..errors import ApiError
 from ..schemas import (
+    AccountDeleteIn,
     BootstrapStatus,
     CsrfResponse,
     InviteCreated,
@@ -452,6 +454,45 @@ def logout(
     with database.transaction() as session:
         if principal.session_id:
             revoke_session(session, principal.user_id, principal.session_id)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+    response.status_code = 204
+    return response
+
+
+@router.delete("/me", status_code=204)
+def delete_account(
+    payload: AccountDeleteIn,
+    response: Response,
+    database: DatabaseDep,
+    principal: PrincipalDep,
+    _: CsrfDep,
+) -> Response:
+    """Soft-delete the caller's account after password and username confirmation.
+
+    The row survives so analyses and audit events stay attributable, but every
+    credential is revoked and the personal fields are replaced.
+    """
+    with database.transaction() as session:
+        user = session.get(User, principal.user_id)
+        if user is None:
+            raise ApiError(404, "NOT_FOUND", "Account not found.")
+        if not verify_password(user.password_hash, payload.password):
+            raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Password is incorrect.")
+        if payload.confirm_username.strip().lower() != user.username:
+            raise ApiError(
+                422,
+                "VALIDATION_ERROR",
+                "Type your username exactly to confirm deletion.",
+            )
+        if is_last_admin(session, user):
+            raise ApiError(
+                409,
+                "AUTH_LAST_ADMIN",
+                "The last administrator cannot delete their account.",
+            )
+        soft_delete_account(session, user)
+
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
     response.status_code = 204
