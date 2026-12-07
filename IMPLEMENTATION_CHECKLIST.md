@@ -460,7 +460,7 @@ make dev
    Verify: `pytest tests/security -q` green.
    Commit: `M2-28: add auth security test suite`
 
-- [ ] **M2-29 — Auth API and E2E tests**
+- [x] **M2-29 — Auth API and E2E tests**
    Files: `tests/api/test_auth.py`, `tests/integration/test_auth_flow.py`.
    Do: bootstrap→register→login→me→change password→re-login→recovery→delete;
    every auth route and error code.
