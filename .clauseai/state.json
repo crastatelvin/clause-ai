@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-05",
+  "item": "M3-06",
   "status": "done",
-  "last_commit": "c1b2c87",
-  "updated_at": "2026-12-08T09:31:58Z",
+  "last_commit": "8d64810",
+  "updated_at": "2026-12-08T10:23:52Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -82,8 +82,9 @@
     "M3-02",
     "M3-03",
     "M3-04",
-    "M3-05"
+    "M3-05",
+    "M3-06"
   ],
   "blocked": [],
-  "notes": "M3: rule pack schema/digest, multi-match detection, section-aware missing protections, scoring v2, eight jurisdiction overlays merged over core with per-jurisdiction rules, protections and severity weights."
+  "notes": "M3: rule packs + jurisdictions, multi-match detection, section-aware missing protections, scoring v2, clause-aware chunker with overlap and exact offsets."
 }

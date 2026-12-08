@@ -509,7 +509,7 @@ make dev
    Verify: switching jurisdiction changes required protections in a fixture.
    Commit: `M3-05: add jurisdiction rule packs`
 
-- [ ] **M3-06 — Chunker**
+- [x] **M3-06 — Chunker**
    Files: `rag/chunker.py`.
    Do: clause-aware chunks, long-clause sentence split, overlap, offsets.
    Verify: chunks cover the document; offsets slice correctly; no zero-length.
