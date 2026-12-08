@@ -1,0 +1,37 @@
+# Jurisdiction overlay: India.
+#
+# Indian contracts are stamped, arbitration is seat-specific under the
+# Arbitration and Conciliation Act 1996, and unilateral termination attracts
+# specific-reliance claims, so the pack adds those checks.
+
+version: 1
+name: india
+jurisdiction: india
+extends: core
+
+rules:
+  - id: unilateral_termination_india
+    name: Termination Without Notice (India)
+    dimension: termination
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\bterminat\w*\b[^.]{0,60}\b(with immediate effect|forthwith|without (any )?notice)\b'
+    negative_patterns:
+      - '(?i)\bmaterial breach\b'
+    require_context: [terminat, termination]
+    explanation: Summary termination without a cure period invites a specific-performance or damages claim in India.
+    recommendation: Require written notice and a thirty-day cure period before termination.
+    tags: [termination, india]
+
+required_protections:
+  - id: arbitration_seat_india
+    name: Arbitration Seat and Stamp Duty (India)
+    importance: high
+    headings: ['(?i)arbitration', '(?i)dispute resolution']
+    body:
+      - '(?i)\bseat of (the )?arbitration\b'
+      - '(?i)\barbitration and conciliation act\b'
+      - '(?i)\bstamp duty\b'
+    rationale: An Indian arbitration clause needs a seat and a stamped instrument to be enforceable.
+    suggested_clause: Arbitration is seated in Mumbai under the Arbitration and Conciliation Act 1996, and stamp duty is borne by the parties as required.

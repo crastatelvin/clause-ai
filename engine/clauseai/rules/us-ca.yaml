@@ -1,0 +1,56 @@
+# Jurisdiction overlay: California.
+#
+# California voids most employee non-compete clauses (Business & Professions Code
+# 16600) and is stricter about automatic renewal and arbitration, so the pack
+# adds those rules and raises the weight of the non-compete dimension.
+
+version: 1
+name: us-ca
+jurisdiction: us-ca
+extends: core
+
+severity_weights:
+  critical: 100
+  high: 75
+  medium: 50
+
+rules:
+  - id: non_compete_ca_void
+    name: Non-Compete (Void in California)
+    dimension: non_compete
+    severity: high
+    confidence: 0.85
+    patterns:
+      - '(?i)\bnon-?compet\w*\b[^.]{0,80}\b(12|eighteen|24|two years|one year)\b'
+      - '(?i)\bshall not (directly or indirectly )?(compete|engage in any business)\b'
+    negative_patterns:
+      - '(?i)\bto the extent permitted by (applicable )?law\b'
+    require_context: [non-compete, compete, competitor]
+    explanation: California voids most non-compete restraints on employees, so this clause may be unenforceable and is a warning sign.
+    recommendation: Remove the restraint or replace it with a narrowly drawn confidentiality and non-solicitation clause.
+    tags: [non_compete, california]
+
+  - id: automatic_renewal_ca
+    name: Automatic Renewal Without Notice (California)
+    dimension: payment
+    severity: medium
+    confidence: 0.7
+    patterns:
+      - '(?i)\bautomatically renew\w*\b'
+      - '(?i)\bauto-?renew\w*\b'
+    require_context: [renew, renewal, subscription]
+    explanation: California requires clear consent and easy cancellation for automatic renewals.
+    recommendation: Add explicit consent language, renewal reminders, and a simple cancellation path.
+    tags: [payment, california]
+
+required_protections:
+  - id: right_to_work_ca
+    name: Employee Mobility Notice (California)
+    importance: high
+    headings: ['(?i)non-?compet', '(?i)restrictive covenant']
+    body:
+      - '(?i)\b(16600|business and professions code)\b'
+      - '(?i)\bvoid (and )?(unenforceable|under california law)\b'
+      - '(?i)\bexcept as permitted by (california|applicable) law\b'
+    rationale: A California restrictive covenant should acknowledge that unlawful restraints are void.
+    suggested_clause: Nothing in this agreement restricts either party from working in their field to the extent California law forbids such a restriction.

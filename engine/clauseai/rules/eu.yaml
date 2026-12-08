@@ -1,0 +1,55 @@
+# Jurisdiction overlay: European Union.
+#
+# GDPR turns data processing into a mandatory set of terms, and consumer rules
+# restrict choice of law and jurisdiction, so the pack adds a critical data
+# protection and a consumer forum rule.
+
+version: 1
+name: eu
+jurisdiction: eu
+extends: core
+
+severity_weights:
+  critical: 100
+  high: 75
+  medium: 45
+
+rules:
+  - id: data_transfer_outside_eu
+    name: Transfer of Personal Data Outside the EU
+    dimension: confidentiality
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\btransfer\w*\b[^.]{0,80}\b(third countr|outside the (eu|eea)|united states)\b'
+      - '(?i)\bprocess\w*\b[^.]{0,60}\bpersonal data\b[^.]{0,60}\b(abroad|outside)\b'
+    require_context: [data, personal, transfer]
+    explanation: Transferring personal data outside the EEA needs a lawful transfer mechanism such as standard contractual clauses.
+    recommendation: Add an SCC module and a transfer impact assessment, or keep processing inside the EEA.
+    tags: [data, gdpr]
+
+  - id: unilateral_liability_exclusion_eu
+    name: One-Sided Liability Exclusion (EU)
+    dimension: liability
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\bsupplier\b[^.]{0,60}\bnot be liable\b[^.]{0,80}\b(any|all)\b'
+      - '(?i)\bin no (event|circumstances)\b[^.]{0,80}\bliable\b'
+    require_context: [liable, liability]
+    explanation: EU unfair-terms rules void exclusions that shift all risk onto the weaker party.
+    recommendation: Make the exclusion mutual, carve out gross negligence and death or injury, and keep a cap.
+    tags: [liability, eu]
+
+required_protections:
+  - id: gdpr_processing_terms
+    name: GDPR Data Processing Terms
+    importance: critical
+    headings: ['(?i)data protection', '(?i)personal data', '(?i)gdpr']
+    body:
+      - '(?i)\bdata processing agreement\b'
+      - '(?i)\barticle 28\b'
+      - '(?i)\bprocess\w*\b[^.]{0,40}\bpersonal data\b[^.]{0,80}\b(instruction|on behalf)\b'
+      - '(?i)\bstandard contractual clauses\b'
+    rationale: Without GDPR-compliant processing terms, sharing personal data with a vendor is unlawful.
+    suggested_clause: The parties enter the EU standard contractual clauses and the supplier processes personal data only on documented instructions.

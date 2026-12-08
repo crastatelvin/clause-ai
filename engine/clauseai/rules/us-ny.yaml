@@ -1,0 +1,47 @@
+# Jurisdiction overlay: New York.
+#
+# New York reads choice-of-law and arbitration clauses narrowly and requires
+# clear notice for automatic renewal, so the pack adds a notice protection and
+# an automatic-renewal rule.
+
+version: 1
+name: us-ny
+jurisdiction: us-ny
+extends: core
+
+rules:
+  - id: automatic_renewal_ny
+    name: Automatic Renewal (New York)
+    dimension: payment
+    severity: medium
+    confidence: 0.7
+    patterns:
+      - '(?i)\bautomatically renew\w*\b'
+      - '(?i)\brenew\w*\b[^.]{0,60}\bunless (written )?notice\b'
+    require_context: [renew, renewal, subscription]
+    explanation: New York requires conspicuous renewal terms and clear cancellation rights.
+    recommendation: State the renewal term, the notice window, and how to cancel in plain language.
+    tags: [payment, new_york]
+
+  - id: uncapped_indemnity_ny
+    name: Uncapped Indemnity (New York)
+    dimension: liability
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\bindemnif\w*\b[^.]{0,80}\b(any and all|without limitation|all claims)\b'
+    require_context: [indemnif, indemnity, hold harmless]
+    explanation: New York courts enforce broad indemnities literally, so an uncapped indemnity is expensive.
+    recommendation: Cap indemnity exposure and exclude consequential damages.
+    tags: [liability, new_york]
+
+required_protections:
+  - id: new_york_law_venue
+    name: New York Law and Venue
+    importance: high
+    headings: ['(?i)governing law', '(?i)venue', '(?i)forum']
+    body:
+      - '(?i)\blaws? of the state of new york\b'
+      - '(?i)\bnew york\b[^.]{0,40}\b(courts?|county|venue)\b'
+    rationale: A New York contract should name New York law and a county venue so litigation is predictable.
+    suggested_clause: This agreement is governed by New York law, and the parties submit to the exclusive jurisdiction of the state and federal courts in New York County.

@@ -20,6 +20,9 @@ from .missing import (
 )
 from .rulepack import (
     PackFile,
+    available_jurisdictions,
+    is_known_jurisdiction,
+    load_jurisdiction,
     load_pack_file,
     load_pack_text,
 )
@@ -73,6 +76,7 @@ __all__ = [
     "clause_for_offset",
     "classify_clause",
     "compute_dimension_scores",
+    "available_jurisdictions",
     "check_protection",
     "compute_risk_score",
     "default_pack",
@@ -81,6 +85,8 @@ __all__ = [
     "evaluate",
     "extract_structure",
     "find_missing",
+    "is_known_jurisdiction",
+    "load_jurisdiction",
     "load_pack",
     "load_pack_file",
     "load_pack_text",

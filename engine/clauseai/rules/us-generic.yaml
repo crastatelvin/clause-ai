@@ -1,0 +1,48 @@
+# Jurisdiction overlay: United States (generic, non-state-specific).
+#
+# Adds the protections a US commercial contract is expected to contain and a
+# couple of clauses that are common in US templates. Everything here is merged
+# over core.yaml; nothing is removed.
+
+version: 1
+name: us-generic
+jurisdiction: us-generic
+extends: core
+
+rules:
+  - id: jury_trial_waiver
+    name: Jury Trial Waiver
+    dimension: dispute
+    severity: medium
+    confidence: 0.75
+    patterns:
+      - '(?i)\bwaive[sd]?\b[^.]{0,60}\bjury trial\b'
+      - '(?i)\bjury trial waiver\b'
+    require_context: [jury, waiver]
+    explanation: A jury waiver removes your right to a jury if the contract is litigated.
+    recommendation: Confirm a bench trial is acceptable, or delete the waiver.
+    tags: [dispute, waiver]
+
+  - id: class_action_waiver_us
+    name: Class Action Waiver (US)
+    dimension: dispute
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\bclass action\b[^.]{0,40}\bwaive|waive[sd]?\b[^.]{0,60}\bclass action\b'
+    require_context: [class action, arbitration]
+    explanation: A class-action waiver stops you joining others in a group claim.
+    recommendation: Keep the waiver mutual and limited to arbitration of this contract.
+    tags: [dispute, arbitration]
+
+required_protections:
+  - id: governing_law_us
+    name: Governing Law and Venue (US)
+    importance: high
+    headings: ['(?i)governing law', '(?i)choice of law', '(?i)venue']
+    body:
+      - '(?i)\blaws? of the state of\b'
+      - '(?i)\bgoverned by\b[^.]{0,60}\blaws? of\b'
+      - '(?i)\bexclusive (venue|jurisdiction)\b'
+    rationale: Without a chosen state law and venue, a US dispute can be filed almost anywhere.
+    suggested_clause: This agreement is governed by the laws of the State of Delaware, and the parties consent to exclusive venue in its state and federal courts.

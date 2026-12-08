@@ -18,8 +18,9 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -98,6 +99,48 @@ class PackFile(BaseModel):
         return self
 
 
+class JurisdictionPackFile(BaseModel):
+    """A jurisdiction overlay merged over the core pack.
+
+    Rules are appended, required protections are added or replaced by id, a
+    protection can be dropped, and severity weights can be adjusted. Everything
+    is optional: a minimal overlay only lists what makes it different.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(default=1, ge=1)
+    name: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
+    jurisdiction: str
+    extends: str = "core"
+    severity_weights: dict[str, int] = Field(default_factory=dict)
+    rules: list[RuleSpec] = Field(default_factory=list)
+    required_protections: list[ProtectionSpec] = Field(default_factory=list)
+    remove_protections: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> JurisdictionPackFile:
+        rule_ids = [rule.id for rule in self.rules]
+        repeated = sorted({item for item in rule_ids if rule_ids.count(item) > 1})
+        if repeated:
+            raise ValueError(f"duplicate rule ids: {', '.join(repeated)}")
+        protection_ids = [item.id for item in self.required_protections]
+        repeated = sorted({item for item in protection_ids if protection_ids.count(item) > 1})
+        if repeated:
+            raise ValueError(f"duplicate protection ids: {', '.join(repeated)}")
+        overlap = sorted(set(self.remove_protections) & set(protection_ids))
+        if overlap:
+            raise ValueError(
+                f"protection(s) both added and removed: {', '.join(overlap)}"
+            )
+        for severity, weight in self.severity_weights.items():
+            if severity not in {"critical", "high", "medium", "low"}:
+                raise ValueError(f"unknown severity weight '{severity}'")
+            if weight < 0 or weight > 100:
+                raise ValueError(f"severity weight for '{severity}' must be 0..100")
+        return self
+
+
 @dataclass(frozen=True, slots=True)
 class CompiledRule:
     spec: RuleSpec
@@ -121,6 +164,12 @@ class RulePack:
     protections: tuple[CompiledProtection, ...]
     digest: str = ""
     source: str = ""
+    severity_weights: tuple[tuple[str, int], ...] = ()
+
+    @property
+    def weights(self) -> dict[str, int]:
+        """Severity weight overrides as a plain mapping (percent form)."""
+        return dict(self.severity_weights)
 
     @property
     def version_string(self) -> str:
@@ -317,9 +366,161 @@ def _describe_validation_error(
     return "; ".join(problems)
 
 
+# --------------------------------------------------------------------------- #
+# Jurisdiction overlays
+# --------------------------------------------------------------------------- #
+
+RULES_DIR = DEFAULT_PACK.parent
+BASE_JURISDICTION: Final = "generic"
+JURISDICTIONS: Final = (
+    "generic",
+    "us-generic",
+    "us-ca",
+    "us-ny",
+    "uk",
+    "eu",
+    "india",
+    "au",
+    "ca",
+)
+
+
+def available_jurisdictions() -> tuple[str, ...]:
+    """Jurisdictions this build ships a pack for."""
+    return JURISDICTIONS
+
+
+def is_known_jurisdiction(name: str) -> bool:
+    return name.strip().lower() in JURISDICTIONS
+
+
+def load_jurisdiction(name: str | None = None) -> RulePack:
+    """The effective pack for a jurisdiction: core merged with its overlay.
+
+    ``generic`` (and an empty value) returns the core pack unchanged. An unknown
+    name raises :class:`RulePackError` rather than silently scoring with the
+    wrong law.
+    """
+    return _load_jurisdiction_cached(_normalise(name))
+
+
+def _normalise(name: str | None) -> str:
+    value = (name or BASE_JURISDICTION).strip().lower()
+    if value not in JURISDICTIONS:
+        raise RulePackError(
+            f"unknown jurisdiction '{name}'; available: {', '.join(JURISDICTIONS)}"
+        )
+    return value
+
+
+@lru_cache(maxsize=len(JURISDICTIONS))
+def _load_jurisdiction_cached(name: str) -> RulePack:
+    core = _core_pack()
+    if name == BASE_JURISDICTION:
+        return core
+    overlay_path = RULES_DIR / f"{name}.yaml"
+    overlay = _load_overlay(overlay_path, name)
+    return _merge(core, overlay)
+
+
+@lru_cache(maxsize=1)
+def _core_pack() -> RulePack:
+    return load_pack_file(DEFAULT_PACK)
+
+
+def _load_overlay(path: Path, name: str) -> JurisdictionPackFile:
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise RulePackError(f"cannot read jurisdiction pack {path}: {exc}") from exc
+    try:
+        document = yaml.compose(raw)
+    except yaml.YAMLError as exc:
+        raise RulePackError(f"jurisdiction pack {name} has invalid YAML: {exc}") from exc
+    if document is None or not isinstance(document, MappingNode):
+        raise RulePackError(f"jurisdiction pack {name} must be a mapping at the top level")
+    payload = yaml.safe_load(raw)
+    lines = _line_index(document)
+    try:
+        overlay = JurisdictionPackFile.model_validate(payload)
+    except ValidationError as exc:
+        raise RulePackError(_describe_validation_error(name, exc, lines)) from exc
+    if overlay.extends not in {DEFAULT_PACK.stem, "core"}:
+        raise RulePackError(
+            f"jurisdiction pack {name} extends unknown pack '{overlay.extends}'"
+        )
+
+    # Compile patterns here so a bad regex names the jurisdiction file.
+    for index, rule in enumerate(overlay.rules):
+        for position, pattern in enumerate(rule.patterns + rule.negative_patterns):
+            _compile(
+                pattern,
+                f"rule {rule.id}",
+                name,
+                lines,
+                ("rules", index, "patterns", position),
+            )
+    for index, protection in enumerate(overlay.required_protections):
+        for field_name in ("headings", "body"):
+            patterns = getattr(protection, field_name)
+            for position, pattern in enumerate(patterns):
+                _compile(
+                    pattern,
+                    f"protection {protection.id} {field_name}",
+                    name,
+                    lines,
+                    ("required_protections", index, field_name, position),
+                )
+    return overlay
+
+
+def _merge(core: RulePack, overlay: JurisdictionPackFile) -> RulePack:
+    """Core plus overlay: extra rules, protections replaced by id, dropped ids."""
+    base_rules = {rule.spec.id: rule for rule in core.rules}
+    for rule in overlay.rules:
+        if rule.id in base_rules:
+            raise RulePackError(
+                f"jurisdiction pack '{overlay.name}' redefines core rule '{rule.id}'"
+            )
+        base_rules[rule.id] = _compile_rule(rule, 0, overlay.name, {})
+    rules = tuple(base_rules.values())
+
+    protections = {item.spec.id: item for item in core.protections}
+    for protection_id in overlay.remove_protections:
+        if protection_id not in protections:
+            raise RulePackError(
+                f"jurisdiction pack '{overlay.name}' removes unknown protection "
+                f"'{protection_id}'"
+            )
+        del protections[protection_id]
+    for protection in overlay.required_protections:
+        protections[protection.id] = _compile_protection(protection, 0, overlay.name, {})
+    ordered = tuple(protections.values())
+
+    merged_file = PackFile(
+        version=overlay.version,
+        name=f"{core.name}-{overlay.name}",
+        jurisdiction=overlay.jurisdiction,
+        rules=[rule.spec for rule in rules],
+        required_protections=[item.spec for item in ordered],
+    )
+    return RulePack(
+        version=merged_file.version,
+        name=merged_file.name,
+        jurisdiction=merged_file.jurisdiction,
+        rules=rules,
+        protections=ordered,
+        digest=_digest(merged_file),
+        source=str(RULES_DIR / f"{overlay.name}.yaml"),
+        severity_weights=tuple(sorted(overlay.severity_weights.items())),
+    )
+
+
 __all__ = [
+    "BASE_JURISDICTION",
     "DEFAULT_PACK",
     "DIGEST_LENGTH",
+    "JURISDICTIONS",
     "CompiledProtection",
     "CompiledRule",
     "PackFile",
@@ -327,6 +528,10 @@ __all__ = [
     "RulePack",
     "RulePackError",
     "RuleSpec",
+    "JurisdictionPackFile",
+    "available_jurisdictions",
+    "is_known_jurisdiction",
+    "load_jurisdiction",
     "load_pack_file",
     "load_pack_text",
 ]

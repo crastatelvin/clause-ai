@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Header, Query
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from ...analysis import available_jurisdictions, is_known_jurisdiction
 from ...storage import DocumentRepository
 from ...storage.repositories import AnalysisRepository
 from ..deps import (
@@ -70,12 +71,20 @@ def create_analysis(
     principal: AnalyzeDep,
     _: CsrfAuthDep,
 ) -> AnalysisAccepted:
+    options = payload.options
+    if not is_known_jurisdiction(options.jurisdiction):
+        raise ApiError(
+            422,
+            "VALIDATION_ERROR",
+            f"Unknown jurisdiction '{options.jurisdiction}'.",
+            details={"available": list(available_jurisdictions())},
+        )
+
     with database.session() as session:
         document = DocumentRepository(session, blobs).get(payload.document_id)
     if document is None or not _visible_to(principal, document):
         raise ApiError(404, "NOT_FOUND", f"Document {payload.document_id} not found.")
 
-    options = payload.options
     with database.transaction() as session:
         record = AnalysisRepository(session).create(
             document_id=payload.document_id,

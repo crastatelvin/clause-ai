@@ -1,0 +1,48 @@
+# Jurisdiction overlay: Australia.
+#
+# The Australian Consumer Law cannot be excluded, and unfair contract terms in
+# standard-form small-business contracts are void, so the pack adds both checks.
+
+version: 1
+name: au
+jurisdiction: au
+extends: core
+
+rules:
+  - id: unfair_contract_term_au
+    name: Unfair Contract Term (Australia)
+    dimension: termination
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\b(sole|absolute) discretion\b[^.]{0,80}\b(terminate|vary|suspend)\b'
+      - '(?i)\bunilateral\w*\b[^.]{0,40}\b(vary|variation|change)\b'
+    require_context: [discretion, unilateral, vary]
+    explanation: Terms letting one party vary or terminate at its sole discretion are commonly void under Australian Consumer Law.
+    recommendation: Make the right mutual, state objective grounds, and add notice.
+    tags: [termination, australia]
+
+  - id: consumer_guarantee_exclusion_au
+    name: Exclusion of Consumer Guarantees (Australia)
+    dimension: warranty
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\bexclud\w*\b[^.]{0,60}\b(consumer guarantees?|australian consumer law)\b'
+      - '(?i)\bno (other )?warrant\w*\b[^.]{0,60}\bconsumer\b'
+    require_context: [warranty, consumer, guarantee]
+    explanation: Consumer guarantees cannot be excluded; a clause purporting to do so is misleading and void.
+    recommendation: Keep a savings clause stating the consumer guarantees apply despite the exclusion.
+    tags: [warranty, australia]
+
+required_protections:
+  - id: australian_consumer_law
+    name: Australian Consumer Law Savings Clause
+    importance: high
+    headings: ['(?i)consumer', '(?i)warranty', '(?i)limitation of liability']
+    body:
+      - '(?i)\baustralian consumer law\b'
+      - '(?i)\bnothing in this (agreement|clause) excludes\b'
+      - '(?i)\bconsumer guarantees? apply\b'
+    rationale: A savings clause keeps the contract valid when a warranty exclusion is void under the ACL.
+    suggested_clause: Nothing in this agreement excludes, restricts, or modifies any consumer guarantee under the Australian Consumer Law.

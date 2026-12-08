@@ -1,0 +1,49 @@
+# Jurisdiction overlay: United Kingdom.
+#
+# UK law (UCTA 1977, Consumer Rights Act 2015) limits exclusion of liability for
+# negligence and requires clear, fair terms, so the pack adds an exclusion rule
+# and a fairness protection alongside the standard governing-law clause.
+
+version: 1
+name: uk
+jurisdiction: uk
+extends: core
+
+rules:
+  - id: exclusion_of_negligence_uk
+    name: Exclusion of Liability for Negligence (UK)
+    dimension: liability
+    severity: high
+    confidence: 0.8
+    patterns:
+      - '(?i)\bnot (be )?liable\b[^.]{0,80}\b(negligence|negligent)\b'
+      - '(?i)\bexclud\w*\b[^.]{0,60}\bliability\b[^.]{0,40}\bnegligence\b'
+    require_context: [negligence, negligent, liability]
+    explanation: UCTA 1977 makes it unreasonable, and often void, to exclude liability for death, injury, or negligence causing other loss.
+    recommendation: Carve death, personal injury, and negligence out of every exclusion and cap.
+    tags: [liability, uk]
+
+  - id: entire_agreement_variation_uk
+    name: Unilateral Variation Right (UK)
+    dimension: termination
+    severity: medium
+    confidence: 0.7
+    patterns:
+      - '(?i)\bmay (amend|vary|modify|change) (these terms|this agreement|the terms)\b'
+      - '(?i)\bvariation\b[^.]{0,60}\bat (its|our) sole discretion\b'
+    require_context: [vary, variation, amend, modify]
+    explanation: A one-sided right to vary terms can be unfair under UK consumer and small-business rules.
+    recommendation: Require written agreement from both parties for any variation.
+    tags: [termination, uk]
+
+required_protections:
+  - id: england_wales_law
+    name: Governing Law (England and Wales)
+    importance: high
+    headings: ['(?i)governing law', '(?i)jurisdiction']
+    body:
+      - '(?i)\blaws? of england and wales\b'
+      - '(?i)\benglish law\b'
+      - '(?i)\bcourts? of england and wales\b'
+    rationale: Without an express choice, a UK contract can be governed by an unexpected system of law.
+    suggested_clause: This agreement is governed by the laws of England and Wales, and the courts of England and Wales have exclusive jurisdiction.

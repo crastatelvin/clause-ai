@@ -23,9 +23,9 @@ from ..analysis import (
     RulePack,
     compute_dimension_scores,
     compute_risk_score,
-    default_pack,
     evaluate,
     extract_structure,
+    load_jurisdiction,
     split_clauses,
 )
 from ..errors import ValidationFailed
@@ -102,7 +102,7 @@ def analyze(
         raise ValidationFailed("document text is empty; nothing to analyse")
 
     started = time.perf_counter()
-    active_pack = pack or default_pack()
+    active_pack = pack or load_jurisdiction(options.jurisdiction)
     _emit(progress, "extracting", "extracting clauses and sections", 15)
     structure = extract_structure(text, max_clauses=max_clauses)
     if not structure.clauses:
@@ -113,7 +113,11 @@ def analyze(
     rules_result = evaluate(text, structure.clauses, structure.sections, pack=active_pack)
 
     _emit(progress, "scoring", "scoring findings", 70)
-    risk_score = compute_risk_score(rules_result.findings, rules_result.missing)
+    risk_score = compute_risk_score(
+        rules_result.findings,
+        rules_result.missing,
+        weights=active_pack.weights or None,
+    )
     dimensions = compute_dimension_scores(rules_result.findings)
 
     if options.use_llm and options.depth != Depth.fast and router is not None:

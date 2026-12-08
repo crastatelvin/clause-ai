@@ -1,0 +1,39 @@
+# Jurisdiction overlay: Canada.
+#
+# PIPEDA and provincial privacy laws require defined handling of personal
+# information, and Quebec-style language requirements appear in federal and
+# cross-border templates, so the pack adds a privacy protection.
+
+version: 1
+name: ca
+jurisdiction: ca
+extends: core
+
+rules:
+  - id: privacy_consent_ca
+    name: Personal Information Without Consent (Canada)
+    dimension: confidentiality
+    severity: high
+    confidence: 0.75
+    patterns:
+      - '(?i)\b(collect|use|disclose)\w*\b[^.]{0,60}\bpersonal information\b'
+    negative_patterns:
+      - '(?i)\bwith (the )?(individual.s )?consent\b'
+      - '(?i)\bas required by (applicable )?law\b'
+    require_context: [personal information, privacy]
+    explanation: PIPEDA requires knowledge and consent before collecting or disclosing personal information.
+    recommendation: Add a consent and purpose-limitation clause and name a privacy officer.
+    tags: [data, canada]
+
+required_protections:
+  - id: pipeda_privacy
+    name: PIPEDA Privacy Terms
+    importance: high
+    headings: ['(?i)privacy', '(?i)personal information', '(?i)confidentiality']
+    body:
+      - '(?i)\bpipeda\b'
+      - '(?i)\bpersonal information protection\b'
+      - '(?i)\bprivacy officer\b'
+      - '(?i)\bconsent\b[^.]{0,60}\bpersonal information\b'
+    rationale: Canadian privacy law requires defined purposes, consent, and accountability for personal information.
+    suggested_clause: Each party handles personal information in accordance with PIPEDA, limits collection to stated purposes, and names a privacy officer.

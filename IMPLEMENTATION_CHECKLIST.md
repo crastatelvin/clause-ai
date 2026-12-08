@@ -503,7 +503,7 @@ make dev
    Verify: golden scores for three fixtures; monotonicity checks.
    Commit: `M3-04: add explainable weighted scoring`
 
-- [ ] **M3-05 — Jurisdiction packs**
+- [x] **M3-05 — Jurisdiction packs**
    Files: `rules/us-generic.yaml`, `us-ca.yaml`, `us-ny.yaml`, `uk.yaml`, `eu.yaml`, `india.yaml`, `au.yaml`, `ca.yaml`.
    Do: weights, extra rules, required protections; loader merge with core.
    Verify: switching jurisdiction changes required protections in a fixture.
