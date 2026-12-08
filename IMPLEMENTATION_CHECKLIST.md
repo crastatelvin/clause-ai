@@ -515,7 +515,7 @@ make dev
    Verify: chunks cover the document; offsets slice correctly; no zero-length.
    Commit: `M3-06: add clause-aware chunking`
 
-- [ ] **M3-07 — Embedding provider**
+- [x] **M3-07 — Embedding provider**
    Files: `rag/embeddings.py`.
    Do: batch embed via router; cache by content hash; fallback to lexical if unavailable.
    Verify: mock embeddings deterministic; dimension recorded.
