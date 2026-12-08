@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from clauseai.analysis.scoring import FORMULA_VERSION
 from clauseai.models import AnalysisOptions, Report
 from clauseai.parsing import DocumentEmpty, parse_document
 from clauseai.services import ProgressEvent, analyze, analyze_bytes, document_from_parsed
@@ -37,7 +38,7 @@ def test_sample_report_has_rules_findings_and_a_score() -> None:
     ids = {risk.rule_id for risk in report.risks}
     assert {"data_sharing", "unlimited_liability", "governing_law_unfavorable"} <= ids
     assert report.risk_score.level == "CRITICAL"
-    assert report.risk_score.formula_version == "1"
+    assert report.risk_score.formula_version == FORMULA_VERSION
     assert sum(report.risk_score.counts.values()) == len(report.risks)
 
 
@@ -136,7 +137,8 @@ def test_missing_critical_protections_are_reported() -> None:
 
     assert missing["mc_liability_cap"].importance.value == "critical"
     assert missing["mc_ip_ownership"].importance.value == "critical"
-    assert "plus 20 for missing critical protections" in report.risk_score.explanation
+    assert "for missing protections" in report.risk_score.explanation
+    assert "critical +" in report.risk_score.explanation
 
 
 def test_empty_text_is_rejected() -> None:

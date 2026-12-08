@@ -497,7 +497,7 @@ make dev
    Verify: “no limitation of liability” does not satisfy cap; section with cap satisfies.
    Commit: `M3-03: add section-aware missing protections`
 
-- [ ] **M3-04 — Scoring v2**
+- [x] **M3-04 — Scoring v2**
    Files: `analysis/scoring.py`.
    Do: weighted confidence, dimension caps, missing penalty, `formula_version="2"`, explanation.
    Verify: golden scores for three fixtures; monotonicity checks.

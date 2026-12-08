@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-03",
+  "item": "M3-04",
   "status": "done",
-  "last_commit": "f5eade0",
-  "updated_at": "2026-12-08T08:24:00Z",
+  "last_commit": "2518269",
+  "updated_at": "2026-12-08T09:01:15Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -80,8 +80,9 @@
     "M2-30",
     "M3-01",
     "M3-02",
-    "M3-03"
+    "M3-03",
+    "M3-04"
   ],
   "blocked": [],
-  "notes": "M3: rule pack schema/digest, multi-match detection, section-aware missing protections (heading alone is not proof; negated carve-outs rejected)."
+  "notes": "M3: rule pack schema/digest, multi-match detection, section-aware missing protections, confidence-weighted scoring v2 (strongest dimension + bounded breadth bonus + priced missing protection)."
 }
