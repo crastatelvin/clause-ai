@@ -14,6 +14,10 @@ from .clauses import (
     extract_structure,
     split_clauses,
 )
+from .missing import (
+    ProtectionStatus,
+    check_protection,
+)
 from .rulepack import (
     PackFile,
     load_pack_file,
@@ -29,6 +33,7 @@ from .rules import (
     RuleResult,
     RuleSpec,
     default_pack,
+    detect_missing,
     evaluate,
     find_missing,
     load_pack,
@@ -59,6 +64,7 @@ __all__ = [
     "DocumentStructure",
     "PackFile",
     "ProtectionSpec",
+    "ProtectionStatus",
     "RulePack",
     "RulePackError",
     "RuleResult",
@@ -67,8 +73,10 @@ __all__ = [
     "clause_for_offset",
     "classify_clause",
     "compute_dimension_scores",
+    "check_protection",
     "compute_risk_score",
     "default_pack",
+    "detect_missing",
     "detect_sections",
     "evaluate",
     "extract_structure",

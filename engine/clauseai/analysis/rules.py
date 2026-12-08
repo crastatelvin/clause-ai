@@ -32,6 +32,7 @@ from ..models import (
     Section,
 )
 from .clauses import assign_sections, detect_sections, split_clauses
+from .missing import detect as detect_missing
 from .rulepack import (
     DEFAULT_PACK,
     CompiledProtection,
@@ -98,23 +99,13 @@ def find_missing(
     clauses: list[Clause],
     pack: RulePack,
 ) -> list[MissingClause]:
-    headings = [section.title for section in sections]
-    headings.extend(clause.text.split("\n", 1)[0][:160] for clause in clauses if clause.text)
-    missing: list[MissingClause] = []
-    for protection in pack.protections:
-        if _protection_present(protection, text, headings):
-            continue
-        missing.append(
-            MissingClause(
-                id=f"mc_{protection.spec.id}",
-                name=protection.spec.name,
-                importance=protection.spec.importance,
-                rationale=protection.spec.rationale,
-                suggested_clause=protection.spec.suggested_clause,
-                detected_by="rule",
-            )
-        )
-    return missing
+    """Absent protections, detected by :mod:`analysis.missing`.
+
+    Kept as the historical entry point so callers and tests that pass clauses
+    keep working; the section-aware logic lives in one place.
+    """
+    _ = clauses  # clause text is already inside the section spans
+    return detect_missing(text, sections, pack)
 
 
 def _rule_findings(rule: CompiledRule, clauses: list[Clause]) -> list[RiskFinding]:
@@ -259,12 +250,6 @@ def _excerpt(text: str, start: int, end: int) -> str:
     return text[left:right].strip()[:EXCERPT_LIMIT]
 
 
-def _protection_present(protection: CompiledProtection, text: str, headings: list[str]) -> bool:
-    if any(pattern.search(heading) for pattern in protection.headings for heading in headings):
-        return True
-    return any(pattern.search(text) for pattern in protection.body)
-
-
 __all__ = [
     "DEFAULT_PACK",
     "CompiledProtection",
@@ -276,6 +261,7 @@ __all__ = [
     "RuleSpec",
     "default_pack",
     "evaluate",
+    "detect_missing",
     "find_missing",
     "load_pack",
     "match_rules",

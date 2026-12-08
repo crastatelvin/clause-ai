@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-02",
+  "item": "M3-03",
   "status": "done",
-  "last_commit": "f2a1f59",
-  "updated_at": "2026-12-08T07:56:00Z",
+  "last_commit": "f5eade0",
+  "updated_at": "2026-12-08T08:24:00Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -79,8 +79,9 @@
     "M2-29",
     "M2-30",
     "M3-01",
-    "M3-02"
+    "M3-02",
+    "M3-03"
   ],
   "blocked": [],
-  "notes": "M3: rule pack schema + digest; multi-match detection with negation/context windows. M2-30 verification follow-up closed CSRF/token-scope/password-change gaps (589 tests)."
+  "notes": "M3: rule pack schema/digest, multi-match detection, section-aware missing protections (heading alone is not proof; negated carve-outs rejected)."
 }

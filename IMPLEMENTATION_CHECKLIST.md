@@ -491,7 +491,7 @@ make dev
    Verify: fixtures fire on positives, not negatives; repeated clause yields multiple findings.
    Commit: `M3-02: add multi-match risk detection`
 
-- [ ] **M3-03 — Missing protections v2**
+- [x] **M3-03 — Missing protections v2**
    Files: `analysis/missing.py`.
    Do: section-aware detection; body proof; rationale; suggested clause.
    Verify: “no limitation of liability” does not satisfy cap; section with cap satisfies.
