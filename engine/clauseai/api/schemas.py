@@ -311,8 +311,8 @@ class SessionPage(BaseModel):
 
 class TokenCreateIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    scopes: list[str] = Field(default_factory=lambda: ["read"])
-    expires_days: int | None = Field(default=None, ge=1, le=3650)
+    scopes: list[str] = Field(default_factory=lambda: ["read"], min_length=1)
+    expires_days: int | None = Field(default=None, ge=1, le=365)
 
 
 class TokenOut(BaseModel):

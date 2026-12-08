@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import secrets
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..storage.models import RecoveryCode, utcnow
@@ -66,9 +66,19 @@ def consume_recovery_code(session: Session, user_id: str, code: str) -> bool:
         )
     ).all()
     for candidate in candidates:
-        if verify_password(candidate.code_hash, normalized):
-            candidate.used_at = utcnow()
-            session.flush()
+        if not verify_password(candidate.code_hash, normalized):
+            continue
+        # Argon2 verification is slow, so two requests can both see an unused
+        # row. The conditional UPDATE is what actually makes single-use safe.
+        claimed = session.execute(
+            update(RecoveryCode)
+            .where(
+                RecoveryCode.id == candidate.id,
+                RecoveryCode.used_at.is_(None),
+            )
+            .values(used_at=utcnow())
+        )
+        if claimed.rowcount == 1:  # type: ignore[attr-defined]
             return True
     return False
 

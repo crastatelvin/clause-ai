@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from ...analysis.rules import DEFAULT_PACK, RulePack, RulePackError, default_pack
 from ...storage.models import RulePackRow, new_id
-from ..deps import AdminOrLoopbackDep, DatabaseDep
+from ..deps import AdminOrLoopbackDep, CsrfAuthDep, DatabaseDep
 from ..errors import ApiError
 from ..schemas import RulePackImported, RulePackInfo, RulePackPage
 
@@ -87,6 +87,7 @@ async def import_rule_pack(
     request: Request,
     database: DatabaseDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> RulePackImported:
     raw = await _read_yaml(request)
     if len(raw.encode("utf-8")) > MAX_PACK_BYTES:
@@ -136,6 +137,7 @@ def delete_rule_pack(
     pack_id: str,
     database: DatabaseDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> None:
     if pack_id == BUILTIN_ID:
         raise ApiError(403, "FORBIDDEN", "The built-in rule pack cannot be deleted.")

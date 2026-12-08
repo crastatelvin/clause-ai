@@ -138,7 +138,7 @@ def create_app(
         RequestContextMiddleware,
         max_body_bytes=resolved.app.server.max_request_mb * 1024 * 1024,
         limiter=(limiter or RateLimiter()) if rate_limit else None,
-        hsts=access.tls.enabled,
+        hsts=access.tls.enabled or access.trust_proxy,
         # The Host allowlist matters once the API is reachable from a network.
         allowed_hosts=access.allowed_hosts if access.mode == "lan" else None,
     )

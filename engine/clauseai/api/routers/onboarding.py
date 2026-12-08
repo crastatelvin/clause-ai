@@ -21,7 +21,7 @@ from ...onboarding import (
     run_smoke_test,
     start,
 )
-from ..deps import AdminOrLoopbackDep, DatabaseDep, RouterDep, SettingsDep
+from ..deps import AdminOrLoopbackDep, CsrfAuthDep, DatabaseDep, RouterDep, SettingsDep
 from ..errors import ApiError
 from ..schemas import (
     OnboardingCompleteOut,
@@ -58,6 +58,7 @@ def onboarding_detect(
     settings: SettingsDep,
     database: DatabaseDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> OnboardingStatusOut:
     store = _store(settings)
     state = start(store.load())
@@ -94,6 +95,7 @@ def onboarding_step(
     payload: OnboardingStepIn,
     settings: SettingsDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> OnboardingStatusOut:
     store = _store(settings)
     state = store.load()
@@ -116,6 +118,7 @@ def onboarding_step(
 def onboarding_complete(
     settings: SettingsDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> OnboardingCompleteOut:
     store = _store(settings)
     try:
@@ -139,6 +142,7 @@ def onboarding_complete(
 def onboarding_reset(
     settings: SettingsDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> OnboardingStatusOut:
     store = _store(settings)
     state = reset(store.load())
@@ -152,6 +156,7 @@ def onboarding_smoke_test(
     settings: SettingsDep,
     router_: RouterDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> SmokeResult:
     try:
         result = run_smoke_test(settings, router=router_, use_llm=payload.use_llm)

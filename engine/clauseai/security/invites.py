@@ -17,7 +17,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from ..storage.models import Invite, utcnow
@@ -58,12 +58,12 @@ def _parse(moment: str) -> datetime:
     return datetime.fromisoformat(moment.replace("Z", "+00:00"))
 
 
+def _iso(moment: datetime) -> str:
+    return moment.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def expiry_from_now(hours: int = DEFAULT_EXPIRY_HOURS) -> str:
-    return (
-        (datetime.now(UTC) + timedelta(hours=hours))
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
-    )
+    return _iso(datetime.now(UTC) + timedelta(hours=hours))
 
 
 def create_invite(
@@ -124,8 +124,23 @@ def consume_invite(session: Session, code: str, *, now: datetime | None = None) 
     problem = invite_problem(row, now=now)
     if problem:
         raise InviteError(problem)
-    row.uses += 1
-    session.flush()
+    moment = now or datetime.now(UTC)
+    # The read above is advisory; this conditional UPDATE is the actual guard.
+    # SQLite serializes writers, so a concurrent second consumer re-evaluates
+    # ``uses < max_uses`` after the first commits and updates zero rows.
+    result = session.execute(
+        update(Invite)
+        .where(
+            Invite.id == row.id,
+            Invite.revoked_at.is_(None),
+            Invite.uses < Invite.max_uses,
+            or_(Invite.expires_at.is_(None), Invite.expires_at > _iso(moment)),
+        )
+        .values(uses=Invite.uses + 1)
+    )
+    if result.rowcount != 1:  # type: ignore[attr-defined]
+        raise InviteError("This invitation has already been used.")
+    session.refresh(row)
     return row
 
 

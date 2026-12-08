@@ -158,7 +158,9 @@ Double-submit with a signed token:
 1. On any `GET`, if no `clause_csrf` cookie exists, set one:
    `base64url(32 random bytes)`, **not** HttpOnly, `SameSite=Lax`, `Path=/`.
 2. Mutating requests (`POST/PUT/PATCH/DELETE`) must send
-   `X-CSRF-Token` equal to the cookie value.
+   `X-CSRF-Token` equal to the cookie value. This covers every mutating route,
+   including settings, rule packs, onboarding, data, users, and account
+   management.
 3. The server compares in constant time and also checks `Origin`/`Referer`
    against `CLAUSE_ALLOWED_ORIGINS` when present.
 4. Login and registration require CSRF too (the cookie is issued by the login
@@ -166,6 +168,11 @@ Double-submit with a signed token:
 5. On login and password change, rotate the CSRF cookie.
 6. API-token requests are exempt (they carry no ambient cookie) but still
    require `Authorization: Bearer`.
+
+`loopback` mode is the documented exception: a single-user install with no
+account has no ambient credential to protect, so browser mutations are accepted
+without the token until the mode changes to `local` or `lan`. Login,
+registration, and data reset still require it in every mode.
 
 Failure: `403 AUTH_CSRF`.
 
@@ -204,7 +211,10 @@ Flow:
    codes? **No** — keep the remaining 9 valid (documented), rotate CSRF, and
    require login.
 5. Admin can also reset any user’s password from Settings → Users (generates a
-   one-time temporary password, forces change on next login).
+   one-time temporary password). The account is marked
+   `must_change_password`; until it changes the password, every route except
+   `GET /auth/me`, `POST /auth/password`, and logout returns
+   `403 PASSWORD_CHANGE_REQUIRED`.
 
 Optional SMTP (off by default, LAN deployments only): if
 `CLAUSE_SMTP_URL` is configured, a reset link is emailed instead, with a
@@ -261,14 +271,20 @@ Account actions:
 
 ## 10. API tokens
 
-- Format: `clause_` + 32 bytes base62 (prefix helps secret scanners).
+- Format: `clause_pat_` + 32 random bytes, base64url (prefix helps scanners).
 - Stored: SHA-256 only; the plaintext is shown once.
-- Fields: `name`, `scopes` subset of `read, analyze, export, admin`, `expires_at`
-  (default 90 days, max 365), `last_used_at`.
-- Header: `Authorization: Bearer clause_...`.
-- Tokens are user-scoped and subject to the same permission matrix.
-- Revocation is immediate; a revoked token returns `401 AUTH_TOKEN_REVOKED`.
-- Rate limit: 120 requests/minute/token.
+- Fields: `name`, at least one scope from `read, write, export, chat, admin`,
+  `expires_at` (default 90 days, max 365), `last_used_at`.
+- Header: `Authorization: Bearer clause_pat_...`.
+- Tokens are user-scoped and subject to the same permission matrix. A token can
+  never exceed its owner’s role, and administrative routes additionally require
+  the `admin` scope: a read-only token owned by an admin is still refused.
+- Only a `write` or `admin` token may create another token, and the child
+  scopes must be a subset of the caller’s scopes (an `admin` token may grant
+  anything). A read-only token cannot mint an elevated credential.
+- Revocation is immediate; a revoked or expired token returns `401
+  AUTH_REQUIRED`.
+- Rate limit: 60 requests/minute/token by default.
 
 ---
 
@@ -379,12 +395,11 @@ Migrations are append-only; the auth tables ship in the initial M2 migration.
 
 ### Error codes
 
-`AUTH_INVALID_CREDENTIALS`, `AUTH_RATE_LIMITED`, `AUTH_LOCKED`,
-`AUTH_SESSION_EXPIRED`, `AUTH_CSRF`, `AUTH_FORBIDDEN`, `AUTH_WEAK_PASSWORD`,
-`AUTH_PASSWORD_REUSED`, `AUTH_USERNAME_TAKEN`, `AUTH_EMAIL_TAKEN`,
-`AUTH_INVITE_INVALID`, `AUTH_BOOTSTRAP_CLOSED`, `AUTH_BOOTSTRAP_TOKEN_INVALID`,
-`AUTH_RECOVERY_CODE_INVALID`, `AUTH_TOKEN_REVOKED`, `AUTH_LAST_ADMIN`,
-`AUTH_ACCOUNT_DISABLED`.
+`AUTH_REQUIRED`, `AUTH_INVALID_CREDENTIALS`, `AUTH_RATE_LIMITED`,
+`PASSWORD_CHANGE_REQUIRED`, `AUTH_CSRF`, `FORBIDDEN`, `VALIDATION_ERROR`,
+`AUTH_USERNAME_TAKEN`, `AUTH_EMAIL_TAKEN`, `AUTH_INVITE_INVALID`,
+`AUTH_BOOTSTRAP_INVALID`, `AUTH_REGISTRATION_CLOSED`,
+`AUTH_RECOVERY_CODE_INVALID`, `AUTH_LAST_ADMIN`, `NOT_FOUND`.
 
 All map to the standard `{error:{code,message,details,request_id}}` envelope.
 

@@ -34,6 +34,7 @@ class Principal(BaseModel):
     display_name: str
     role: str
     created_at: str | None = None
+    must_change_password: bool = False
     session_id: str | None = None
     token_id: str | None = None
     scopes: tuple[str, ...] = ()
@@ -125,6 +126,7 @@ def _principal(user: User, row: UserSession | None) -> Principal:
         display_name=user.display_name,
         role=user.role,
         created_at=user.created_at,
+        must_change_password=user.must_change_password,
         session_id=row.id if row is not None else None,
     )
 

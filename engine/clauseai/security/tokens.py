@@ -97,6 +97,8 @@ def create_api_token(
     unknown = sorted(set(scopes) - TOKEN_SCOPES)
     if unknown:
         raise ValueError(f"unknown scopes: {', '.join(unknown)}")
+    if not scopes:
+        raise ValueError("a token needs at least one scope")
     if not name.strip():
         raise ValueError("token name must not be empty")
     if expires_days is not None and not 1 <= expires_days <= MAX_EXPIRY_DAYS:
@@ -148,9 +150,13 @@ def authenticate_bearer(session: Session, token: str | None) -> Principal | None
     user = session.get(User, row.user_id)
     if user is None or not user.is_active:
         return None
+    scopes = tuple(json.loads(row.scopes)) if row.scopes else ()
+    if not scopes:
+        # A token without scopes would otherwise look like a cookie session
+        # (empty tuple) and inherit every capability of its owner.
+        return None
     row.last_used_at = _iso(now)
     session.flush()
-    scopes = tuple(json.loads(row.scopes)) if row.scopes else ()
     principal = _principal(user, None)
     return principal.model_copy(update={"token_id": row.id, "scopes": scopes})
 

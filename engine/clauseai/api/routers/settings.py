@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from ...config import AppConfig, deep_merge
 from ...storage.models import Setting, utcnow
-from ..deps import AdminOrLoopbackDep, DatabaseDep, SettingsDep
+from ..deps import AdminOrLoopbackDep, CsrfAuthDep, DatabaseDep, SettingsDep
 from ..errors import ApiError
 from ..schemas import SettingsOut
 
@@ -48,6 +48,7 @@ def update_settings(
     settings: SettingsDep,
     database: DatabaseDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
     patch: Annotated[dict[str, Any], Body()],
 ) -> SettingsOut:
     if not isinstance(patch, dict) or not patch:
@@ -86,6 +87,7 @@ def reset_settings(
     settings: SettingsDep,
     database: DatabaseDep,
     _: AdminOrLoopbackDep,
+    __: CsrfAuthDep,
 ) -> SettingsOut:
     with database.transaction() as session:
         row = session.scalar(select(Setting).where(Setting.key == SETTINGS_KEY))

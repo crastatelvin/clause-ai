@@ -9,6 +9,7 @@ from typing import Any, cast
 from fastapi import APIRouter, Request, Response
 from sqlalchemy import func, select
 
+from ...config import Settings
 from ...security.bootstrap import (
     consume_bootstrap_token,
     ensure_bootstrap_token,
@@ -108,6 +109,12 @@ def _client_ip(request: Request, trust_proxy: bool) -> str | None:
         if forwarded:
             return forwarded.split(",", 1)[0].strip() or None
     return request.client.host if request.client else None
+
+
+def _cookie_secure(settings: Settings) -> bool:
+    """TLS is either terminated here or by the trusted proxy in front of us."""
+    access = settings.app.access
+    return access.tls.enabled or access.trust_proxy
 
 
 def _set_session_cookie(response: Response, token: str, *, max_age: int, secure: bool) -> None:
@@ -230,7 +237,7 @@ def _record_attempt(
 @router.get("/csrf", response_model=CsrfResponse)
 def issue_csrf(request: Request, response: Response, settings: SettingsDep) -> CsrfResponse:
     token = new_csrf_token()
-    _set_csrf_cookie(response, token, secure=settings.app.access.tls.enabled)
+    _set_csrf_cookie(response, token, secure=_cookie_secure(settings))
     return CsrfResponse(csrf_token=token)
 
 
@@ -338,10 +345,13 @@ def register(
                 )
             )
         session.flush()
+        if first_user and not consume_bootstrap_token(settings.paths):
+            raise ApiError(
+                403,
+                "AUTH_BOOTSTRAP_INVALID",
+                "This bootstrap registration was already completed.",
+            )
         result = _user_out(user)
-
-    if first_user:
-        consume_bootstrap_token(settings.paths)
 
     return RegisterOut(user=result, recovery_codes=codes)
 
@@ -436,7 +446,7 @@ def login(
     if result is None:
         raise ApiError(401, "AUTH_INVALID_CREDENTIALS", GENERIC_LOGIN_ERROR)
 
-    secure = access.tls.enabled
+    secure = _cookie_secure(settings)
     _set_session_cookie(response, token, max_age=absolute_days * 86400, secure=secure)
     _set_csrf_cookie(response, csrf, secure=secure)
     return result
@@ -729,6 +739,7 @@ def me(principal: PrincipalDep) -> MeOut:
         display_name=principal.display_name,
         role=principal.role,
         status="active",
+        must_change_password=principal.must_change_password,
         created_at=principal.created_at,
     )
     return MeOut(
@@ -846,7 +857,7 @@ def change_password(
         )
 
     csrf = new_csrf_token()
-    secure = settings.app.access.tls.enabled
+    secure = _cookie_secure(settings)
     if session_token:
         _set_session_cookie(
             response,
@@ -942,6 +953,26 @@ def create_token(
     principal: PrincipalDep,
     _: CsrfDep,
 ) -> TokenCreated:
+    if principal.token_id is not None:
+        held = set(principal.scopes)
+        if not held & {"write", "admin"}:
+            raise ApiError(
+                403,
+                "FORBIDDEN",
+                "This API token cannot create tokens.",
+                details={"scopes": list(principal.scopes)},
+            )
+        requested = set(payload.scopes)
+        if "admin" not in held and not requested.issubset(held):
+            raise ApiError(
+                403,
+                "FORBIDDEN",
+                "A token cannot grant scopes it does not hold.",
+                details={
+                    "scopes": list(principal.scopes),
+                    "requested_scopes": sorted(requested),
+                },
+            )
     with database.transaction() as session:
         try:
             plaintext, row = create_api_token(

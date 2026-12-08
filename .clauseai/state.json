@@ -5,8 +5,8 @@
   "milestone": "M3",
   "item": "M3-02",
   "status": "done",
-  "last_commit": "a1d153b",
-  "updated_at": "2026-12-07T10:11:56Z",
+  "last_commit": "31b0f28",
+  "updated_at": "2026-12-08T07:52:14Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -82,5 +82,5 @@
     "M3-02"
   ],
   "blocked": [],
-  "notes": "M3: rule pack schema + digest; multi-match detection with negation/context windows."
+  "notes": "M3: rule pack schema + digest; multi-match detection with negation/context windows. M2-30 verification follow-up closed CSRF/token-scope/password-change gaps (589 tests)."
 }

@@ -81,6 +81,33 @@ def get_csrf_if_auth(request: Request) -> None:
     get_csrf(request)
 
 
+_PASSWORD_CHANGE_PATHS = frozenset(
+    {
+        ("POST", "/api/v1/auth/password"),
+        ("POST", "/api/v1/auth/logout"),
+        ("GET", "/api/v1/auth/me"),
+    }
+)
+
+
+def _enforce_password_change(request: Request, principal: Principal) -> None:
+    """Block a temporary-password account until it changes its password.
+
+    An administrator-issued password is a hand-off credential, not a durable
+    one. Only the password change itself, logout, and ``GET /auth/me`` (so a UI
+    can discover the flag) stay reachable.
+    """
+    if not principal.must_change_password:
+        return
+    if (request.method.upper(), request.url.path) in _PASSWORD_CHANGE_PATHS:
+        return
+    raise ApiError(
+        403,
+        "PASSWORD_CHANGE_REQUIRED",
+        "Change the temporary password before using the API.",
+    )
+
+
 def get_principal(request: Request, database: DatabaseDep) -> Principal:
     """Resolve an API token or session cookie, or raise a 401 envelope."""
     authorization = request.headers.get("authorization", "")
@@ -100,13 +127,13 @@ def get_principal(request: Request, database: DatabaseDep) -> Principal:
             )
     if principal is None:
         raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
+    _enforce_password_change(request, principal)
     return principal
 
 
-def get_admin(principal: PrincipalDep) -> Principal:
-    if not principal.is_admin:
-        raise ApiError(403, "FORBIDDEN", "Administrator access required.")
-    if principal.token_id is not None and not token_permits(principal.scopes, "manage_users"):
+def _require_admin_scope(principal: Principal) -> None:
+    """An admin role alone is not enough: a token must carry the admin scope."""
+    if principal.token_id is not None and "admin" not in principal.scopes:
         raise ApiError(
             403,
             "FORBIDDEN",
@@ -117,6 +144,12 @@ def get_admin(principal: PrincipalDep) -> Principal:
                 "scopes": list(principal.scopes),
             },
         )
+
+
+def get_admin(principal: PrincipalDep) -> Principal:
+    if not principal.is_admin:
+        raise ApiError(403, "FORBIDDEN", "Administrator access required.")
+    _require_admin_scope(principal)
     return principal
 
 
@@ -128,12 +161,16 @@ def get_optional_principal(request: Request, database: DatabaseDep) -> Principal
     settings: Settings = request.app.state.settings
     with database.transaction() as session:
         if token is not None:
-            return authenticate_bearer(session, token)
-        return authenticate_cookie(
-            session,
-            cookie,
-            idle_hours=settings.app.access.session_idle_hours,
-        )
+            principal = authenticate_bearer(session, token)
+        else:
+            principal = authenticate_cookie(
+                session,
+                cookie,
+                idle_hours=settings.app.access.session_idle_hours,
+            )
+    if principal is not None:
+        _enforce_password_change(request, principal)
+    return principal
 
 
 def get_admin_or_loopback(
@@ -149,6 +186,7 @@ def get_admin_or_loopback(
         raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
     if not principal.is_admin:
         raise ApiError(403, "FORBIDDEN", "Administrator access required.")
+    _require_admin_scope(principal)
     return principal
 
 
