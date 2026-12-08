@@ -21,6 +21,17 @@ from .embeddings import (
     cosine,
     vector_to_blob,
 )
+from .retriever import (
+    CANDIDATE_LIMIT,
+    DEFAULT_TOP_K,
+    MAX_TOP_K,
+    RRF_K,
+    RetrievalResult,
+    RetrievedChunk,
+    Retriever,
+    fuse_keyword_and_vector,
+    reciprocal_rank_fusion,
+)
 
 __all__ = [
     "DEFAULT_BATCH_SIZE",
@@ -28,7 +39,14 @@ __all__ = [
     "EmbeddingBatch",
     "EmbeddingCache",
     "EmbeddingPipeline",
+    "CANDIDATE_LIMIT",
+    "DEFAULT_TOP_K",
     "ID_PREFIX",
+    "MAX_TOP_K",
+    "RRF_K",
+    "RetrievalResult",
+    "RetrievedChunk",
+    "Retriever",
     "MAX_CHUNK_CHARS",
     "OVERLAP_TOKENS",
     "Chunk",
@@ -37,5 +55,7 @@ __all__ = [
     "chunk_stats",
     "content_hash",
     "cosine",
+    "fuse_keyword_and_vector",
+    "reciprocal_rank_fusion",
     "vector_to_blob",
 ]

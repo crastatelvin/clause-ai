@@ -108,10 +108,16 @@ def local_chunk_id(analysis_id: str, chunk_id: str) -> str:
     return chunk_id[len(prefix) :] if chunk_id.startswith(prefix) else chunk_id
 
 
-def fts_query(query: str) -> str:
-    """Turn free text into a safe FTS5 AND query of quoted terms."""
+def fts_query(query: str, *, mode: Literal["and", "or"] = "and") -> str:
+    """Turn free text into a safe FTS5 query of quoted terms.
+
+    ``and`` requires every term (precise, often empty for a natural question);
+    ``or`` accepts any term (recall), which is what the retriever falls back to.
+    """
     terms = [match.group(0) for match in TOKEN.finditer(query)]
-    return " ".join(f'"{term}"' for term in dict.fromkeys(terms))
+    unique = list(dict.fromkeys(terms))
+    joiner = " OR " if mode == "or" else " "
+    return joiner.join(f'"{term}"' for term in unique)
 
 
 def clamp_limit(limit: int) -> int:
@@ -277,9 +283,10 @@ class ChunkStore:
         *,
         analysis_id: str | None = None,
         limit: int = DEFAULT_LIMIT,
+        mode: Literal["and", "or"] = "and",
     ) -> list[SearchHit]:
         """Rank chunks with FTS5 ``bm25``; punctuation is treated literally."""
-        match = fts_query(query)
+        match = fts_query(query, mode=mode)
         if not match:
             return []
         statement = sql_text(

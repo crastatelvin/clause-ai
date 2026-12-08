@@ -527,7 +527,7 @@ make dev
    Verify: insert/search round-trip; FTS query with punctuation is safe.
    Commit: `M3-08: add hybrid retrieval store`
 
-- [ ] **M3-09 — Retriever and RRF**
+- [x] **M3-09 — Retriever and RRF**
    Files: `rag/retriever.py`.
    Do: lexical + vector, RRF, top-k, analysis scoping.
    Verify: known question retrieves expected clause; no cross-analysis leakage.

@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-08",
+  "item": "M3-09",
   "status": "done",
-  "last_commit": "aa370ac",
-  "updated_at": "2026-12-08T11:30:17Z",
+  "last_commit": "53d1888",
+  "updated_at": "2026-12-08T11:52:28Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -85,8 +85,9 @@
     "M3-05",
     "M3-06",
     "M3-07",
-    "M3-08"
+    "M3-08",
+    "M3-09"
   ],
   "blocked": [],
-  "notes": "M3: rule packs + jurisdictions, multi-match detection, section-aware missing protections, scoring v2, clause-aware chunker, embedding pipeline, chunk store with FTS5 keyword search and cosine vector search."
+  "notes": "M3: rule packs + jurisdictions, multi-match detection, section-aware missing protections, scoring v2, clause-aware chunker, embedding pipeline, chunk store with FTS5 + vector search, hybrid retrieval with RRF."
 }
