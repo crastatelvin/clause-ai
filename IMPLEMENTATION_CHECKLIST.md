@@ -521,7 +521,7 @@ make dev
    Verify: mock embeddings deterministic; dimension recorded.
    Commit: `M3-07: add embedding pipeline`
 
-- [ ] **M3-08 — Vector and FTS store**
+- [x] **M3-08 — Vector and FTS store**
    Files: `rag/store.py`.
    Do: chunks + FTS5 + vector BLOB; optional sqlite-vec; numpy cosine fallback.
    Verify: insert/search round-trip; FTS query with punctuation is safe.

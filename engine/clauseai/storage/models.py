@@ -17,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     PrimaryKeyConstraint,
     Text,
     UniqueConstraint,
@@ -402,6 +403,52 @@ class ClauseRow(Base):
     )
 
 
+class ChunkRow(Base):
+    """A retrievable span of a document (see :mod:`clauseai.rag.chunker`)."""
+
+    __tablename__ = "chunks"
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    analysis_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("analyses.id", name="fk_chunks_analysis_id_analyses_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    clause_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("clauses.id", name="fk_chunks_clause_id_clauses_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    section: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    char_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="pk_chunks"),
+        Index("ix_chunks_analysis_id", "analysis_id"),
+        Index("ix_chunks_clause_id", "clause_id"),
+    )
+
+
+class ChunkEmbeddingRow(Base):
+    """One vector per chunk, packed as little-endian float32."""
+
+    __tablename__ = "chunk_embeddings"
+
+    chunk_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("chunks.id", name="fk_chunk_embeddings_chunk_id_chunks_id"),
+        nullable=False,
+    )
+    dim: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+    __table_args__ = (PrimaryKeyConstraint("chunk_id", name="pk_chunk_embeddings"),)
+
+
 class RiskRow(Base):
     __tablename__ = "risks"
 
@@ -579,6 +626,8 @@ __all__ = [
     "AuditEvent",
     "ChatMessage",
     "ChatThread",
+    "ChunkEmbeddingRow",
+    "ChunkRow",
     "ClauseRow",
     "DimensionScoreRow",
     "Document",
