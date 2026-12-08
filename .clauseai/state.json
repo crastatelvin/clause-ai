@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-13",
+  "item": "M3-14",
   "status": "done",
-  "last_commit": "5a2891b",
-  "updated_at": "2026-12-08T13:26:48Z",
+  "last_commit": "e303db7",
+  "updated_at": "2026-12-08T14:51:58Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -90,8 +90,9 @@
     "M3-10",
     "M3-11",
     "M3-12",
-    "M3-13"
+    "M3-13",
+    "M3-14"
   ],
   "blocked": [],
-  "notes": "M3: risk engine v2 complete, RAG (chunk/store/retriever/grounded chat), compare service, 12-contract annotated dataset, and the eval harness plus `clause` CLI. Baseline: rules P 0.95 / R 0.56 / F1 0.70, json 1.00, citations 1.00."
+  "notes": "M3 through M3-14 done. Measured: rules and both 3B/7B models give identical detection (P 0.95 / R 0.56 / F1 0.70, json 1.00, citations 1.00); 3B median 50.9 s, 7B 101.9 s. Default is 7B for analysis (narrative), 3B for section. Rule recall gaps listed in tests/eval/README.md and docs/EVALUATION.md for M3-15."
 }

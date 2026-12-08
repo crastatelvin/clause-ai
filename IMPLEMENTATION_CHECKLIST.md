@@ -557,7 +557,7 @@ make dev
    Verify: `clause eval --dataset tests/eval/contracts --mock` produces metrics.
    Commit: `M3-13: add model evaluation harness`
 
-- [ ] **M3-14 — Model comparison run**
+- [x] **M3-14 — Model comparison run**
    Do: run eval with 3B/7B/14B (or available); record results in `docs/EVALUATION.md`.
    Verify: table populated; default model justified.
    Commit: `M3-14: record local model evaluation`
