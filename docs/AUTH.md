@@ -102,8 +102,9 @@ Validation rules:
 ### 2.4 Account states
 
 `active` → `disabled` (admin action, sessions revoked) → `deleted` (soft delete,
-PII anonymized after 30 days or immediately on request). Login is refused for
-`disabled` and `deleted` with the same generic error as a bad password.
+profile fields anonymized immediately; the opaque user id keeps analyses and
+audit events attributable). Login is refused for `disabled` and `deleted` with
+the same generic error as a bad password.
 
 ---
 
@@ -143,9 +144,11 @@ hash set). The server re-validates; the client meter is advisory only.
 | Revocation | logout, admin action, password reset, “sign out everywhere” |
 
 - Session fixation is prevented by always issuing a new token at login.
-- `GET /auth/me` returns the user and session metadata; expired sessions return
-  `401 AUTH_SESSION_EXPIRED`.
-- A background sweep deletes expired sessions hourly.
+- `GET /auth/me` returns the user and session metadata; expired or revoked
+  cookies return `401 AUTH_REQUIRED`.
+- Expired rows stay in the table but are rejected at authentication time; the
+  account page only lists live sessions. A periodic purge is a deployment
+  maintenance task, not an authentication dependency.
 - Concurrent sessions are allowed and listed in Account → Security, each with
   IP, user agent, created/last-seen, and a revoke button.
 
@@ -216,9 +219,8 @@ Flow:
    `GET /auth/me`, `POST /auth/password`, and logout returns
    `403 PASSWORD_CHANGE_REQUIRED`.
 
-Optional SMTP (off by default, LAN deployments only): if
-`CLAUSE_SMTP_URL` is configured, a reset link is emailed instead, with a
-single-use token (30 min). This is the only outbound feature and is opt-in.
+SMTP is not implemented in v1. Password recovery uses the one-time codes above,
+and the authentication flow makes no outbound network calls.
 
 ---
 
@@ -264,8 +266,8 @@ Account actions:
 - **Regenerate recovery codes** — requires password; invalidates old codes.
 - **Revoke session** — `DELETE /auth/sessions/{id}`.
 - **Delete account** — requires password + typed username; soft-deletes, revokes
-  sessions/tokens, anonymizes authored audit references after 30 days; last
-  admin blocked.
+  sessions/tokens, and anonymizes the profile immediately while preserving the
+  opaque user id for audit attribution; last admin blocked.
 
 ---
 
