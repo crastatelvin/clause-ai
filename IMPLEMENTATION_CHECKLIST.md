@@ -539,7 +539,7 @@ make dev
    Verify: mock answer cites chunk; citation offsets match; unsupported question returns not-found.
    Commit: `M3-10: add grounded chat with citations`
 
-- [ ] **M3-11 — Compare service**
+- [x] **M3-11 — Compare service**
    Files: `services/compare.py`.
    Do: clause diff, risk delta, new/resolved/changed, summary.
    Verify: two versions produce expected delta in fixture.
