@@ -533,7 +533,7 @@ make dev
    Verify: known question retrieves expected clause; no cross-analysis leakage.
    Commit: `M3-09: add hybrid retrieval and rank fusion`
 
-- [ ] **M3-10 — Grounded chat with citations**
+- [x] **M3-10 — Grounded chat with citations**
    Files: `services/chat.py`, `prompts/chat_v1.md`.
    Do: retrieved context, citation requirement, `Citation` objects, “not found” path, fallback.
    Verify: mock answer cites chunk; citation offsets match; unsupported question returns not-found.
