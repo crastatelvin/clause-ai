@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-12",
+  "item": "M3-13",
   "status": "done",
-  "last_commit": "4ab77a5",
-  "updated_at": "2026-12-08T13:05:28Z",
+  "last_commit": "5a2891b",
+  "updated_at": "2026-12-08T13:26:48Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -89,8 +89,9 @@
     "M3-09",
     "M3-10",
     "M3-11",
-    "M3-12"
+    "M3-12",
+    "M3-13"
   ],
   "blocked": [],
-  "notes": "M3: risk engine v2 complete, RAG (chunk/store/retriever/grounded chat), compare service, and a 12-contract annotated eval dataset with a validating loader. Baseline rules-only F1: precision 0.95, recall 0.56 (gaps listed in tests/eval/README.md)."
+  "notes": "M3: risk engine v2 complete, RAG (chunk/store/retriever/grounded chat), compare service, 12-contract annotated dataset, and the eval harness plus `clause` CLI. Baseline: rules P 0.95 / R 0.56 / F1 0.70, json 1.00, citations 1.00."
 }

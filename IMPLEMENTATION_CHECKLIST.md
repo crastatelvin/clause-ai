@@ -551,7 +551,7 @@ make dev
    Verify: dataset loader validates annotations against schema.
    Commit: `M3-12: add annotated evaluation dataset`
 
-- [ ] **M3-13 — Eval harness**
+- [x] **M3-13 — Eval harness**
    Files: `engine/clauseai/services/evaluate.py`, `cli.py eval`.
    Do: run dataset, compute JSON validity, precision/recall/F1, citation accuracy, latency; write JSON.
    Verify: `clause eval --dataset tests/eval/contracts --mock` produces metrics.
