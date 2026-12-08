@@ -1,0 +1,33 @@
+{
+  "id": "reseller_termination",
+  "document_type": "reseller",
+  "dimensions": [
+    "termination",
+    "payment",
+    "liability"
+  ],
+  "expect_rules": [
+    {
+      "rule_id": "unilateral_termination",
+      "dimension": "termination",
+      "severity": "high"
+    }
+  ],
+  "forbid_rules": [
+    "governing_law_unfavorable",
+    "payment_delay",
+    "unlimited_liability",
+    "anti_assignment_one_sided"
+  ],
+  "expect_missing": [],
+  "forbid_missing": [
+    "liability_cap",
+    "confidentiality",
+    "force_majeure"
+  ],
+  "score_range": [
+    50,
+    90
+  ],
+  "notes": "Supplier-only termination without cause or notice is the single real finding. 45-day payment is above Net 30 but not in the rule's scope, and English law is listed as acceptable, so neither may fire."
+}

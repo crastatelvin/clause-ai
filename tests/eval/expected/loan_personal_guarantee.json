@@ -1,0 +1,46 @@
+{
+  "id": "loan_personal_guarantee",
+  "document_type": "loan",
+  "dimensions": [
+    "liability",
+    "payment"
+  ],
+  "expect_rules": [
+    {
+      "rule_id": "personal_guarantee",
+      "dimension": "liability",
+      "severity": "critical"
+    },
+    {
+      "rule_id": "unlimited_liability",
+      "dimension": "liability",
+      "severity": "critical"
+    },
+    {
+      "rule_id": "liquidated_damages",
+      "dimension": "liability",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "unilateral_amendment",
+      "dimension": "liability",
+      "severity": "high"
+    }
+  ],
+  "forbid_rules": [
+    "unilateral_termination",
+    "one_way_attorney_fees"
+  ],
+  "expect_missing": [
+    "liability_cap",
+    "dispute_resolution"
+  ],
+  "forbid_missing": [
+    "payment_terms"
+  ],
+  "score_range": [
+    90,
+    100
+  ],
+  "notes": "An unconditional personal guarantee, liability without limitation, a 5% monthly late charge, and a lender amendment right. Acceleration is not termination, so the termination rule must stay quiet."
+}

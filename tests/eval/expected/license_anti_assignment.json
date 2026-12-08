@@ -1,0 +1,48 @@
+{
+  "id": "license_anti_assignment",
+  "document_type": "license",
+  "dimensions": [
+    "liability",
+    "termination",
+    "payment",
+    "dispute"
+  ],
+  "expect_rules": [
+    {
+      "rule_id": "anti_assignment_one_sided",
+      "dimension": "liability",
+      "severity": "low"
+    },
+    {
+      "rule_id": "payment_delay",
+      "dimension": "payment",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "unilateral_amendment",
+      "dimension": "liability",
+      "severity": "high"
+    },
+    {
+      "rule_id": "governing_law_unfavorable",
+      "dimension": "dispute",
+      "severity": "low"
+    }
+  ],
+  "forbid_rules": [
+    "personal_guarantee",
+    "non_compete_broad"
+  ],
+  "expect_missing": [
+    "liability_cap",
+    "confidentiality"
+  ],
+  "forbid_missing": [
+    "ip_ownership"
+  ],
+  "score_range": [
+    40,
+    80
+  ],
+  "notes": "Licensee cannot assign but the licensor can, 90-day payment, a licensor right to modify terms and fees, and Cayman Islands law. The licence grants ownership clarity, so that protection is not missing."
+}

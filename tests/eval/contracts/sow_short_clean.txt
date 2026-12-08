@@ -1,0 +1,28 @@
+STATEMENT OF WORK
+
+1. SCOPE
+Supplier shall deliver the implementation described in the attached schedule.
+
+2. DELIVERABLES AND ACCEPTANCE
+Customer shall accept or reject each deliverable within ten (10) business days. Rejected deliverables are corrected at no additional cost.
+
+3. FEES
+Customer shall pay invoices within thirty (30) days of receipt.
+
+4. LIMITATION OF LIABILITY
+Supplier's total liability shall not exceed the fees paid under this statement of work. Neither party is liable for indirect damages.
+
+5. FORCE MAJEURE
+Neither party is liable for delay caused by events beyond its reasonable control, provided notice is given promptly.
+
+6. TERMINATION
+Either party may terminate for material breach after thirty (30) days written notice and an opportunity to cure.
+
+7. NOTICES
+All notices must be in writing and are effective on delivery.
+
+8. DISPUTE RESOLUTION
+Disputes are resolved by negotiation, then mediation, then the courts of Delaware.
+
+9. GOVERNING LAW
+This statement of work is governed by the laws of the State of Delaware.

@@ -545,7 +545,7 @@ make dev
    Verify: two versions produce expected delta in fixture.
    Commit: `M3-11: add document comparison`
 
-- [ ] **M3-12 — Eval dataset**
+- [x] **M3-12 — Eval dataset**
    Files: `tests/eval/contracts/*`, `tests/eval/expected/*`.
    Do: 20+ annotated contracts (or 10 to start) covering dimensions and severities.
    Verify: dataset loader validates annotations against schema.

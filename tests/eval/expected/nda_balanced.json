@@ -1,0 +1,32 @@
+{
+  "id": "nda_balanced",
+  "document_type": "nda",
+  "dimensions": [
+    "liability",
+    "confidentiality",
+    "termination",
+    "dispute"
+  ],
+  "expect_rules": [],
+  "forbid_rules": [
+    "unlimited_liability",
+    "perpetual_confidentiality",
+    "data_sharing",
+    "non_compete_broad",
+    "one_way_attorney_fees",
+    "unilateral_amendment"
+  ],
+  "expect_missing": [],
+  "forbid_missing": [
+    "liability_cap",
+    "confidentiality",
+    "payment_terms",
+    "ip_ownership",
+    "force_majeure"
+  ],
+  "score_range": [
+    20,
+    60
+  ],
+  "notes": "Mutual NDA with a 3-year confidentiality term, a fee-based liability cap, mutual termination on notice, and Delaware law. Nothing should fire; protections that an NDA does not need (payment, IP, force majeure) must not be reported missing."
+}

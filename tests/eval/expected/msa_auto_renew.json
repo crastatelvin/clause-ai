@@ -1,0 +1,53 @@
+{
+  "id": "msa_auto_renew",
+  "document_type": "msa",
+  "dimensions": [
+    "termination",
+    "payment",
+    "warranty",
+    "dispute"
+  ],
+  "expect_rules": [
+    {
+      "rule_id": "auto_renewal",
+      "dimension": "termination",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "payment_delay",
+      "dimension": "payment",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "as_is_no_warranty",
+      "dimension": "warranty",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "one_way_attorney_fees",
+      "dimension": "dispute",
+      "severity": "high"
+    },
+    {
+      "rule_id": "change_of_control",
+      "dimension": "termination",
+      "severity": "medium"
+    }
+  ],
+  "forbid_rules": [
+    "unlimited_liability",
+    "class_action_waiver",
+    "forced_arbitration"
+  ],
+  "expect_missing": [
+    "confidentiality"
+  ],
+  "forbid_missing": [
+    "liability_cap"
+  ],
+  "score_range": [
+    70,
+    100
+  ],
+  "notes": "Auto-renewing 12-month terms with a 90-day notice window, 60-day payment, an as-is warranty disclaimer, collection-cost fee shifting, and termination on the customer's change of control."
+}

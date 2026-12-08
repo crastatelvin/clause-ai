@@ -1,0 +1,47 @@
+{
+  "id": "nda_perpetual",
+  "document_type": "nda",
+  "dimensions": [
+    "confidentiality",
+    "liability",
+    "dispute"
+  ],
+  "expect_rules": [
+    {
+      "rule_id": "perpetual_confidentiality",
+      "dimension": "confidentiality",
+      "severity": "medium"
+    },
+    {
+      "rule_id": "data_sharing",
+      "dimension": "confidentiality",
+      "severity": "high"
+    },
+    {
+      "rule_id": "unlimited_liability",
+      "dimension": "liability",
+      "severity": "critical"
+    },
+    {
+      "rule_id": "governing_law_unfavorable",
+      "dimension": "dispute",
+      "severity": "low"
+    }
+  ],
+  "forbid_rules": [
+    "auto_renewal",
+    "change_of_control",
+    "personal_guarantee"
+  ],
+  "expect_missing": [
+    "liability_cap"
+  ],
+  "forbid_missing": [
+    "confidentiality"
+  ],
+  "score_range": [
+    85,
+    100
+  ],
+  "notes": "In-perpetuity confidentiality, sharing with affiliates and investors without notice, unlimited liability for breach, and Cayman Islands law."
+}

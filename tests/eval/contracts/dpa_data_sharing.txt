@@ -1,0 +1,19 @@
+DATA PROCESSING AGREEMENT
+
+1. SCOPE
+Processor shall process personal data on behalf of Controller solely to provide the services.
+
+2. DISCLOSURE
+Processor may disclose personal data to any affiliate, subcontractor, or business partner without prior notice to Controller, provided the recipient is bound by confidentiality obligations.
+
+3. SECURITY
+Processor shall implement technical and organisational measures appropriate to the risk.
+
+4. BREACH NOTIFICATION
+Processor shall notify Controller of a personal data breach within ten (10) business days of becoming aware of it.
+
+5. LIABILITY
+Processor's liability under this agreement is unlimited, including for indirect and consequential losses.
+
+6. PAYMENT
+Controller shall pay invoices within ninety (90) days of receipt.

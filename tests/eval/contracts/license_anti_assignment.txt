@@ -1,0 +1,19 @@
+SOFTWARE LICENSE AGREEMENT
+
+1. LICENSE
+Licensor grants Licensee a non-exclusive, non-transferable licence to use the software internally.
+
+2. ASSIGNMENT
+Licensee may not assign or transfer this agreement, by operation of law or otherwise, without Licensor's prior written consent. Licensor may assign this agreement freely.
+
+3. RESTRICTIONS
+Licensee shall not reverse engineer, decompile, or create derivative works of the software.
+
+4. FEES
+Licensee shall pay the annual licence fee within ninety (90) days of the invoice date.
+
+5. AMENDMENT
+Licensor may modify the licence terms, including fees, upon thirty (30) days notice, and continued use constitutes acceptance.
+
+6. GOVERNING LAW
+This agreement is governed by the laws of the Cayman Islands.

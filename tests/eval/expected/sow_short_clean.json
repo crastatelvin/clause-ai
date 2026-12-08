@@ -1,0 +1,33 @@
+{
+  "id": "sow_short_clean",
+  "document_type": "sow",
+  "dimensions": [
+    "liability",
+    "termination",
+    "payment",
+    "dispute"
+  ],
+  "expect_rules": [],
+  "forbid_rules": [
+    "unlimited_liability",
+    "auto_renewal",
+    "payment_delay",
+    "forced_arbitration",
+    "one_way_attorney_fees",
+    "as_is_no_warranty"
+  ],
+  "expect_missing": [],
+  "forbid_missing": [
+    "liability_cap",
+    "force_majeure",
+    "payment_terms",
+    "notice",
+    "dispute_resolution",
+    "termination_procedure"
+  ],
+  "score_range": [
+    15,
+    50
+  ],
+  "notes": "Short, clean statement of work: acceptance window, fee cap, force majeure, mutual cure period, notices, and a negotiation/mediation ladder."
+}

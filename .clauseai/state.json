@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-11",
+  "item": "M3-12",
   "status": "done",
-  "last_commit": "78e80ed",
-  "updated_at": "2026-12-08T12:43:58Z",
+  "last_commit": "4ab77a5",
+  "updated_at": "2026-12-08T13:05:28Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -88,8 +88,9 @@
     "M3-08",
     "M3-09",
     "M3-10",
-    "M3-11"
+    "M3-11",
+    "M3-12"
   ],
   "blocked": [],
-  "notes": "M3: rule packs + jurisdictions, multi-match detection, section-aware missing protections, scoring v2, clause-aware chunker, embedding pipeline, chunk store with FTS5 + vector search, hybrid retrieval with RRF, grounded chat with citations, and a contract comparison service with clause/risk/protection deltas."
+  "notes": "M3: risk engine v2 complete, RAG (chunk/store/retriever/grounded chat), compare service, and a 12-contract annotated eval dataset with a validating loader. Baseline rules-only F1: precision 0.95, recall 0.56 (gaps listed in tests/eval/README.md)."
 }

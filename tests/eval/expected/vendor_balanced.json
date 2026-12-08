@@ -1,0 +1,33 @@
+{
+  "id": "vendor_balanced",
+  "document_type": "msa",
+  "dimensions": [
+    "liability",
+    "termination",
+    "payment",
+    "dispute"
+  ],
+  "expect_rules": [],
+  "forbid_rules": [
+    "unlimited_liability",
+    "payment_delay",
+    "auto_renewal",
+    "forced_arbitration",
+    "governing_law_unfavorable",
+    "one_way_attorney_fees"
+  ],
+  "expect_missing": [],
+  "forbid_missing": [
+    "liability_cap",
+    "force_majeure",
+    "payment_terms",
+    "notice",
+    "dispute_resolution",
+    "termination_procedure"
+  ],
+  "score_range": [
+    15,
+    50
+  ],
+  "notes": "Balanced MSA used as a negative control: capability cap, force majeure, mutual termination for cause, Net 30, notices, a negotiation/mediation ladder, and Delaware law."
+}
