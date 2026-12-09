@@ -1,0 +1,353 @@
+{
+  "analysis_id": "<analysis>",
+  "document": {
+    "id": "<id>",
+    "filename": "sample_nda.txt",
+    "mime": "text/plain",
+    "sha256": "b954cf353e17458c613985f6beb206007f70c9227dc42545c73fff08ff487406",
+    "size_bytes": 1007,
+    "page_count": null,
+    "word_count": 136,
+    "char_count": 1006,
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  "options": {
+    "depth": "balanced",
+    "jurisdiction": "generic",
+    "language": "en",
+    "use_llm": false,
+    "model": null,
+    "include_clauses": true
+  },
+  "risk_score": {
+    "overall": 100,
+    "level": "CRITICAL",
+    "counts": {
+      "critical": 1,
+      "high": 1,
+      "medium": 0,
+      "low": 1
+    },
+    "formula_version": "2",
+    "explanation": "3 findings (1 critical, 1 high, 1 low), strongest dimension liability at 90 plus 9 for breadth across 3 dimensions plus 40 for missing protections (critical +24, high +24, medium +4): score 100 (CRITICAL)."
+  },
+  "dimensions": [
+    {
+      "dimension": "liability",
+      "score": 90,
+      "finding_count": 1
+    },
+    {
+      "dimension": "confidentiality",
+      "score": 52,
+      "finding_count": 1
+    },
+    {
+      "dimension": "dispute",
+      "score": 8,
+      "finding_count": 1
+    }
+  ],
+  "risks": [
+    {
+      "id": "<id>",
+      "rule_id": "data_sharing",
+      "name": "Broad Data Sharing",
+      "dimension": "confidentiality",
+      "severity": "high",
+      "confidence": 0.75,
+      "evidence": {
+        "char_start": 516,
+        "char_end": 610,
+        "excerpt": "Disclosing Party may share Recipient's confidential information with any of its affiliates, subsidiaries, investors, or advisors without prior notice to Recipient.",
+        "sentence": "Disclosing Party may share Recipient's confidential information with any of its affiliates, subsidiaries, investors, or advisors without prior notice to Recipient.",
+        "section": "PERMITTED DISCLOSURES"
+      },
+      "section": "PERMITTED DISCLOSURES",
+      "explanation": "Your data or confidential information may be shared broadly without restriction.",
+      "recommendation": "Limit sharing to named purposes and add explicit deletion obligations.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "data",
+        "privacy"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "unlimited_liability",
+      "name": "Unlimited Liability",
+      "dimension": "liability",
+      "severity": "critical",
+      "confidence": 0.9,
+      "evidence": {
+        "char_start": 863,
+        "char_end": 882,
+        "excerpt": "Recipient acknowledges that any breach shall cause irreparable harm and agrees to unlimited liability for any damages arising from breach.",
+        "sentence": "Recipient acknowledges that any breach shall cause irreparable harm and agrees to unlimited liability for any damages arising from breach.",
+        "section": "REMEDIES"
+      },
+      "section": "REMEDIES",
+      "explanation": "This clause exposes you to unlimited financial liability with no cap.",
+      "recommendation": "Negotiate a liability cap equal to fees paid or three months of contract value.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "indemnity",
+        "uncapped"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "governing_law_unfavorable",
+      "name": "Unfavorable Jurisdiction",
+      "dimension": "dispute",
+      "severity": "low",
+      "confidence": 0.5,
+      "evidence": {
+        "char_start": 961,
+        "char_end": 986,
+        "excerpt": "This agreement shall be governed by the courts of the Cayman Islands.",
+        "sentence": "This agreement shall be governed by the courts of the Cayman Islands.",
+        "section": "JURISDICTION"
+      },
+      "section": "JURISDICTION",
+      "explanation": "Disputes must be resolved in a jurisdiction that may be inconvenient or costly for you.",
+      "recommendation": "Negotiate for your local jurisdiction or a mutually convenient neutral venue.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "dispute",
+        "jurisdiction"
+      ]
+    }
+  ],
+  "missing_clauses": [
+    {
+      "id": "<id>",
+      "name": "Limitation of Liability Cap",
+      "importance": "critical",
+      "rationale": "Without a cap, exposure is bounded only by the claimant's imagination.",
+      "suggested_clause": "Each party's aggregate liability shall not exceed the fees paid in the twelve months before the claim.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Force Majeure",
+      "importance": "high",
+      "rationale": "Without it, a party can be in breach for events it could not prevent.",
+      "suggested_clause": "Neither party is liable for delay caused by events beyond its reasonable control.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Payment Terms",
+      "importance": "high",
+      "rationale": "Unspecified payment mechanics invite late payment and disputes.",
+      "suggested_clause": "Invoices are payable within thirty days of receipt.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Notice Requirements",
+      "importance": "medium",
+      "rationale": "Valid notice mechanics determine whether termination or claims are effective.",
+      "suggested_clause": "Notices must be in writing and delivered to the addresses stated in the agreement.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Termination Procedure",
+      "importance": "high",
+      "rationale": "A contract without an exit is a trap when performance breaks down.",
+      "suggested_clause": "Either party may terminate for material breach after thirty days' written notice and a cure period.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "IP Ownership Clarity",
+      "importance": "critical",
+      "rationale": "Unclear ownership of deliverables creates disputes exactly when value is realized.",
+      "suggested_clause": "Each party retains its pre-existing IP; the client owns deliverables paid for in full.",
+      "detected_by": "rule"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "<id>",
+      "index": 0,
+      "type": "confidentiality",
+      "text": "NON-DISCLOSURE AGREEMENT",
+      "char_start": 0,
+      "char_end": 24,
+      "section": "NON-DISCLOSURE AGREEMENT",
+      "page": null,
+      "word_count": 2
+    },
+    {
+      "id": "<id>",
+      "index": 1,
+      "type": "general",
+      "text": "Between WidgetCorp (\"Disclosing Party\") and Recipient.",
+      "char_start": 26,
+      "char_end": 80,
+      "section": "NON-DISCLOSURE AGREEMENT",
+      "page": null,
+      "word_count": 6
+    },
+    {
+      "id": "<id>",
+      "index": 2,
+      "type": "confidentiality",
+      "text": "1. CONFIDENTIAL INFORMATION\nConfidential Information includes any and all information disclosed by Disclosing Party including business plans, financials, technical data, customer lists, and any other information marked confidential.",
+      "char_start": 82,
+      "char_end": 314,
+      "section": "CONFIDENTIAL INFORMATION",
+      "page": null,
+      "word_count": 28
+    },
+    {
+      "id": "<id>",
+      "index": 3,
+      "type": "confidentiality",
+      "text": "2. OBLIGATIONS\nRecipient shall hold all Confidential Information in strict confidence for a period of 5 years and shall not disclose to any third party.",
+      "char_start": 316,
+      "char_end": 468,
+      "section": "OBLIGATIONS",
+      "page": null,
+      "word_count": 25
+    },
+    {
+      "id": "<id>",
+      "index": 4,
+      "type": "confidentiality",
+      "text": "3. PERMITTED DISCLOSURES\nDisclosing Party may share Recipient's confidential information with any of its affiliates, subsidiaries, investors, or advisors without prior notice to Recipient.",
+      "char_start": 470,
+      "char_end": 658,
+      "section": "PERMITTED DISCLOSURES",
+      "page": null,
+      "word_count": 24
+    },
+    {
+      "id": "<id>",
+      "index": 5,
+      "type": "confidentiality",
+      "text": "4. RETURN OF INFORMATION\nUpon request, Recipient shall return all Confidential Information within 24 hours.",
+      "char_start": 660,
+      "char_end": 767,
+      "section": "RETURN OF INFORMATION",
+      "page": null,
+      "word_count": 15
+    },
+    {
+      "id": "<id>",
+      "index": 6,
+      "type": "liability",
+      "text": "5. REMEDIES\nRecipient acknowledges that any breach shall cause irreparable harm and agrees to unlimited liability for any damages arising from breach.",
+      "char_start": 769,
+      "char_end": 919,
+      "section": "REMEDIES",
+      "page": null,
+      "word_count": 22
+    },
+    {
+      "id": "<id>",
+      "index": 7,
+      "type": "dispute",
+      "text": "6. JURISDICTION\nThis agreement shall be governed by the courts of the Cayman Islands.",
+      "char_start": 921,
+      "char_end": 1006,
+      "section": "JURISDICTION",
+      "page": null,
+      "word_count": 14
+    }
+  ],
+  "sections": [
+    {
+      "id": "<id>",
+      "title": "NON-DISCLOSURE AGREEMENT",
+      "level": 1,
+      "char_start": 0,
+      "char_end": 82,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "CONFIDENTIAL INFORMATION",
+      "level": 1,
+      "char_start": 82,
+      "char_end": 316,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "OBLIGATIONS",
+      "level": 1,
+      "char_start": 316,
+      "char_end": 470,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "PERMITTED DISCLOSURES",
+      "level": 1,
+      "char_start": 470,
+      "char_end": 660,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "RETURN OF INFORMATION",
+      "level": 1,
+      "char_start": 660,
+      "char_end": 769,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "REMEDIES",
+      "level": 1,
+      "char_start": 769,
+      "char_end": 921,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "JURISDICTION",
+      "level": 1,
+      "char_start": 921,
+      "char_end": 1006,
+      "page": null
+    }
+  ],
+  "ai_analysis": {
+    "status": "disabled",
+    "document_type": "unknown",
+    "executive_summary": "",
+    "top_concerns": [],
+    "negotiation_leverage": "",
+    "red_flags": "",
+    "overall_verdict": "",
+    "error": "LLM analysis disabled by request"
+  },
+  "coverage": {
+    "sections_total": 7,
+    "sections_analyzed": 7,
+    "chars_total": 1006,
+    "chars_analyzed": 1006,
+    "truncated": false,
+    "strategy": "rules_only"
+  },
+  "provenance": {
+    "app_version": "2.0.0.dev0",
+    "report_schema": 2,
+    "rules_version": "core_v1+a3431409da69",
+    "prompt_version": "none",
+    "provider": "rules",
+    "model": "rules-only",
+    "model_digest": null,
+    "generated_at": "2026-01-01T00:00:00Z",
+    "duration_ms": 0
+  },
+  "disclaimer": "ClauseAI is not a law firm and does not provide legal advice. This report is decision-support output and must be reviewed by a qualified professional."
+}

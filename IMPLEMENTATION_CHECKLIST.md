@@ -568,7 +568,7 @@ make dev
    Verify: `pytest tests/analysis tests/rag -q`
    Commit: `M3-15: add risk and retrieval test suites`
 
-- [ ] **M3-16 — Golden reports**
+- [x] **M3-16 — Golden reports**
    Files: `tests/golden/*.json`.
    Do: freeze sample NDA/employment reports (rules-only + mock LLM).
    Verify: deterministic comparison ignores timestamps/ids.

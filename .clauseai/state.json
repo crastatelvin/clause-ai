@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-15",
+  "item": "M3-16",
   "status": "done",
-  "last_commit": "5624a1b",
-  "updated_at": "2026-12-09T07:39:19Z",
+  "last_commit": "6028d8f",
+  "updated_at": "2026-12-09T08:02:59Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -92,8 +92,9 @@
     "M3-12",
     "M3-13",
     "M3-14",
-    "M3-15"
+    "M3-15",
+    "M3-16"
   ],
   "blocked": [],
-  "notes": "M3 through M3-15 done. Rule pack repaired from the eval fixtures: recall 0.56 -> 1.00 in-sample, FP 1 -> 0. Negation now suppresses overlapping patterns (English-law FP fix). Analysis tests under tests/analysis, retrieval under tests/rag. 922 tests pass."
+  "notes": "M3 through M3-16 done: rules/retrieval/grounded chat/compare/eval + repaired rule pack, golden report snapshots for both sample docs in rules and mock modes. 936 tests pass."
 }

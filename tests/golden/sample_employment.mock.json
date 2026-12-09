@@ -1,0 +1,485 @@
+{
+  "analysis_id": "<analysis>",
+  "document": {
+    "id": "<id>",
+    "filename": "sample_employment.txt",
+    "mime": "text/plain",
+    "sha256": "fb54618f816059b2aed27ba0867274cde2068e128ac6f054e9bcf4a0700e5346",
+    "size_bytes": 1335,
+    "page_count": null,
+    "word_count": 202,
+    "char_count": 1334,
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  "options": {
+    "depth": "balanced",
+    "jurisdiction": "generic",
+    "language": "en",
+    "use_llm": true,
+    "model": null,
+    "include_clauses": true
+  },
+  "risk_score": {
+    "overall": 100,
+    "level": "CRITICAL",
+    "counts": {
+      "critical": 3,
+      "high": 2,
+      "medium": 2,
+      "low": 0
+    },
+    "formula_version": "2",
+    "explanation": "7 findings (3 critical, 2 high, 2 medium), strongest dimension ip at 90 plus 15 for breadth across 6 dimensions plus 24 for missing protections (critical +12, high +8, medium +4): score 100 (CRITICAL)."
+  },
+  "dimensions": [
+    {
+      "dimension": "ip",
+      "score": 90,
+      "finding_count": 2
+    },
+    {
+      "dimension": "liability",
+      "score": 90,
+      "finding_count": 1
+    },
+    {
+      "dimension": "termination",
+      "score": 60,
+      "finding_count": 1
+    },
+    {
+      "dimension": "non_compete",
+      "score": 56,
+      "finding_count": 1
+    },
+    {
+      "dimension": "dispute",
+      "score": 32,
+      "finding_count": 1
+    },
+    {
+      "dimension": "payment",
+      "score": 32,
+      "finding_count": 1
+    }
+  ],
+  "risks": [
+    {
+      "id": "<id>",
+      "rule_id": "payment_delay",
+      "name": "Unfavorable Payment Terms",
+      "dimension": "payment",
+      "severity": "medium",
+      "confidence": 0.8,
+      "evidence": {
+        "char_start": 186,
+        "char_end": 200,
+        "excerpt": "Employee shall receive a salary of $80,000 per year, payable net 90 days after each month end, subject to Company approval.",
+        "sentence": "Employee shall receive a salary of $80,000 per year, payable net 90 days after each month end, subject to Company approval.",
+        "section": "COMPENSATION"
+      },
+      "section": "COMPENSATION",
+      "explanation": "Payment terms are unusually long or subject to discretionary approval.",
+      "recommendation": "Negotiate Net 30 at most, and add a late-payment interest clause.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "payment",
+        "cashflow"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "ip_assignment",
+      "name": "Broad IP Assignment",
+      "dimension": "ip",
+      "severity": "critical",
+      "confidence": 0.9,
+      "evidence": {
+        "char_start": 414,
+        "char_end": 442,
+        "excerpt": "All work product, inventions, and intellectual property created by Employee, whether during or outside working hours, shall be the sole property of the Company.",
+        "sentence": "All work product, inventions, and intellectual property created by Employee, whether during or outside working hours, shall be the sole property of the Company.",
+        "section": "INTELLECTUAL PROPERTY"
+      },
+      "section": "INTELLECTUAL PROPERTY",
+      "explanation": "All work you create, including pre-existing work, may be assigned to the other party.",
+      "recommendation": "Carve out pre-existing IP and limit assignment to work created specifically for this contract.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "ip",
+        "ownership"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "ip_assignment",
+      "name": "Broad IP Assignment",
+      "dimension": "ip",
+      "severity": "critical",
+      "confidence": 0.9,
+      "evidence": {
+        "char_start": 460,
+        "char_end": 489,
+        "excerpt": "Employee hereby assigns all rights to Company.",
+        "sentence": "Employee hereby assigns all rights to Company.",
+        "section": "INTELLECTUAL PROPERTY"
+      },
+      "section": "INTELLECTUAL PROPERTY",
+      "explanation": "All work you create, including pre-existing work, may be assigned to the other party.",
+      "recommendation": "Carve out pre-existing IP and limit assignment to work created specifically for this contract.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "ip",
+        "ownership"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "unilateral_termination",
+      "name": "One-Sided Termination",
+      "dimension": "termination",
+      "severity": "high",
+      "confidence": 0.85,
+      "evidence": {
+        "char_start": 519,
+        "char_end": 564,
+        "excerpt": "Company may terminate this agreement at any time, at will, without notice or cause.",
+        "sentence": "Company may terminate this agreement at any time, at will, without notice or cause.",
+        "section": "TERMINATION"
+      },
+      "section": "TERMINATION",
+      "explanation": "Only one party can terminate freely, which creates a significant power imbalance.",
+      "recommendation": "Add mutual termination rights with equal notice periods for both parties.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "termination",
+        "imbalance"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "non_compete_broad",
+      "name": "Overly Broad Non-Compete",
+      "dimension": "non_compete",
+      "severity": "high",
+      "confidence": 0.8,
+      "evidence": {
+        "char_start": 654,
+        "char_end": 767,
+        "excerpt": "NON-COMPETE\nEmployee agrees not to compete with Company in any similar business worldwide for a period of 3 years following termination.",
+        "sentence": "NON-COMPETE\nEmployee agrees not to compete with Company in any similar business worldwide for a period of 3 years following termination.",
+        "section": "NON-COMPETE"
+      },
+      "section": "NON-COMPETE",
+      "explanation": "This non-compete clause is unusually broad in scope, duration, or geography.",
+      "recommendation": "Limit it to 6-12 months, specific geography, and direct competitors only.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "restraint",
+        "employment"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "unlimited_liability",
+      "name": "Unlimited Liability",
+      "dimension": "liability",
+      "severity": "critical",
+      "confidence": 0.9,
+      "evidence": {
+        "char_start": 795,
+        "char_end": 926,
+        "excerpt": "INDEMNIFICATION\nEmployee agrees to indemnify and hold harmless Company from any and all claims, damages, and expenses without limitation.",
+        "sentence": "INDEMNIFICATION\nEmployee agrees to indemnify and hold harmless Company from any and all claims, damages, and expenses without limitation.",
+        "section": "INDEMNIFICATION"
+      },
+      "section": "INDEMNIFICATION",
+      "explanation": "This clause exposes you to unlimited financial liability with no cap.",
+      "recommendation": "Negotiate a liability cap equal to fees paid or three months of contract value.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "indemnity",
+        "uncapped"
+      ]
+    },
+    {
+      "id": "<id>",
+      "rule_id": "forced_arbitration",
+      "name": "Mandatory Arbitration",
+      "dimension": "dispute",
+      "severity": "medium",
+      "confidence": 0.8,
+      "evidence": {
+        "char_start": 1095,
+        "char_end": 1189,
+        "excerpt": "All disputes arising from this agreement shall be resolved exclusively through binding arbitration.",
+        "sentence": "All disputes arising from this agreement shall be resolved exclusively through binding arbitration.",
+        "section": "ARBITRATION"
+      },
+      "section": "ARBITRATION",
+      "explanation": "You waive the right to sue in court, and arbitration can favour repeat players.",
+      "recommendation": "Negotiate optional arbitration or add a small-claims court exception.",
+      "legal_basis": null,
+      "source": "rule",
+      "tags": [
+        "dispute",
+        "waiver"
+      ]
+    }
+  ],
+  "missing_clauses": [
+    {
+      "id": "<id>",
+      "name": "Limitation of Liability Cap",
+      "importance": "critical",
+      "rationale": "Without a cap, exposure is bounded only by the claimant's imagination.",
+      "suggested_clause": "Each party's aggregate liability shall not exceed the fees paid in the twelve months before the claim.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Force Majeure",
+      "importance": "high",
+      "rationale": "Without it, a party can be in breach for events it could not prevent.",
+      "suggested_clause": "Neither party is liable for delay caused by events beyond its reasonable control.",
+      "detected_by": "rule"
+    },
+    {
+      "id": "<id>",
+      "name": "Confidentiality Obligations",
+      "importance": "medium",
+      "rationale": "Shared information needs defined permitted use and duration.",
+      "suggested_clause": "Each party shall protect the other's confidential information using reasonable care.",
+      "detected_by": "rule"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "<id>",
+      "index": 0,
+      "type": "general",
+      "text": "EMPLOYMENT AGREEMENT",
+      "char_start": 0,
+      "char_end": 20,
+      "section": "EMPLOYMENT AGREEMENT",
+      "page": null,
+      "word_count": 2
+    },
+    {
+      "id": "<id>",
+      "index": 1,
+      "type": "general",
+      "text": "This Employment Agreement is entered into between TechCorp Inc. (\"Company\") and the Employee.",
+      "char_start": 22,
+      "char_end": 115,
+      "section": "EMPLOYMENT AGREEMENT",
+      "page": null,
+      "word_count": 13
+    },
+    {
+      "id": "<id>",
+      "index": 2,
+      "type": "payment",
+      "text": "1. COMPENSATION\nEmployee shall receive a salary of $80,000 per year, payable net 90 days after each month end, subject to Company approval.",
+      "char_start": 117,
+      "char_end": 256,
+      "section": "COMPENSATION",
+      "page": null,
+      "word_count": 23
+    },
+    {
+      "id": "<id>",
+      "index": 3,
+      "type": "ip",
+      "text": "2. INTELLECTUAL PROPERTY\nAll work product, inventions, and intellectual property created by Employee, whether during or outside working hours, shall be the sole property of the Company. Employee hereby assigns all rights to Company.",
+      "char_start": 258,
+      "char_end": 490,
+      "section": "INTELLECTUAL PROPERTY",
+      "page": null,
+      "word_count": 34
+    },
+    {
+      "id": "<id>",
+      "index": 4,
+      "type": "termination",
+      "text": "3. TERMINATION\nCompany may terminate this agreement at any time, at will, without notice or cause. Employee must provide 90 days written notice to terminate.",
+      "char_start": 492,
+      "char_end": 649,
+      "section": "TERMINATION",
+      "page": null,
+      "word_count": 25
+    },
+    {
+      "id": "<id>",
+      "index": 5,
+      "type": "non_compete",
+      "text": "4. NON-COMPETE\nEmployee agrees not to compete with Company in any similar business worldwide for a period of 3 years following termination.",
+      "char_start": 651,
+      "char_end": 790,
+      "section": "NON-COMPETE",
+      "page": null,
+      "word_count": 22
+    },
+    {
+      "id": "<id>",
+      "index": 6,
+      "type": "liability",
+      "text": "5. INDEMNIFICATION\nEmployee agrees to indemnify and hold harmless Company from any and all claims, damages, and expenses without limitation.",
+      "char_start": 792,
+      "char_end": 932,
+      "section": "INDEMNIFICATION",
+      "page": null,
+      "word_count": 20
+    },
+    {
+      "id": "<id>",
+      "index": 7,
+      "type": "amendment",
+      "text": "6. AMENDMENTS\nCompany reserves the right to amend the terms of this agreement at any time at its sole discretion without notice to Employee.",
+      "char_start": 934,
+      "char_end": 1074,
+      "section": "AMENDMENTS",
+      "page": null,
+      "word_count": 24
+    },
+    {
+      "id": "<id>",
+      "index": 8,
+      "type": "dispute",
+      "text": "7. ARBITRATION\nAll disputes arising from this agreement shall be resolved exclusively through binding arbitration. Employee waives all rights to jury trial or court proceedings.",
+      "char_start": 1076,
+      "char_end": 1253,
+      "section": "ARBITRATION",
+      "page": null,
+      "word_count": 25
+    },
+    {
+      "id": "<id>",
+      "index": 9,
+      "type": "dispute",
+      "text": "8. GOVERNING LAW\nThis agreement shall be governed by the laws of Delaware, USA.",
+      "char_start": 1255,
+      "char_end": 1334,
+      "section": "GOVERNING LAW",
+      "page": null,
+      "word_count": 14
+    }
+  ],
+  "sections": [
+    {
+      "id": "<id>",
+      "title": "EMPLOYMENT AGREEMENT",
+      "level": 1,
+      "char_start": 0,
+      "char_end": 117,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "COMPENSATION",
+      "level": 1,
+      "char_start": 117,
+      "char_end": 258,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "INTELLECTUAL PROPERTY",
+      "level": 1,
+      "char_start": 258,
+      "char_end": 492,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "TERMINATION",
+      "level": 1,
+      "char_start": 492,
+      "char_end": 651,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "NON-COMPETE",
+      "level": 1,
+      "char_start": 651,
+      "char_end": 792,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "INDEMNIFICATION",
+      "level": 1,
+      "char_start": 792,
+      "char_end": 934,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "AMENDMENTS",
+      "level": 1,
+      "char_start": 934,
+      "char_end": 1076,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "ARBITRATION",
+      "level": 1,
+      "char_start": 1076,
+      "char_end": 1255,
+      "page": null
+    },
+    {
+      "id": "<id>",
+      "title": "GOVERNING LAW",
+      "level": 1,
+      "char_start": 1255,
+      "char_end": 1334,
+      "page": null
+    }
+  ],
+  "ai_analysis": {
+    "status": "ok",
+    "document_type": "mock",
+    "executive_summary": "mock",
+    "top_concerns": [
+      {
+        "name": "mock",
+        "why": "mock",
+        "action": "mock",
+        "clause_ids": []
+      }
+    ],
+    "negotiation_leverage": "mock",
+    "red_flags": "mock",
+    "overall_verdict": "mock",
+    "error": null
+  },
+  "coverage": {
+    "sections_total": 9,
+    "sections_analyzed": 9,
+    "chars_total": 1334,
+    "chars_analyzed": 1316,
+    "truncated": false,
+    "strategy": "single_pass"
+  },
+  "provenance": {
+    "app_version": "2.0.0.dev0",
+    "report_schema": 2,
+    "rules_version": "core_v1+a3431409da69",
+    "prompt_version": "v1-7d5ccbcab94d",
+    "provider": "mock",
+    "model": "mock-model",
+    "model_digest": null,
+    "generated_at": "2026-01-01T00:00:00Z",
+    "duration_ms": 0
+  },
+  "disclaimer": "ClauseAI is not a law firm and does not provide legal advice. This report is decision-support output and must be reviewed by a qualified professional."
+}
