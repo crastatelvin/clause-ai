@@ -14,7 +14,7 @@ from clauseai.analysis.rulepack import (
     load_pack_text,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 MINIMAL = """
 version: 2

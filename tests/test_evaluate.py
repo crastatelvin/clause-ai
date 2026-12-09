@@ -189,9 +189,12 @@ def test_false_positives_are_reported_against_the_forbid_list() -> None:
 
     reseller = by_id["reseller_termination"]
 
-    assert "governing_law_unfavorable" in reseller.false_positives
+    # English law is listed as acceptable in the pack, so the annotation forbids
+    # this rule; it must not appear as a false positive.
+    assert "governing_law_unfavorable" not in reseller.fired_rules
+    assert reseller.false_positives == ()
     assert report.metrics is not None
-    assert report.metrics.false_positives >= 1
+    assert report.metrics.false_positives == 0
 
 
 def test_case_results_record_the_missing_protection_delta() -> None:

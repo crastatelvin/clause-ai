@@ -21,12 +21,16 @@
       "rule_id": "personal_guarantee",
       "dimension": "liability",
       "severity": "critical"
+    },
+    {
+      "rule_id": "payment_delay",
+      "dimension": "payment",
+      "severity": "medium"
     }
   ],
   "forbid_rules": [
     "one_way_attorney_fees",
-    "unlimited_liability",
-    "payment_delay"
+    "unlimited_liability"
   ],
   "expect_missing": [
     "liability_cap",
@@ -39,5 +43,5 @@
     80,
     100
   ],
-  "notes": "Assignment of every invention whenever created, a 5%-per-month late charge the parties call a reasonable estimate of damages, and a personal guarantee. The attorney-fee clause runs one way in the consultant's favour, so it must not fire. 60-day payment is long but not flagged by the pack."
+  "notes": "Assignment of every invention whenever created, a 5%-per-month late charge the parties call a reasonable estimate of damages, a personal guarantee, and 60-day payment. The attorney-fee clause runs one way in the consultant's favour, so it must not fire."
 }

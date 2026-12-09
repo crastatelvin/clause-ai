@@ -30,7 +30,7 @@ from clauseai.models import (
 from clauseai.services import analyze_bytes
 from clauseai.storage import Base, Database
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BASE_SETTINGS = load_settings(ROOT)
 SAMPLE_NDA = ROOT / "sample_docs" / "sample_nda.txt"
 RULES_DIR = ROOT / "engine" / "clauseai" / "rules"

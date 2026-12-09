@@ -16,7 +16,7 @@ from clauseai.analysis.rulepack import RulePack
 from clauseai.analysis.rules import RulePack as RulesRulePack
 from clauseai.analysis.rules import default_pack, evaluate, find_missing
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_NDA = ROOT / "sample_docs" / "sample_nda.txt"
 
 CAP_SECTION = (

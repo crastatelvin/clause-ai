@@ -77,7 +77,8 @@ def test_sample_runs_through_the_whole_local_pipeline(sample: Path) -> None:
     assert sum(report.risk_score.counts.values()) == len(report.risks)
     assert 0 <= report.risk_score.overall <= 100
     assert report.risk_score.level == _expected_level(report.risk_score.overall)
-    assert all(risk.id == f"rf_{risk.rule_id}" for risk in report.risks)
+    # First match keeps ``rf_<rule>``; repeated matches append ``_2``, ``_3``...
+    assert all(risk.id.startswith(f"rf_{risk.rule_id}") for risk in report.risks)
     assert len({risk.id for risk in report.risks}) == len(report.risks)
     assert len({item.id for item in report.missing_clauses}) == len(report.missing_clauses)
 

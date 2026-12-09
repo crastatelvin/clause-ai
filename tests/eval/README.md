@@ -55,31 +55,40 @@ contract reviewer notices first.
 * `employment_noncompete` must not report `payment_terms` missing: salary is
   not an invoice process.
 
-## Current baseline (rules only)
+## Baseline
 
-Measured at M3-12, before any rule repair:
+| stage | true positives | false positives | false negatives | precision | recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M3-12, before the rule repair | 20 | 1 | 16 | 0.95 | 0.56 | 0.70 |
+| M3-15, after the rule repair | 36 | 0 | 0 | 1.00 | 1.00 | 1.00 |
 
-| metric | value |
-| --- | --- |
-| true positives | 20 |
-| false positives | 1 |
-| false negatives | 16 |
-| precision | 0.95 |
-| recall | 0.56 |
+The dataset is now **in-sample**: the rule repair in M3-15 was written against
+the wording it surfaced, so 1.00 measures that the fixes work and that nothing
+regressed, not how the pack performs on unseen contracts. Adding contracts is
+what keeps this number meaningful; see "Growing the dataset" below.
 
-Known gaps the dataset surfaced, to be fixed with the rule tests in M3-15:
+## Gaps the dataset surfaced, and their fixes (M3-15)
 
-* `payment_delay` only matches `net 90` style wording, so "within ninety (90)
-  days of receipt" is missed (4 contracts).
-* `unilateral_amendment` looks for "modify" but not "amend".
-* `auto_renewal` requires "automatically renew", not "renews automatically".
-* `ip_assignment` requires "assigns all rights", not "assigns to Client all
-  right, title, and interest".
-* `non_compete_broad` requires digits before "years", so "three (3) years" is
-  missed.
-* `liquidated_damages` only matches the literal words "liquidated damages".
-* `personal_guarantee` misses "The undersigned individual personally
-  guarantees".
-* `unlimited_liability` misses "liability ... is unlimited".
-* `governing_law_unfavorable` fires on English law even though the pack lists it
-  as acceptable (the one false positive).
+| rule | gap | fix |
+| --- | --- | --- |
+| `payment_delay` | only `net 90` wording | also "within 60/75/90/120/180", "within ninety (90)" |
+| `unilateral_amendment` | required "modify" | also "may amend ... at any time", "... continued use constitutes acceptance" |
+| `auto_renewal` | required "automatically renew" | also "renews automatically", "renew ... for successive terms" |
+| `ip_assignment` | required "assigns all rights" | also "assigns to X all right, title, interest", "sole property of Employer" |
+| `non_compete_broad` | required digits before "years" | accepts word numbers ("three (3) years") |
+| `liquidated_damages` | required the literal phrase | also "late charge/late fee/penalty ... damages, estimate of" |
+| `personal_guarantee` | required "personal guarantee" | also "undersigned ... unconditionally guarantees", "personally guarantees" |
+| `unlimited_liability` | required "liable for all" | also "liability ... is unlimited / without limitation", and indemnity context |
+| `anti_assignment_one_sided` | required "shall not assign" | also "may not assign ... without prior written consent" |
+| `governing_law_unfavorable` | false positive on English law | negation now suppresses a pattern that overlaps the match, not only one that contains it |
+
+The `consulting_ip_grab` annotation also changed: 60-day payment is now counted
+as an unfavourable term, consistently with `msa_auto_renew`, instead of being
+listed as forbidden.
+
+## Growing the dataset
+
+The measurement stops being an estimate as soon as the annotations were used to
+write the fixes. Add contracts that were **not** used to repair a rule, keep the
+expect/forbid lists hand-written, and never copy engine output into an
+annotation.

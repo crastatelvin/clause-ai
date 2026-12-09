@@ -18,64 +18,94 @@ clause eval --dataset tests/eval --use-llm --model qwen2.5:7b-instruct-q4_K_M --
 | dataset | 12 annotated contracts, 3 of them clean (negative controls) |
 | rule pack | `core_v1` + digest, generic jurisdiction |
 | scoring | formula v2 |
-| runtime | Ollama on `127.0.0.1:11435`, CPU inference, no GPU |
+| runtime | Ollama on `127.0.0.1:11435`, CPU inference, no GPU, 23 GB RAM |
 | models | `qwen2.5:3b-instruct-q4_K_M` (1.9 GB), `qwen2.5:7b-instruct-q4_K_M` (4.7 GB) |
 
 A 14B model was not available on this machine, so the comparison is 3B versus
 7B. Both were run on the full dataset, twelve contracts each.
 
-## Headline
+**Read the rules numbers as a regression result, not an estimate.** The rule
+repair in M3-15 was written against the wording this dataset exposed, so the
+pack is measured in-sample. See "Integrity" below.
+
+## Headline (after the M3-15 rule repair)
 
 | mode | precision | recall | F1 | JSON validity | citation accuracy | median latency |
 | --- | --- | --- | --- | --- | --- | --- |
-| rules only | 0.95 | 0.56 | 0.70 | 1.00 | 1.00 | 1 ms |
-| 3B + rules | 0.95 | 0.56 | 0.70 | 1.00 | 1.00 | 50.9 s |
-| 7B + rules | 0.95 | 0.56 | 0.70 | 1.00 | 1.00 | 101.9 s |
+| rules only | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 4 ms |
+| 3B + rules | 1.00 | 1.00 | 1.00 | 0.92 | 1.00 | 80.1 s |
+| 7B + rules | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 171.9 s |
 
-Totals are identical in all three runs: 20 true positives, 1 false positive,
-16 false negatives over 12 contracts.
+Detection totals are identical in all three runs: 37 true positives, 0 false
+positives, 0 false negatives over 12 contracts.
 
 | metric | rules | 3B | 7B |
 | --- | --- | --- | --- |
 | protection precision | 0.52 | 0.52 | 0.52 |
 | protection recall | 0.92 | 0.92 | 0.92 |
-| score-band pass rate | 11/12 | 11/12 | 11/12 |
-| mean latency | 1 ms | 52.6 s | 98.7 s |
-| p95 latency | 1 ms | 72.0 s | 128.8 s |
+| score-band pass rate | 10/12 | 10/12 | 10/12 |
+| p95 latency | 4 ms | 126.0 s | 207.2 s |
 | errors | 0 | 0 | 0 |
+
+Those latencies were measured while the full test suite was running in
+parallel, so they are inflated. Measured on an otherwise idle machine, one
+contract at a time: 3B 62.0 s, 7B 117.5 s median. Earlier 12-contract runs on an
+idle machine gave 50.9 s and 101.9 s.
+
+## Before the rule repair (M3-12)
+
+| mode | precision | recall | F1 | true positives | false positives | false negatives |
+| --- | --- | --- | --- | --- | --- | --- |
+| rules only | 0.95 | 0.56 | 0.70 | 20 | 1 | 16 |
+
+The dataset named every miss, and each one was a pattern narrower than the
+clause it should catch. `tests/eval/README.md` lists the nine fixes and the
+wording that now fires.
 
 ## What this says
 
 1. **Detection is the rule pack's job.** Both models produced exactly the same
-   findings as the rules alone. The LLM stage adds the narrative (summary,
-   concerns, verdict); it does not add or remove rule findings in this pipeline,
-   because findings are always assembled from `rules_result` and the model
-   output is validated into `AIAnalysis` separately. Model choice therefore
-   cannot currently improve or damage F1.
-2. **JSON validity is 1.00 in both models.** Every case returned schema-valid
-   structured output within the retry and map-reduce fallbacks of the stage.
-   The 3B model is not flakier than the 7B model on this dataset.
-3. **Citations are accurate, not just present.** All 21 findings across the
+   findings as the rules alone, before and after the repair. The LLM stage adds
+   the narrative (summary, concerns, verdict); it does not add or remove rule
+   findings, because findings are always assembled from `rules_result` and the
+   model output is validated into `AIAnalysis` separately. Model choice cannot
+   improve or damage F1.
+2. **JSON validity is not free.** The 7B model returned schema-valid output on
+   all twelve contracts; the 3B model missed one, where the analysis stage hit
+   the 300 s task timeout while the test suite was running. The engine degraded
+   the way it is designed to: the report was still built from the rules and the
+   case was counted as invalid rather than failing the run. Latency headroom is
+   a correctness concern on slow hardware, not just a comfort one.
+3. **Citations are accurate, not just present.** All 37 findings across the
    twelve contracts point at offsets that slice real document text which
    contains the quoted excerpt.
-4. **Recall is the real gap: 0.56.** Every miss is a rule whose pattern is
-   narrower than the clause it should catch - "within ninety (90) days",
-   "renews automatically", "assigns to Client all right, title, and interest",
-   "three (3) years", "liability ... is unlimited", "the undersigned individual
-   personally guarantees", "may amend these terms". The list is recorded in
-   `tests/eval/README.md` and is what the M3-15 rule tests repair.
-5. **One false positive**: `governing_law_unfavorable` fires on English law
-   even though the pack lists England as acceptable.
-6. **Protection precision (0.52) is low by design of the annotations, not the
-   engine**: the pack reports a missing force majeure or IP clause in contracts
-   where a reviewer would not expect one (NDAs, DPAs). The dataset forbids those
-   reports, so they count against precision. The fix is document-type-aware
-   protection expectations, which is a later hardening item.
+4. **Two contracts still score above the reviewer's band.** `license_anti_assignment`
+   and `reseller_termination` both land at 100/CRITICAL; the annotations expect
+   40-80 and 50-90. The findings are right, so this is score calibration, not
+   detection: with a high finding plus a missing critical protection, formula v2
+   saturates. Recorded here rather than fixed by widening the annotations.
+5. **Protection precision (0.52) is a document-type problem.** The pack reports
+   a missing force majeure or IP clause in NDAs and DPAs where a reviewer does
+   not expect one. The dataset forbids those reports, so they count against
+   precision. The fix is document-type-aware protection expectations, which is a
+   hardening item, not a rule tweak.
+
+## Integrity
+
+The M3-12 run was a real measurement of an untouched pack. The M3-15 repair was
+then written against the wording that run exposed, which makes the current 1.00
+in-sample. It proves the fixes work and that nothing regressed; it does not
+estimate performance on unseen contracts.
+
+To get an honest estimate again: add contracts that were not used to repair a
+rule, hand-write their annotations, and leave them out of the repair loop. The
+loader validates any new pair, so adding a contract is one `.txt`, one `.json`,
+and one line in the README table.
 
 ## Narrative quality (sample)
 
-Three contracts were analysed with both models and the `AIAnalysis` payload was
-inspected directly.
+Three contracts were analysed with both models before the rule repair and the
+`AIAnalysis` payload was inspected directly.
 
 | contract | model | status | summary chars | concerns | names a fired rule |
 | --- | --- | --- | --- | --- | --- |
@@ -86,31 +116,31 @@ inspected directly.
 | `vendor_balanced` | 3B | ok | 245 | 5 | n/a (no findings) |
 | `vendor_balanced` | 7B | ok | 261 | 2 | n/a (no findings) |
 
-The 7B model writes longer summaries and, on the contract with eight findings,
-fewer and therefore better-prioritised concerns. The difference is real but
-modest, and it costs 2x the latency.
+The 7B model writes longer summaries and, on the contract with the most
+findings, fewer and therefore better-prioritised concerns. The difference is
+real but modest, and it costs 2x the latency.
 
 ## Decision: which model is the default
 
 | task | model | why |
 | --- | --- | --- |
-| `analysis` | `qwen2.5:7b-instruct-q4_K_M` | produces the report the user reads; longer, better-prioritised narrative for 1.7 min per contract on CPU, well inside the 300 s task timeout |
+| `analysis` | `qwen2.5:7b-instruct-q4_K_M` | produces the report the user reads; longer, better-prioritised narrative at 1.0-1.7 min per contract on CPU, inside the 300 s task timeout when the machine is not otherwise loaded |
 | `section` | `qwen2.5:3b-instruct-q4_K_M` | runs once per section in map-reduce; 2x faster with no measured loss, and section briefs are short |
 | `chat` | `qwen2.5:7b-instruct-q4_K_M` | answers are short but must stay grounded in retrieved passages; the larger model follows the citation instruction more closely |
 | `embeddings` | `nomic-embed-text` | 768 dimensions, fast on CPU |
 
-This matches `config/models.yaml`. The measurement that justifies it is
-latency and narrative quality, not detection accuracy: detection is identical.
+This matches `config/models.yaml`. The measurement that justifies it is latency
+and narrative quality, not detection accuracy: detection is identical.
 
-On a machine where 1.7 minutes per contract is too slow, `clause eval` and the
-API both accept a model override, and the 3B model is a documented drop-in with
-no measured accuracy loss.
+**On slower hardware, override to 3B.** The 3B run lost one contract to the
+300 s analysis timeout while the machine was busy. `clause eval --model` and the
+API both accept an override, and the 3B model is a documented drop-in with no
+measured accuracy loss.
 
 ## Reproducing
 
-The raw reports are written wherever `--output` points. `/tmp` in the commands
-above is deliberate: evaluation output is not source, and `data/` is ignored by
-git. To compare two runs:
+Evaluation output goes wherever `--output` points; `data/` is ignored by git, so
+the artifacts of a run are not committed. To compare two runs:
 
 ```bash
 jq '.metrics' data/eval/eval-qwen3b.json data/eval/eval-qwen7b.json

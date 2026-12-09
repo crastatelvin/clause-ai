@@ -10,7 +10,7 @@ from clauseai.analysis.clauses import extract_structure, split_clauses
 from clauseai.rag import MAX_CHUNK_CHARS, Chunk, chunk_document, chunk_stats
 from clauseai.rag.chunker import _hard_windows, _sentence_spans
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_NDA = ROOT / "sample_docs" / "sample_nda.txt"
 
 

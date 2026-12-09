@@ -562,7 +562,7 @@ make dev
    Verify: table populated; default model justified.
    Commit: `M3-14: record local model evaluation`
 
-- [ ] **M3-15 — Rule and retrieval tests**
+- [x] **M3-15 — Rule and retrieval tests**
    Files: `tests/analysis/*`, `tests/rag/*`.
    Do: positive/negative fixtures, negation, multi-match, missing, scoring, chunking, RRF.
    Verify: `pytest tests/analysis tests/rag -q`

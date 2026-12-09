@@ -13,7 +13,7 @@ from clauseai.analysis.rules import (
 )
 from clauseai.models import Dimension, Severity
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _pack(rules: str) -> RulePack:

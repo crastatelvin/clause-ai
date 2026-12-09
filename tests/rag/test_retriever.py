@@ -25,7 +25,7 @@ from clauseai.rag.store import ChunkStore, SearchHit, StoredChunk
 from clauseai.storage import Database
 from clauseai.storage.models import Analysis, ClauseRow, Document
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_NDA = ROOT / "sample_docs" / "sample_nda.txt"
 DIMENSIONS = 32
 

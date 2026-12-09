@@ -195,8 +195,11 @@ def _negated(rule: CompiledRule, body: str, start: int, end: int) -> bool:
         for match in pattern.finditer(window):
             absolute_start = left + match.start()
             absolute_end = left + match.end()
-            # A negative pattern that *contains* the match always wins.
-            if absolute_start <= start and absolute_end >= end:
+            # A negative pattern that overlaps the match always wins. Checking
+            # overlap rather than containment matters: in "governed by the laws
+            # of England" the exemption sits inside the trigger span, and a
+            # containment test would miss it.
+            if absolute_start <= end and absolute_end >= start:
                 return True
             # Otherwise it suppresses only when it is near, not a clause away.
             if absolute_end <= start and start - absolute_end <= NEGATION_WINDOW:

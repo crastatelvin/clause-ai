@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M3",
-  "item": "M3-14",
+  "item": "M3-15",
   "status": "done",
-  "last_commit": "e303db7",
-  "updated_at": "2026-12-08T14:51:58Z",
+  "last_commit": "5624a1b",
+  "updated_at": "2026-12-09T07:39:19Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -91,8 +91,9 @@
     "M3-11",
     "M3-12",
     "M3-13",
-    "M3-14"
+    "M3-14",
+    "M3-15"
   ],
   "blocked": [],
-  "notes": "M3 through M3-14 done. Measured: rules and both 3B/7B models give identical detection (P 0.95 / R 0.56 / F1 0.70, json 1.00, citations 1.00); 3B median 50.9 s, 7B 101.9 s. Default is 7B for analysis (narrative), 3B for section. Rule recall gaps listed in tests/eval/README.md and docs/EVALUATION.md for M3-15."
+  "notes": "M3 through M3-15 done. Rule pack repaired from the eval fixtures: recall 0.56 -> 1.00 in-sample, FP 1 -> 0. Negation now suppresses overlapping patterns (English-law FP fix). Analysis tests under tests/analysis, retrieval under tests/rag. 922 tests pass."
 }

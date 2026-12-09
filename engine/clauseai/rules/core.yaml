@@ -19,10 +19,12 @@ rules:
       - '(?i)\bliab(le|ility) for (any and )?all\b'
       - '(?i)\bindemnif\w*[^.]{0,80}without limit'
       - '(?i)\bindemnif\w*[^.]{0,80}all (loss|claims)\b'
+      - '(?i)\bliabilit(y|ies)\b[^.]{0,40}\b(unlimited|without limit)'
+      - '(?i)\bliab(le|ility)\b[^.]{0,20}\bwithout limitation\b'
     negative_patterns:
       - '(?i)\bnot (be )?liable for (any and )?all\b'
       - '(?i)\bno unlimited liability\b'
-    require_context: [liabilit, indemnif, damages]
+    require_context: [liabilit, indemnif, indemnit, damages, losses]
     explanation: This clause exposes you to unlimited financial liability with no cap.
     recommendation: Negotiate a liability cap equal to fees paid or three months of contract value.
     tags: [indemnity, uncapped]
@@ -54,6 +56,9 @@ rules:
       - '(?i)\bassigns? all rights\b'
       - '(?i)\bwork (made )?for hire\b'
       - '(?i)\bwork product\b[^.]{0,40}\bproperty of (the )?company\b'
+      - '(?i)\bassigns?\b[^.]{0,80}\ball (right|title|interest)'
+      - '(?i)\bassigns?\b[^.]{0,80}\b(to )?(employer|client|company|corporation|provider)\b'
+      - '(?i)\b(sole|exclusive) property of\b[^.]{0,40}\b(employer|client|company|corporation)\b'
     negative_patterns:
       - '(?i)\bcarve[- ]?out\b'
       - '(?i)\bpre-existing\b'
@@ -72,6 +77,7 @@ rules:
       - '(?i)\bnot\b[^.]{0,30}\bcompete\b[^.]{0,40}\b(worldwide|global(ly)?)\b'
       - '(?i)\bcompete\b[^.]{0,40}\bany\b[^.]{0,30}\bbusiness\b'
       - '(?i)\bnon-?solicit\w*\b[^.]{0,60}\b\d+ years?\b'
+      - '(?i)\bnon-?compete\b[^.]{0,120}\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b[^.]{0,15}\byears?\b'
     require_context: [compete, solicit, restrict]
     explanation: This non-compete clause is unusually broad in scope, duration, or geography.
     recommendation: Limit it to 6-12 months, specific geography, and direct competitors only.
@@ -105,6 +111,8 @@ rules:
       - '(?i)\bauto-?renew'
       - '(?i)\brenew\w*\b[^.]{0,60}\bunless\b[^.]{0,30}\bnotice\b'
       - '(?i)\bcontinue\b[^.]{0,40}\bunless\b[^.]{0,30}\b\d+ days?\b[^.]{0,20}\bnotice\b'
+      - '(?i)\brenews? automatically\b'
+      - '(?i)\brenew\w*\b[^.]{0,40}\bfor (successive|additional)\b'
     require_context: [renew, term, notice]
     explanation: The contract renews automatically without an explicit decision from you.
     recommendation: Set calendar reminders for renewal dates and negotiate a shorter notice window.
@@ -119,6 +127,9 @@ rules:
       - '(?i)\bmay\b[^.]{0,40}\bmodify\b[^.]{0,40}\bterms\b[^.]{0,30}\bat any time\b'
       - '(?i)\bchange\b[^.]{0,30}\bterms\b[^.]{0,30}\bwithout notice\b'
       - '(?i)\bamend\w*\b[^.]{0,40}\b(sole discretion|without (your|the other part(y|ies)) consent)\b'
+      - '(?i)\bmay\b[^.]{0,40}\bamend\b[^.]{0,60}\bat any time\b'
+      - '(?i)\bamend\w*\b[^.]{0,60}\bupon\b[^.]{0,40}\bcontinues?\b[^.]{0,30}\baccept\w*'
+      - '(?i)\bmay\b[^.]{0,60}\b(modify|amend)\b[^.]{0,80}\bcontinued (use|acceptance)\b'
     negative_patterns:
       - '(?i)\bmutual written consent\b'
     require_context: [amend, modify, terms, change]
@@ -135,6 +146,8 @@ rules:
       - '(?i)\bpayment\b[^.]{0,40}\bnet\s*(90|120|180)\b'
       - '(?i)\bpay\w*\b[^.]{0,40}\bnet\s*(90|120|180)\b'
       - '(?i)\bpayment\b[^.]{0,40}\b(subject to|at (the )?company)\b[^.]{0,30}\b(approval|discretion)\b'
+      - '(?i)\bpay\w*\b[^.]{0,60}\bwithin\b[^.]{0,20}\b(60|75|90|120|180)\b'
+      - '(?i)\bpay\w*\b[^.]{0,60}\bwithin\b[^.]{0,20}\b(sixty|ninety|one hundred twenty)\b'
     negative_patterns:
       - '(?i)\bnet\s*(15|30)\b'
     require_context: [payment, invoice, fees, compensation]
@@ -243,6 +256,10 @@ rules:
       - '(?i)\bpersonal(ly)? guarantee\b'
       - '(?i)\bpersonally liable\b'
       - '(?i)\bindividual\b[^.]{0,30}\bguarantor\b'
+      - '(?i)\bpersonally guarantees?\b'
+      - '(?i)\bindividual\b[^.]{0,40}\bunconditionally\b[^.]{0,40}\bguarantees?\b'
+      - '(?i)\b(undersigned|guarantor)\b[^.]{0,60}\bunconditionally\b[^.]{0,40}\bguarantees?\b'
+      - '(?i)\bguarantor\b[^.]{0,80}\bguarantees?\b'
     require_context: [guarantee, guarantor, liable, personal]
     explanation: You are personally on the hook, so your own assets are reachable, not just the company's.
     recommendation: Strike personal guarantees or cap exposure to a defined amount.
@@ -256,6 +273,8 @@ rules:
     patterns:
       - '(?i)\bliquidated damages\b'
       - '(?i)\bpenalty\b[^.]{0,40}\bbreach\b[^.]{0,30}\bfixed\b'
+      - '(?i)\b(penalty|late charge|late fee)\b[^.]{0,80}\b(damages|estimate of|penalty)\b'
+      - '(?i)\breasonable estimate of damages\b'
     require_context: [damages, penalty, breach]
     explanation: A fixed-sum penalty triggers on breach and is often disproportionate to actual harm.
     recommendation: Replace it with actual damages or ensure the sum is a reasonable estimate of real loss.
@@ -284,6 +303,8 @@ rules:
       - '(?i)\b(you|recipient|employee|contractor)\b[^.]{0,30}\bshall not\b[^.]{0,20}\b(assign|transfer)\b'
       - '(?i)\bassignment\b[^.]{0,40}\bprior written consent\b'
       - '(?i)\bnot assign\b[^.]{0,40}\bwithout\b[^.]{0,30}\bconsent\b'
+      - '(?i)\b(licensee|recipient|you|customer|employee|contractor|client)\b[^.]{0,30}\bmay not\b[^.]{0,20}\b(assign|transfer)\b'
+      - '(?i)\bmay not\b[^.]{0,20}\b(assign|transfer)\b[^.]{0,120}\bwithout\b[^.]{0,40}\bconsent\b'
     negative_patterns:
       - '(?i)\bmutual(ly)?\b[^.]{0,30}\bassign'
       - '(?i)\beach party\b[^.]{0,30}\bassign'

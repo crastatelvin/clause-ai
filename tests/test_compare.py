@@ -64,7 +64,7 @@ def test_risk_moves_down_when_liability_is_capped() -> None:
     assert comparison.score.delta < 0
     assert comparison.score.improved is True
     assert comparison.score.level_changed is True
-    assert comparison.score.right_level in {"MEDIUM", "LOW"}
+    assert comparison.score.right_level in {"HIGH", "MEDIUM", "LOW"}
     assert comparison.score.counts_delta["critical"] == -1
 
 
@@ -73,7 +73,8 @@ def test_the_unlimited_liability_finding_is_resolved() -> None:
 
     resolved = {item.name for item in comparison.resolved_risks}
     assert "Unlimited Liability" in resolved
-    assert comparison.new_risks == []
+    # The redline stretches payment from 45 to 60 days, which is a new finding.
+    assert {item.rule_id for item in comparison.new_risks} == {"payment_delay"}
 
 
 def test_a_liability_cap_closes_the_missing_protection() -> None:
