@@ -30,7 +30,9 @@ from sqlalchemy import inspect
 from .config import ResolvedPaths, Settings, load_settings
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth
-from .services import ProgressEvent, analyze_bytes
+from .parsing import parse_document
+from .rag.embeddings import EmbeddingPipeline
+from .services import ProgressEvent, analyze, document_from_parsed
 from .services.audit import record as record_audit
 from .services.export import (
     ExportError,
@@ -38,6 +40,7 @@ from .services.export import (
     filename_for,
     normalise_format,
 )
+from .services.indexing import index_report
 from .storage import BlobStore, Database, DocumentRepository
 from .storage.jobs import JobQueue, JobRecord
 from .storage.repositories import AnalysisRepository
@@ -125,6 +128,7 @@ class Worker:
         self.heartbeat_seconds = heartbeat_seconds
         self.poll_seconds = poll_seconds
         self._router = router
+        self._embeddings: EmbeddingPipeline | None = None
         self._handlers: dict[str, Handler] = {
             "analyze": self._handle_analyze,
             "export": self._handle_export,
@@ -143,6 +147,17 @@ class Worker:
         if not options.use_llm or options.depth == Depth.fast:
             return None
         return self._get_router()
+
+    def _embeddings_for(self, options: AnalysisOptions) -> EmbeddingPipeline:
+        """The embedding pipeline for indexing, sharing the worker's cache.
+
+        Retrieval needs embeddings even for a rules-only analysis: chat must be
+        able to find the clause it is asked about either way.
+        """
+        _ = options
+        if self._embeddings is None:
+            self._embeddings = EmbeddingPipeline(self._get_router())
+        return self._embeddings
 
     # -- public API -----------------------------------------------------
     def run_once(self, *, types: Sequence[str] | None = None) -> JobRecord | None:
@@ -252,14 +267,17 @@ class Worker:
             context.progress(event.percent, event.stage, event.message, detail=event.detail)
 
         try:
-            report = analyze_bytes(
-                data,
-                filename,
+            parsed = parse_document(data, filename)
+            document_info = document_from_parsed(
+                parsed, data, document_id=str(document_id)
+            )
+            report = analyze(
+                document_info,
+                parsed.text,
                 options,
                 progress=on_progress,
                 router=router,
                 analysis_id=str(analysis_id) if analysis_id else None,
-                document_id=str(document_id),
             )
             with self.database.transaction() as session:
                 AnalysisRepository(session).save_report(report)
@@ -281,12 +299,24 @@ class Worker:
             self._set_analysis_status(analysis_id, "failed", error=str(exc))
             raise
 
+        # Retrieval index. Best-effort by design: a chat that cannot cite still
+        # works from the report, but an indexing bug must not fail an analysis.
+        context.progress(96, "indexing", "indexing for chat retrieval")
+        indexed = index_report(
+            self.database,
+            report,
+            parsed.text,
+            embeddings=self._embeddings_for(options),
+        )
+
         return {
             "analysis_id": report.analysis_id,
             "risk_level": report.risk_score.level,
             "risk_score": report.risk_score.overall,
             "findings": len(report.risks),
             "ai_status": report.ai_analysis.status,
+            "chunks": indexed.chunks,
+            "index_mode": indexed.mode,
         }
 
     def _set_analysis_status(

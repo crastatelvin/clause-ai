@@ -464,3 +464,26 @@ def test_empty_question_is_rejected_before_retrieval(
 
     assert len(events) == 1
     assert events[0].type == "error"
+
+
+def test_chunk_ids_in_the_answer_become_clause_citations(database: Database) -> None:
+    report = _report()
+    retriever = _retriever(database, report)
+    ranked = retriever.retrieve("confidential information", report.analysis_id, k=3)
+    chunk = ranked.chunks[0]
+    clause_id = (chunk.clause_id or "").split(":")[-1]
+    assert clause_id
+
+    reply = complete_chat(
+        report,
+        [],
+        "confidential information",
+        router=_router([f"Confidential information lasts five years [{chunk.local_id}]."]),
+        retriever=retriever,
+    )
+
+    # The model copied the passage id it was shown; the reply still reports the
+    # clause id the report and the UI use.
+    assert reply.not_found is False
+    assert reply.sources[0].chunk_id == chunk.chunk_id
+    assert reply.citations == (clause_id,)

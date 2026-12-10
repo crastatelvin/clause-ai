@@ -574,7 +574,7 @@ make dev
    Verify: deterministic comparison ignores timestamps/ids.
    Commit: `M3-16: add golden report snapshots`
 
-- [ ] **M3-17 — M3 verification**
+- [x] **M3-17 — M3 verification**
    Do: `./scripts/verify.sh --fast`; analyze sample with rules-only and LLM; chat with citation.
    Verify: risk F1 >= baseline; citations resolve; no truncation beyond coverage.
    Commit: `M3-17: verify engine v2 and RAG`

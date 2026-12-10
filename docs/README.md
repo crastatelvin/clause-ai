@@ -32,6 +32,7 @@ while executing an earlier milestone.
 | `docs/MCP.md` | M5 | MCP tools, resources, prompts, client configs |
 | `docs/SKILL.md` | M5 | Agent Skill folder, install, usage, output contract |
 | `docs/EVALUATION.md` | M3 | Eval dataset, metrics, model comparison results |
+| `docs/VERIFICATION.md` | M3 | End-to-end evidence for the risk engine, retrieval, and chat |
 | `docs/PERFORMANCE.md` | M6 | Benchmarks on this hardware |
 | `docs/TROUBLESHOOTING.md` | M6 | Common failures and fixes |
 | `docs/THIRD_PARTY.md` | M6 | Dependency and license inventory |

@@ -12,6 +12,10 @@ from clauseai.api.main import create_app
 from clauseai.config import Settings, load_settings
 from clauseai.llm.mock import MockProvider
 from clauseai.llm.router import LLMRouter
+from clauseai.rag.embeddings import EmbeddingPipeline
+from clauseai.rag.retriever import Retriever
+from clauseai.rag.store import ChunkStore
+from clauseai.services.chat import NOT_FOUND_TEXT
 from clauseai.storage import Database
 from clauseai.storage.repositories import AnalysisRepository
 from clauseai.worker import Worker
@@ -100,7 +104,12 @@ def test_chat_streams_tokens_and_done(database: Database, tmp_path: Path) -> Non
     text = "".join(payload["text"] for name, payload in frames if name == "token")
     assert text == "The indemnity clause is mutual."
     done = frames[-1][1]
-    assert done["finish_reason"] == "stop"
+    # The answer cited no retrieved passage, so the grounded contract replaces
+    # it at the end of the stream while the tokens above stay as streamed.
+    assert done["finish_reason"] == "not_found"
+    assert done["not_found"] is True
+    assert done["text"] == NOT_FOUND_TEXT
+    assert done["citations"] == []
     assert done["usage"]["completion_tokens"] > 0
 
 
@@ -135,7 +144,10 @@ def test_chat_persists_history_and_reuses_the_thread(database: Database, tmp_pat
             "assistant",
         ]
         assert messages[0]["content"] == "First question?"
-        assert messages[1]["content"] == "First answer."
+        # Neither mock answer cited a retrieved passage, so both turns were
+        # rewritten to the not-found message and that is what the thread holds.
+        assert messages[1]["content"] == NOT_FOUND_TEXT
+        assert messages[3]["content"] == NOT_FOUND_TEXT
 
         listing = client.get(f"/api/v1/analyses/{analysis_id}/threads")
         assert listing.status_code == 200
@@ -148,17 +160,27 @@ def test_chat_citations_reference_known_clauses(database: Database, tmp_path: Pa
     with _client(database, tmp_path, _router(settings, ["placeholder"])) as client:
         analysis_id = _ready_analysis(client, database, tmp_path)
 
+    question = "Where is the risk?"
+    retriever = Retriever(
+        ChunkStore(database),
+        embeddings=EmbeddingPipeline(_router(settings)),
+    )
+    ranked = retriever.retrieve(question, analysis_id, k=8)
+    clause_id = (ranked.chunks[0].clause_id or "").split(":")[-1]
+    assert clause_id
+
     with database.session() as session:
         report = AnalysisRepository(session).get(analysis_id)
     assert report is not None
-    clause_id = report.clauses[0].id
+    # Only a clause the retriever actually returned can become a citation.
+    assert clause_id in {clause.id for clause in report.clauses}
 
     with _client(
         database, tmp_path, _router(settings, [f"See [{clause_id}] for details."])
     ) as client:
         response = client.post(
             f"/api/v1/analyses/{analysis_id}/chat",
-            json={"message": "Where is the risk?"},
+            json={"message": question},
         )
         frames = _frames(response.text)
         done = frames[-1][1]

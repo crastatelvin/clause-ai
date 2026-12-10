@@ -1,4 +1,14 @@
-"""Grounded chat over a finished report, streamed as server-sent events."""
+"""Grounded chat over a finished report, streamed as server-sent events.
+
+Every answer is grounded in the chunks indexed for this analysis. Two events
+matter to a client:
+
+* ``token`` frames stream the model output as it arrives;
+* the final ``done`` frame carries ``text``, ``citations``, ``sources``, and
+  ``not_found``. When an answer cited none of the retrieved passages it is
+  replaced by the fixed not-found message, so ``done.text`` is authoritative
+  and is what the thread stores.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +21,9 @@ from fastapi.responses import Response, StreamingResponse
 from starlette.concurrency import iterate_in_threadpool
 
 from ...llm.base import Message
+from ...rag.embeddings import EmbeddingPipeline
+from ...rag.retriever import Retriever
+from ...rag.store import ChunkStore
 from ...services.chat import stream_chat
 from ...storage.repositories import AnalysisRepository, ChatRepository
 from ..deps import DatabaseDep, RouterDep
@@ -52,6 +65,19 @@ def _require_report(database: DatabaseDep, analysis_id: str):  # type: ignore[no
             details={"status": record.status},
         )
     return report
+
+
+def build_retriever(database: DatabaseDep, llm: RouterDep) -> Retriever:
+    """Retrieval over the chunks indexed for an analysis.
+
+    Built per request because the router holds the configured model and the
+    cache is per pipeline, not per process. An analysis without an index simply
+    retrieves nothing and chat reports not-found rather than inventing an answer.
+    """
+    return Retriever(
+        ChunkStore(database),
+        embeddings=EmbeddingPipeline(llm),
+    )
 
 
 def _title_for(message: str) -> str:
@@ -104,9 +130,12 @@ def chat(
             },
         )
         answer: list[str] = []
+        final_text: str | None = None
         usage: dict[str, Any] = {}
         error: str | None = None
         citations: list[str] = []
+        sources: list[dict[str, Any]] = []
+        not_found = False
         finish_reason: str | None = None
 
         for event in stream_chat(
@@ -114,6 +143,7 @@ def chat(
             history,
             question,
             router=llm,
+            retriever=build_retriever(database, llm),
         ):
             if event.type == "token":
                 answer.append(event.text)
@@ -128,10 +158,17 @@ def chat(
             elif event.type == "done":
                 finish_reason = event.finish_reason or "stop"
                 citations = list(event.citations)
+                sources = [source.as_record() for source in event.sources]
+                not_found = event.not_found
+                if event.text:
+                    final_text = event.text
                 if event.usage is not None:
                     usage = event.usage.model_dump()
 
-        text = "".join(answer)
+        # A grounded turn that cited nothing is rewritten to the fixed
+        # not-found message at the end of the stream, so persist that instead of
+        # the ungrounded tokens the client already saw.
+        text = final_text if final_text is not None else "".join(answer)
         if text:
             with database.transaction() as session:
                 ChatRepository(session).append_message(
@@ -161,6 +198,9 @@ def chat(
                 "thread_id": thread_id,
                 "finish_reason": finish_reason,
                 "citations": citations,
+                "sources": sources,
+                "not_found": not_found,
+                "text": text,
                 "usage": usage,
             },
         )

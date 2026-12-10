@@ -430,7 +430,7 @@ def stream_chat(
                 type="done",
                 finish_reason="not_found" if not_found else "stop",
                 usage=usage,
-                citations=extract_citations(text, report),
+                citations=_citations(text, report, sources),
                 sources=sources,
                 not_found=not_found,
                 text=text,
@@ -445,7 +445,7 @@ def stream_chat(
         type="done",
         finish_reason="not_found" if not_found else "stop",
         usage=usage,
-        citations=extract_citations(text, report),
+        citations=_citations(text, report, sources),
         sources=sources,
         not_found=not_found,
         text=text,
@@ -537,6 +537,24 @@ def extract_citations(text: str, report: Report) -> tuple[str, ...]:
         candidate = token.strip(".,;:()").lower()
         if candidate in known and candidate not in found:
             found.append(candidate)
+    return tuple(found)
+
+
+def _citations(
+    text: str, report: Report, sources: Sequence[Citation]
+) -> tuple[str, ...]:
+    """Clause ids an answer cites, whichever id form the model wrote.
+
+    A model may copy the passage id it was shown (``ck_0004``) instead of the
+    clause id the report uses, so resolved sources are folded in. The result is
+    always report-level clause ids, which is what a thread stores and a UI
+    highlights.
+    """
+    found = list(extract_citations(text, report))
+    for citation in sources:
+        clause_id = (citation.clause_id or "").split(":")[-1]
+        if clause_id and clause_id not in found:
+            found.append(clause_id)
     return tuple(found)
 
 
