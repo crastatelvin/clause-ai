@@ -80,6 +80,15 @@ async function stubApi(page: Page): Promise<void> {
     const url = request.url();
     const method = request.method();
 
+    if (url.includes('/auth/bootstrap-status')) {
+      return route.fulfill({ json: { required: false } });
+    }
+    if (url.includes('/auth/me')) {
+      return route.fulfill({
+        status: 401,
+        json: { error: { code: 'AUTH_REQUIRED', message: 'Authentication required.' } },
+      });
+    }
     if (url.includes('/readyz')) return route.fulfill({ json: READINESS });
     if (url.includes('/settings')) return route.fulfill({ json: SETTINGS });
     if (url.includes('/rules')) return route.fulfill({ json: { items: [] } });

@@ -76,6 +76,8 @@ export interface RequestOptions {
   query?: Record<string, QueryValue>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Do not raise the global expired-session handler (used by the auth probe). */
+  silent401?: boolean;
 }
 
 interface ErrorEnvelope {
@@ -118,6 +120,33 @@ export class ApiError extends Error {
   get requiresPasswordChange(): boolean {
     return this.code === 'PASSWORD_CHANGE_REQUIRED';
   }
+}
+
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let lastUnauthorizedAt = 0;
+
+/**
+ * Register the single handler for an expired session.
+ *
+ * The provider uses it to clear cached data and redirect to login exactly once,
+ * even when several parallel requests fail together.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+function notifyUnauthorized(): void {
+  if (!unauthorizedHandler) return;
+  const now = Date.now();
+  if (now - lastUnauthorizedAt < 1000) return;
+  lastUnauthorizedAt = now;
+  unauthorizedHandler();
+}
+
+function isCredentialPath(path: string): boolean {
+  return path.startsWith('/auth/login') || path.startsWith('/auth/register');
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -204,6 +233,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   });
 
   if (!response.ok) {
+    // A rejected login is not an expired session; every other 401 is.
+    if (response.status === 401 && !isCredentialPath(path) && !options.silent401) {
+      notifyUnauthorized();
+    }
     throw await decodeError(response);
   }
   if (response.status === 204) {
@@ -350,6 +383,8 @@ export const authApi = {
     request<LoginResult>('/auth/login', { method: 'POST', body: input }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<Me>('/auth/me'),
+  /** Probe the session without triggering the global 401 redirect. */
+  session: () => request<Me>('/auth/me', { silent401: true }),
   deleteAccount: (password: string, confirmUsername: string) =>
     request<void>('/auth/me', {
       method: 'DELETE',

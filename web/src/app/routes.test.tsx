@@ -43,12 +43,27 @@ beforeEach(() => {
   // network during tests.
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ status: 'ready', version: 'test', checks: {} }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    ),
+    vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const path = new URL(url, 'http://localhost').pathname;
+      const json = (status: number, body: unknown) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      // A loopback install with no account: the session probe fails and the
+      // settings probe succeeds, which is what lets product pages render.
+      if (path.endsWith('/auth/me')) {
+        return Promise.resolve(
+          json(401, { error: { code: 'AUTH_REQUIRED', message: 'Authentication required.' } }),
+        );
+      }
+      if (path.endsWith('/auth/bootstrap-status')) {
+        return Promise.resolve(json(200, { required: false }));
+      }
+      if (path.endsWith('/settings')) return Promise.resolve(json(200, {}));
+      return Promise.resolve(json(200, { status: 'ready', version: 'test', checks: {} }));
+    }),
   );
 });
 

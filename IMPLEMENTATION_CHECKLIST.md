@@ -702,7 +702,7 @@ make dev
    Verify: no remote assets; all flows work.
    Commit: `M4-20: verify frontend product`
 
-- [ ] **M4-21 — Auth state, guards, and 401 handling**
+- [x] **M4-21 — Auth state, guards, and 401 handling**
    Files: `web/src/features/auth/*`, `web/src/app/guards.tsx`, `lib/api.ts`.
    Do: auth query, `RequireAuth`, `RequireAdmin`, `RedirectIfAuthed`,
    `RequireOnboarding`; 401 clears cache and redirects once; safe `next`.

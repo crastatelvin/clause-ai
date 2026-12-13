@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, parseSseStream, request } from './api';
+import { ApiError, parseSseStream, request, setUnauthorizedHandler } from './api';
 import type { SseEvent } from './api';
 
 function jsonResponse(
@@ -20,6 +20,7 @@ function fetchMock(): ReturnType<typeof vi.fn> {
 }
 
 afterEach(() => {
+  setUnauthorizedHandler(null);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -131,6 +132,51 @@ describe('error envelope mapping', () => {
     expect(error.status).toBe(502);
     expect(error.code).toBe('HTTP_ERROR');
     expect(error.message).toBe('Request failed with status 502.');
+  });
+});
+
+describe('expired session handler', () => {
+  const unauthorized = () =>
+    jsonResponse({ error: { code: 'AUTH_REQUIRED', message: 'Authentication required.' } }, 401);
+
+  it('does not treat a rejected login as an expired session', async () => {
+    const fetch = fetchMock();
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    fetch.mockResolvedValue(unauthorized());
+
+    await request('/auth/login', {
+      method: 'POST',
+      body: { identifier: 'ana', password: 'wrong' },
+    }).catch(() => undefined);
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('fires once when parallel requests all return 401', async () => {
+    const fetch = fetchMock();
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    fetch.mockResolvedValue(unauthorized());
+
+    await Promise.all([
+      request('/analyses').catch(() => undefined),
+      request('/documents').catch(() => undefined),
+      request('/settings').catch(() => undefined),
+    ]);
+
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it('stays silent for a probe marked silent401', async () => {
+    const fetch = fetchMock();
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    fetch.mockResolvedValue(unauthorized());
+
+    await request('/auth/me', { silent401: true }).catch(() => undefined);
+
+    expect(handler).not.toHaveBeenCalled();
   });
 });
 

@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-20",
+  "item": "M4-21",
   "status": "done",
-  "last_commit": "536ad15",
-  "updated_at": "2026-12-13T12:09:46Z",
+  "last_commit": "2ffd9b2",
+  "updated_at": "2026-12-13T12:24:51Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -114,8 +114,9 @@
     "M4-17",
     "M4-18",
     "M4-19",
-    "M4-20"
+    "M4-20",
+    "M4-21"
   ],
   "blocked": [],
-  "notes": "M4 frontend product verified. typecheck + build clean, 91 web unit tests, 12 Playwright e2e/responsive tests (360-1440px, axe light+dark, focus, reduced motion), and full backend gate green (ruff, mypy, 947 tests, web build, offline scan). No remote assets; only loopback API calls. Recorded in docs/VERIFICATION.md. Next: auth pages/guards from M4-21."
+  "notes": "Auth state and guards added. AuthProvider resolves session, bootstrap, and loopback via the settings probe; RequireAuth/RequireAdmin/RedirectIfAuthed/RequireOnboarding gate routes; safeNext blocks open redirects; 401 clears the query cache and redirects once. 108 web tests, 12 e2e, fast gate green."
 }
