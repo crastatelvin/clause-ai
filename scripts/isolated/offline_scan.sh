@@ -3,7 +3,9 @@
 #
 # Fails when a URL is not loopback and not an explicitly allowlisted
 # bootstrap-only download host. Documentation and model manifests are skipped:
-# they describe the system, they do not call it.
+# they describe the system, they do not call it. Tests are not scanned because
+# they deliberately contain hostile and unreachable URLs as fixtures; blocked
+# egress during test runs is M6-06's job.
 #
 # Usage: offline_scan.sh [--verbose] [path ...]
 set -uo pipefail
@@ -22,7 +24,7 @@ for arg in "$@"; do
   esac
 done
 if [ "${#TARGETS[@]}" -eq 0 ]; then
-  for d in engine api web/src scripts config deploy skill tests tools; do
+  for d in engine api web/src scripts config deploy skill tools; do
     [ -e "${ROOT}/${d}" ] && TARGETS+=("${ROOT}/${d}")
   done
 fi
@@ -33,6 +35,8 @@ ALLOW+='|^https?://github\.com/(astral-sh|ollama|ggml-org)/'
 ALLOW+='|^https?://objects\.githubusercontent\.com/'
 ALLOW+='|^https?://(docs\.)?runkiri\.com([/?#]|$)'
 ALLOW+='|^https?://(www\.)?libracoder\.com([/?#]|$)'
+# XML namespace identifiers: parsed as strings, never fetched.
+ALLOW+='|^https?://schemas\.openxmlformats\.org/'
 
 URL_RE='https?://[A-Za-z0-9][A-Za-z0-9._~:/?#@!&*+,;=%-]*'
 
