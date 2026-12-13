@@ -710,7 +710,7 @@ make dev
    redirect.
    Commit: `M4-21: add auth state and route guards`
 
-- [ ] **M4-22 — First-run and login pages**
+- [x] **M4-22 — First-run and login pages**
    Files: `web/src/pages/FirstRunPage.tsx`, `LoginPage.tsx`.
    Do: bootstrap token panel, username-or-email, show/hide password, remember me,
    lockout countdown, inline errors, `autocomplete` attributes.

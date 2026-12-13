@@ -206,6 +206,18 @@ async function decodeError(response: Response): Promise<ApiError> {
  * `204 No Content` resolves to `undefined`. A non-2xx response always throws
  * `ApiError`, so callers never need to check `response.ok` themselves.
  */
+/**
+ * Make sure a CSRF cookie exists before a login or registration POST.
+ *
+ * The double-submit check needs the readable cookie, and the login page is the
+ * first request of a fresh browser session.
+ */
+export async function ensureCsrf(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  if (readCookie(CSRF_COOKIE)) return;
+  await authApi.csrf();
+}
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };

@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-21",
+  "item": "M4-22",
   "status": "done",
-  "last_commit": "2ffd9b2",
-  "updated_at": "2026-12-13T12:24:51Z",
+  "last_commit": "fbdf245",
+  "updated_at": "2026-12-13T12:35:20Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -115,8 +115,9 @@
     "M4-18",
     "M4-19",
     "M4-20",
-    "M4-21"
+    "M4-21",
+    "M4-22"
   ],
   "blocked": [],
-  "notes": "Auth state and guards added. AuthProvider resolves session, bootstrap, and loopback via the settings probe; RequireAuth/RequireAdmin/RedirectIfAuthed/RequireOnboarding gate routes; safeNext blocks open redirects; 401 clears the query cache and redirects once. 108 web tests, 12 e2e, fast gate green."
+  "notes": "First-run and login pages added: bootstrap-token admin creation with one-time recovery codes and download, username-or-email login with show/hide, remember me, inline errors, 429 lockout countdown, and safe next routing. Adds ensureCsrf and auth styles. 114 web tests, 12 e2e, fast gate green."
 }

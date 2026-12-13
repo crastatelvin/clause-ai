@@ -9,6 +9,8 @@ import AnalysisPage from '../pages/AnalysisPage';
 import ComparePage from '../pages/ComparePage';
 import SettingsPage from '../pages/SettingsPage';
 import OnboardingPage from '../pages/OnboardingPage';
+import FirstRunPage from '../pages/FirstRunPage';
+import LoginPage from '../pages/LoginPage';
 
 /**
  * Route table.
@@ -101,7 +103,7 @@ export const routes = [
         // Forms that make no sense once signed in.
         element: <RedirectIfAuthed />,
         children: [
-          { path: 'login', element: page('Sign in', 'Authenticate to this local install.') },
+          { path: 'login', element: <LoginPage /> },
           {
             path: 'register',
             element: page('Register', 'Join this install with an invite code.'),
@@ -118,7 +120,7 @@ export const routes = [
       },
       {
         path: 'first-run',
-        element: page('First run', 'Create the first administrator for this install.'),
+        element: <FirstRunPage />,
       },
       {
         path: 'onboarding',
