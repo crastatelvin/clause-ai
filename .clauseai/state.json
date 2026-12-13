@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-12",
+  "item": "M4-13",
   "status": "done",
-  "last_commit": "ce856a6",
-  "updated_at": "2026-12-13T10:48:56Z",
+  "last_commit": "042b545",
+  "updated_at": "2026-12-13T11:04:12Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -106,8 +106,9 @@
     "M4-09",
     "M4-10",
     "M4-11",
-    "M4-12"
+    "M4-12",
+    "M4-13"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Grounded chat tab: incremental SSE tokens, authoritative done-frame rewrite, stop, regenerate, copy, citation chips that locate the clause in the document, suggestions, usage badge, and retry on error. 60 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Compare page: pick two completed analyses (URL-backed), score delta, new/resolved/severity-changed risks matched by rule, and added/closed protection gaps. Pure diff mirrors the engine. 66 web tests pass. Backend gate green."
 }

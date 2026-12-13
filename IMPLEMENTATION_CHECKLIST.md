@@ -655,7 +655,7 @@ make dev
    Verify: stream renders incrementally; citation click scrolls document; error retry.
    Commit: `M4-12: add grounded chat UI`
 
-- [ ] **M4-13 — Compare page**
+- [x] **M4-13 — Compare page**
    Files: `web/src/pages/ComparePage.tsx`, `features/compare/*`.
    Do: select two analyses, side-by-side diff, risk delta.
    Verify: new/resolved risks render; empty state.

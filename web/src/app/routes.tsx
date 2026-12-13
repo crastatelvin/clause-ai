@@ -4,6 +4,7 @@ import DevUiPage from '../pages/DevUiPage';
 import LibraryPage from '../pages/LibraryPage';
 import UploadPage from '../pages/UploadPage';
 import AnalysisPage from '../pages/AnalysisPage';
+import ComparePage from '../pages/ComparePage';
 
 /**
  * Route table.
@@ -80,7 +81,7 @@ export const routes = [
           },
           {
             path: 'compare',
-            element: page('Compare', 'Compare two analyses side by side.'),
+            element: <ComparePage />,
           },
           {
             path: 'account',
