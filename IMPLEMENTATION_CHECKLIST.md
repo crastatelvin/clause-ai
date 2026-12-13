@@ -637,7 +637,7 @@ make dev
    Verify: renders golden report; no NaN/undefined.
    Commit: `M4-09: add analysis overview`
 
-- [ ] **M4-10 — Findings tab**
+- [x] **M4-10 — Findings tab**
    Files: `features/findings/*`.
    Do: filters, search, sort, risk cards, evidence, confidence, locate.
    Verify: filter by severity; locate emits span; keyboard expand.

@@ -4,6 +4,7 @@ import { Button, Card, CardBody, EmptyState, ProgressBar, Skeleton, Tabs } from 
 import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHeader';
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
 import { OverviewTab } from '../features/analysis/OverviewTab';
+import { FindingsTab } from '../features/findings/FindingsTab';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
 import type { AnalysisOptions, Report } from '../lib/types';
@@ -140,7 +141,13 @@ export default function AnalysisPage() {
           onChange={goToTab}
           items={tabItems(report)}
         >
-          {tab === 'overview' ? <OverviewTab report={report} /> : <TabPlaceholder tab={tab} />}
+          {tab === 'overview' ? (
+            <OverviewTab report={report} />
+          ) : tab === 'findings' ? (
+            <FindingsTab analysisId={report.analysis_id} findings={report.risks} />
+          ) : (
+            <TabPlaceholder tab={tab} />
+          )}
         </Tabs>
 
         <p className="analysis-page__provenance mono">

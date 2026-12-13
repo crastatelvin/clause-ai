@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-09",
+  "item": "M4-10",
   "status": "done",
-  "last_commit": "b8c7f83",
-  "updated_at": "2026-12-13T10:09:04Z",
+  "last_commit": "8042185",
+  "updated_at": "2026-12-13T10:19:58Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -103,8 +103,9 @@
     "M4-06",
     "M4-07",
     "M4-08",
-    "M4-09"
+    "M4-09",
+    "M4-10"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Overview tab: SVG risk gauge, dimension radar with bar fallback, severity counts, missing protections with suggested clauses, narrative with disabled/error states, and coverage. Rendered against the frozen golden NDA report with no NaN/undefined. 45 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Findings explorer with severity/dimension filters, text search, sorting, native disclosure cards, evidence with confidence and source, and a locate event carrying the exact character span for the document viewer. 50 web tests pass. Backend gate green."
 }

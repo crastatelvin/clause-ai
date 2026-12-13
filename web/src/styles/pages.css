@@ -739,3 +739,139 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Findings ---------- */
+
+.findings__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.findings__search {
+  flex: 1 1 220px;
+}
+
+.findings__search .input {
+  width: 100%;
+}
+
+.findings__count {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  margin-bottom: var(--space-3);
+}
+
+.findings__list {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.finding-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.finding-card[open] {
+  box-shadow: var(--shadow-sm);
+}
+
+.finding-card__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.finding-card__summary::-webkit-details-marker {
+  display: none;
+}
+
+.finding-card__summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--ink-faint);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.finding-card[open] .finding-card__summary::after {
+  transform: rotate(180deg);
+}
+
+.finding-card__name {
+  font-weight: var(--weight-medium);
+}
+
+.finding-card__dimension {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.finding-card__confidence,
+.finding-card__source {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+.finding-card__source {
+  margin-left: 0;
+}
+
+.finding-card__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-faint);
+  padding-top: var(--space-3);
+}
+
+.finding-card__evidence {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--border-strong);
+  background: var(--bg-subtle);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.finding-card__evidence-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+.finding-card__text {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-soft);
+}
+
+.finding-card__recommendation {
+  color: var(--ink);
+}
+
+.finding-card__basis {
+  color: var(--ink-muted);
+}
+
+.finding-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
