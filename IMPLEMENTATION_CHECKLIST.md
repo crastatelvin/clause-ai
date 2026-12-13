@@ -742,7 +742,7 @@ make dev
    token shown once; delete confirmation requires username.
    Commit: `M4-25: add account and security settings`
 
-- [ ] **M4-26 — Auth UI tests and accessibility**
+- [x] **M4-26 — Auth UI tests and accessibility**
    Files: `web/src/features/auth/*.test.tsx`, `web/e2e/auth.spec.ts`.
    Do: validation, lockout countdown, recovery acknowledgement, guards, 401
    redirect, a11y (labels, focus, `aria-live`).

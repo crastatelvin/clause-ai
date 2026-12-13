@@ -1,35 +1,20 @@
 import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ApiError, authApi, ensureCsrf } from '../lib/api';
 import { useAuth } from '../features/auth/AuthProvider';
 import { AuthFrame } from '../features/auth/AuthFrame';
 import { PasswordField } from '../features/auth/PasswordField';
+import { RecoveryCodes } from '../features/auth/RecoveryCodes';
 
 interface CreatedAdmin {
   username: string;
   recoveryCodes: string[];
 }
 
-function downloadCodes(username: string, codes: string[]) {
-  const body = [
-    `ClauseAI recovery codes for ${username}`,
-    '',
-    'Each code works once. Store them somewhere safe and offline.',
-    '',
-    ...codes,
-    '',
-  ].join('\n');
-  const blob = new Blob([body], { type: 'text/plain' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `clauseai-recovery-${username}.txt`;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function FirstRunPage() {
   const { bootstrapRequired } = useAuth();
+  const queryClient = useQueryClient();
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -75,6 +60,8 @@ export default function FirstRunPage() {
         accept_disclaimer: accepted,
       });
       setCreated({ username: result.user.username, recoveryCodes: result.recovery_codes });
+      // The install is no longer in bootstrap mode; let the login page render.
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'bootstrap-status'] });
     } catch (caught) {
       const apiError = caught instanceof ApiError ? caught : null;
       const detail = apiError?.details?.problems;
@@ -94,23 +81,7 @@ export default function FirstRunPage() {
         title="Administrator created"
         lede="Save these recovery codes now. They are shown once and cannot be retrieved later."
       >
-        <div className="auth-done">
-          <pre className="auth-codes" aria-label="Recovery codes">
-            {created.recoveryCodes.join('\n')}
-          </pre>
-          <div className="auth-meta">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => downloadCodes(created.username, created.recoveryCodes)}
-            >
-              Download codes
-            </button>
-            <Link className="btn btn-primary" to="/login">
-              Continue to sign in
-            </Link>
-          </div>
-        </div>
+        <RecoveryCodes username={created.username} codes={created.recoveryCodes} />
       </AuthFrame>
     );
   }

@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-25",
+  "item": "M4-26",
   "status": "done",
-  "last_commit": "a662fe1",
-  "updated_at": "2026-12-13T13:03:26Z",
+  "last_commit": "f32b1bd",
+  "updated_at": "2026-12-13T13:15:20Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -119,8 +119,9 @@
     "M4-22",
     "M4-23",
     "M4-24",
-    "M4-25"
+    "M4-25",
+    "M4-26"
   ],
   "blocked": [],
-  "notes": "Account page: profile edit, password change (server rotates the current session and revokes the others), recovery-code status/regeneration with one-time codes, session list with per-session and revoke-all, API tokens with copy-once and scopes, and a delete-account danger zone that requires the exact username. 127 web tests, 12 e2e, fast gate green."
+  "notes": "Auth UI covered end to end: 18 Playwright tests including guards/next redirect, first-run admin creation with recovery acknowledgement, wrong-password and lockout countdown, keyboard-only sign-in, and axe checks on login and first-run. 127 web unit tests. Fixed first-run bootstrap cache invalidation and a token-path contrast issue found by axe. Fast gate green; M4 complete."
 }
