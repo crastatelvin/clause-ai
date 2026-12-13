@@ -619,7 +619,7 @@ make dev
    Verify: mock API renders rows; filter changes query; delete confirms.
    Commit: `M4-06: add analysis library`
 
-- [ ] **M4-07 — Upload page**
+- [x] **M4-07 — Upload page**
    Files: `web/src/pages/UploadPage.tsx`, `features/upload/*`.
    Do: dropzone, validation, options (depth/jurisdiction/language/model), progress, recent.
    Verify: file select → create analysis → navigate; invalid type shows error.

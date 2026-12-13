@@ -2,6 +2,7 @@ import { Link, Outlet, useRouteError } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import DevUiPage from '../pages/DevUiPage';
 import LibraryPage from '../pages/LibraryPage';
+import UploadPage from '../pages/UploadPage';
 
 /**
  * Route table.
@@ -66,7 +67,7 @@ export const routes = [
           },
           {
             path: 'upload',
-            element: page('New analysis', 'Upload a contract to analyze locally.'),
+            element: <UploadPage />,
           },
           {
             path: 'analysis/:analysisId',

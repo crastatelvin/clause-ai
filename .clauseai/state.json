@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-06",
+  "item": "M4-07",
   "status": "done",
-  "last_commit": "e07a721",
-  "updated_at": "2026-12-13T09:31:58Z",
+  "last_commit": "fbfe638",
+  "updated_at": "2026-12-13T09:44:58Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -100,8 +100,9 @@
     "M4-03",
     "M4-04",
     "M4-05",
-    "M4-06"
+    "M4-06",
+    "M4-07"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Library page lists analyses with document names, server-side status filter and pagination, sorting, filename search, loading/empty/error states, and confirmed delete. 34 web tests pass including mock-API render, filter query change, and delete confirmation. Backend gate green."
+  "notes": "M4 in progress. Upload page with accessible dropzone, client-side type/size validation, depth/jurisdiction/language/model options, staged progress, recent documents, and upload-then-queue navigation to the analysis. 37 web tests pass. Backend gate green."
 }
