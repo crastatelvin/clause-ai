@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from '../components/ui';
+import { useTheme } from './ThemeProvider';
 
 interface Command {
   id: string;
   label: string;
-  path: string;
+  path?: string;
+  action?: () => void;
 }
 
-const COMMANDS: Command[] = [
+const NAVIGATION: Command[] = [
   { id: 'library', label: 'Go to Library', path: '/library' },
   { id: 'upload', label: 'New analysis', path: '/upload' },
   { id: 'compare', label: 'Compare analyses', path: '/compare' },
   { id: 'settings', label: 'Open Settings', path: '/settings' },
   { id: 'account', label: 'Open Account', path: '/account' },
+  { id: 'onboarding', label: 'Open setup wizard', path: '/onboarding' },
   { id: 'about', label: 'About ClauseAI', path: '/about' },
 ];
 
@@ -29,15 +32,25 @@ export interface CommandPaletteProps {
  */
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const commands = useMemo<Command[]>(() => {
+    const themeCommand: Command = {
+      id: 'theme',
+      label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      action: toggleTheme,
+    };
+    return [...NAVIGATION, themeCommand];
+  }, [theme, toggleTheme]);
+
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return COMMANDS;
-    return COMMANDS.filter((command) => command.label.toLowerCase().includes(needle));
-  }, [query]);
+    if (!needle) return commands;
+    return commands.filter((command) => command.label.toLowerCase().includes(needle));
+  }, [commands, query]);
 
   useEffect(() => {
     if (!open) {
@@ -52,7 +65,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   const choose = (command: Command | undefined): void => {
     if (!command) return;
-    navigate(command.path);
+    if (command.action) command.action();
+    else if (command.path) navigate(command.path);
     onClose();
   };
 

@@ -673,7 +673,7 @@ make dev
    Verify: full flow with mock API; refresh resumes; skip lands rules-only.
    Commit: `M4-15: add web onboarding wizard`
 
-- [ ] **M4-16 — Toasts, skeletons, errors, command palette**
+- [x] **M4-16 — Toasts, skeletons, errors, command palette**
    Files: `components/ui/Toast*`, `CommandPalette.tsx`, `ErrorState.tsx`.
    Do: global toast API, loading skeletons, retry actions, `Ctrl/Cmd+K`.
    Verify: keyboard open/close; toast on export success/failure.

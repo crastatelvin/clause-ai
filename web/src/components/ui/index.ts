@@ -9,6 +9,8 @@ export type { TabItem, TabsProps } from './Tabs';
 export { Dialog } from './Dialog';
 export type { DialogProps } from './Dialog';
 export { EmptyState, Skeleton } from './Feedback';
+export { ErrorState } from './ErrorState';
+export type { ErrorStateProps } from './ErrorState';
 export type { EmptyStateProps, SkeletonProps } from './Feedback';
 export { ProgressBar, ToastItem } from './Toast';
 export type { ProgressBarProps, ToastItemProps, ToastTone } from './Toast';

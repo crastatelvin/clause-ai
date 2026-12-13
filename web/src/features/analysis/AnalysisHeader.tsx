@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Badge, Button, SeverityBadge } from '../../components/ui';
+import { useToast } from '../../app/ToastProvider';
 import type { Report, RiskLevel } from '../../lib/types';
-import { analysesApi } from '../../lib/api';
+import { downloadReport } from './export';
+import { EXPORT_FORMATS, type ExportFormat } from './types';
 
 export interface AnalysisHeaderProps {
   report: Report;
@@ -33,20 +36,28 @@ function formatDate(value: string): string {
   });
 }
 
-const EXPORT_FORMATS = [
-  { format: 'pdf', label: 'PDF' },
-  { format: 'docx', label: 'DOCX' },
-  { format: 'md', label: 'Markdown' },
-  { format: 'json', label: 'JSON' },
-] as const;
-
 /**
  * Sticky report header: score, level, provenance, and the primary actions.
- * Export uses real download links so the browser handles the file.
+ * Exports fetch the rendered file and toast the outcome, so a failed export is
+ * reported instead of silently opening an error page.
  */
 export function AnalysisHeader({ report, onRerun, rerunning }: AnalysisHeaderProps) {
+  const toast = useToast();
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const score = report.risk_score;
   const severity = levelToSeverity(score.level);
+
+  const exportAs = async (format: ExportFormat): Promise<void> => {
+    setExporting(format);
+    try {
+      await downloadReport(report.analysis_id, format);
+      toast.push(`${format.toUpperCase()} export ready.`, { tone: 'success' });
+    } catch {
+      toast.push(`The ${format.toUpperCase()} export failed.`, { tone: 'error' });
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <header className="analysis-header">
@@ -75,14 +86,16 @@ export function AnalysisHeader({ report, onRerun, rerunning }: AnalysisHeaderPro
       <div className="analysis-header__actions">
         <div className="analysis-header__exports">
           {EXPORT_FORMATS.map((item) => (
-            <a
+            <Button
               key={item.format}
-              className="ui-btn ui-btn--ghost ui-btn--sm"
-              href={analysesApi.exportUrl(report.analysis_id, item.format)}
-              download
+              variant="ghost"
+              size="sm"
+              loading={exporting === item.format}
+              disabled={exporting !== null && exporting !== item.format}
+              onClick={() => void exportAs(item.format)}
             >
               {item.label}
-            </a>
+            </Button>
           ))}
         </div>
         <Button variant="secondary" size="sm" loading={rerunning} onClick={onRerun}>

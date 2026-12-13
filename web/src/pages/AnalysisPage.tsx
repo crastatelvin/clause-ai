@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, CardBody, EmptyState, ProgressBar, Skeleton, Tabs } from '../components/ui';
+import {
+  Card,
+  CardBody,
+  EmptyState,
+  ErrorState,
+  ProgressBar,
+  Skeleton,
+  Tabs,
+} from '../components/ui';
 import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHeader';
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
 import { OverviewTab } from '../features/analysis/OverviewTab';
@@ -84,15 +92,11 @@ export default function AnalysisPage() {
     const message =
       error instanceof ApiError ? error.message : 'The analysis could not be loaded.';
     return (
-      <EmptyState
-        tone="error"
+      <ErrorState
         title="Could not load the analysis"
         body={message}
-        action={
-          <Button variant="primary" onClick={() => void query.refetch()}>
-            Retry
-          </Button>
-        }
+        retrying={query.isFetching}
+        onRetry={() => void query.refetch()}
       />
     );
   }

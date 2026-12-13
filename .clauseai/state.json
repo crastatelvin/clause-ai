@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-15",
+  "item": "M4-16",
   "status": "done",
-  "last_commit": "ee56835",
-  "updated_at": "2026-12-13T11:25:00Z",
+  "last_commit": "da87c44",
+  "updated_at": "2026-12-13T11:33:22Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -109,8 +109,9 @@
     "M4-12",
     "M4-13",
     "M4-14",
-    "M4-15"
+    "M4-15",
+    "M4-16"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Onboarding wizard with stepper, detection, runtime, models, defaults, access, smoke test, and completion; resumes at the first incomplete step; skip applies rules-only defaults (fast depth) and completes. Automatic first-run redirect waits for the auth guards in M4-21. 74 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Shared ErrorState with retry, toast-backed report exports (success and failure), and command-palette actions including theme toggle; Ctrl/Cmd+K open/close covered by shell tests. 76 web tests pass. Backend gate green."
 }
