@@ -124,3 +124,142 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- App primitives (M4-03) ----------
+   These cover the provider layer only. The full design system replaces them
+   with tokens and components in M4-04. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--ink-muted);
+}
+
+.btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+.btn-primary:hover {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.placeholder-page,
+.error-boundary {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 5rem 1.5rem;
+}
+
+.placeholder-page h1,
+.error-boundary h1 {
+  font-size: 2rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.placeholder-body,
+.error-boundary p {
+  color: var(--ink-muted);
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
+}
+
+.error-boundary-detail {
+  display: block;
+  padding: 0.75rem;
+  border: 1px solid var(--red-border);
+  border-radius: 6px;
+  background: var(--red-light);
+  color: var(--red);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 1.25rem;
+}
+
+.error-boundary-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* Toasts are fixed bottom-right and never cover the composer. */
+.toast-viewport {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+.toast-info {
+  border-left-color: var(--blue);
+}
+
+.toast-success {
+  border-left-color: var(--green);
+}
+
+.toast-warning {
+  border-left-color: var(--amber);
+}
+
+.toast-error {
+  border-left-color: var(--red);
+}
+
+.toast-message {
+  flex: 1;
+  line-height: 1.45;
+}
+
+.toast-dismiss {
+  color: var(--ink-muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.toast-dismiss:hover {
+  color: var(--ink);
+}

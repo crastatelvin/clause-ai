@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-02",
+  "item": "M4-03",
   "status": "done",
-  "last_commit": "6740095",
-  "updated_at": "2026-12-13T08:39:38Z",
+  "last_commit": "eece6a5",
+  "updated_at": "2026-12-13T08:52:09Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -96,8 +96,9 @@
     "M3-16",
     "M3-17",
     "M4-01",
-    "M4-02"
+    "M4-02",
+    "M4-03"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Typed API client and wire types in web/src/lib (fetch wrapper with the standard error envelope, CSRF double-submit header, credentialed same-origin requests, typed resource groups, and an SSE parser). Vitest added project-locally with 9 mock-fetch tests for error mapping and SSE framing. Backend gate green: 947 tests."
+  "notes": "M4 in progress. App layer added: React Router route table with placeholder pages, TanStack Query client with retry policy and shared cache keys, toast queue, error boundary, and a composed AppProviders stack. 25 web tests pass (API client + route rendering). Backend gate green: 947 tests."
 }

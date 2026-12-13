@@ -595,7 +595,7 @@ make dev
    Verify: typecheck; mock fetch test for error mapping.
    Commit: `M4-02: add typed API client`
 
-- [ ] **M4-03 — Router, query, and app providers**
+- [x] **M4-03 — Router, query, and app providers**
    Files: `web/src/app/*`.
    Do: React Router, TanStack Query, theme, toasts, error boundary.
    Verify: routes render; query devtools optional; no console errors.
