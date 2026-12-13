@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-05",
+  "item": "M4-06",
   "status": "done",
-  "last_commit": "9da7546",
-  "updated_at": "2026-12-13T09:19:51Z",
+  "last_commit": "e07a721",
+  "updated_at": "2026-12-13T09:31:58Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -99,8 +99,9 @@
     "M4-02",
     "M4-03",
     "M4-04",
-    "M4-05"
+    "M4-05",
+    "M4-06"
   ],
   "blocked": [],
-  "notes": "M4 in progress. App shell with sidebar navigation, sticky topbar carrying engine readiness, offline badge, and theme toggle, responsive off-canvas drawer, skip link, and Ctrl/Cmd+K command palette. 30 web tests pass (shell drawer, palette open/close, route render). Backend gate green."
+  "notes": "M4 in progress. Library page lists analyses with document names, server-side status filter and pagination, sorting, filename search, loading/empty/error states, and confirmed delete. 34 web tests pass including mock-API render, filter query change, and delete confirmation. Backend gate green."
 }

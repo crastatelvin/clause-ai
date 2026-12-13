@@ -613,7 +613,7 @@ make dev
    Verify: responsive collapse; keyboard navigation works.
    Commit: `M4-05: add responsive app shell`
 
-- [ ] **M4-06 — Library page**
+- [x] **M4-06 — Library page**
    Files: `web/src/pages/LibraryPage.tsx`, `features/library/*`.
    Do: list, search, filters, sort, pagination, empty/error, delete.
    Verify: mock API renders rows; filter changes query; delete confirms.

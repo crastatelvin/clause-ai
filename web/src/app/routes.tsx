@@ -1,6 +1,7 @@
 import { Link, Outlet, useRouteError } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import DevUiPage from '../pages/DevUiPage';
+import LibraryPage from '../pages/LibraryPage';
 
 /**
  * Route table.
@@ -58,10 +59,10 @@ export const routes = [
         // Product surface: everything here gets navigation and the topbar.
         element: <AppShell />,
         children: [
-          { index: true, element: page('Library', 'Your analyses will live here.') },
+          { index: true, element: <LibraryPage /> },
           {
             path: 'library',
-            element: page('Library', 'Your analyses will live here.'),
+            element: <LibraryPage />,
           },
           {
             path: 'upload',
