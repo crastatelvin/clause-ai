@@ -89,6 +89,11 @@
   filter: brightness(1.08);
 }
 
+/* White on the bright dark-theme red would be under 3:1; use ink instead. */
+:root[data-theme='dark'] .ui-btn--danger {
+  color: #14110e;
+}
+
 .ui-btn--block {
   width: 100%;
 }

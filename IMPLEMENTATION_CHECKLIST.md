@@ -679,7 +679,7 @@ make dev
    Verify: keyboard open/close; toast on export success/failure.
    Commit: `M4-16: add product feedback and command palette`
 
-- [ ] **M4-17 — Responsive and accessibility pass**
+- [x] **M4-17 — Responsive and accessibility pass**
    Files: `web/src/styles/*`, components.
    Do: 360/768/1024/1440 layouts; focus rings; ARIA; reduced motion; contrast.
    Verify: Playwright viewports; axe no serious issues.

@@ -17,7 +17,8 @@
 
   --ink: #1a1410;
   --ink-muted: #6b5d4f;
-  --ink-faint: #c4b8a8;
+  /* Darkened from the original hairline tone so 12px hints reach 4.5:1. */
+  --ink-faint: #75675a;
   --ink-soft: #2c2017;
 
   --red: #c0392b;
@@ -25,21 +26,21 @@
   --red-border: rgba(192, 57, 43, 0.2);
   --red-strong: rgba(192, 57, 43, 0.35);
 
-  --orange: #d35400;
+  --orange: #b8460a;
   --orange-light: #fef5ed;
-  --orange-border: rgba(211, 84, 0, 0.2);
+  --orange-border: rgba(184, 70, 10, 0.2);
 
-  --amber: #b7770d;
+  --amber: #8a5a06;
   --amber-light: #fefbf0;
-  --amber-border: rgba(183, 119, 13, 0.2);
+  --amber-border: rgba(138, 90, 6, 0.2);
 
   --blue: #1a5276;
   --blue-light: #eaf2fb;
   --blue-border: rgba(26, 82, 118, 0.2);
 
-  --green: #1e8449;
+  --green: #1b6b3d;
   --green-light: #eafaf1;
-  --green-border: rgba(30, 132, 73, 0.2);
+  --green-border: rgba(27, 107, 61, 0.2);
 
   --border: rgba(26, 20, 16, 0.1);
   --border-strong: rgba(26, 20, 16, 0.2);
@@ -65,7 +66,8 @@
 
   --ink: #f5ede0;
   --ink-muted: #a89a87;
-  --ink-faint: #5a4f42;
+  /* Light enough to keep 12px hints readable on the espresso surfaces. */
+  --ink-faint: #9c8c78;
   --ink-soft: #e8ddc9;
 
   --red: #f15f4c;
