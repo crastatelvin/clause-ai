@@ -1,0 +1,112 @@
+/* ============================================================
+   ClauseAI design tokens
+   The cream/espresso palette, serif + mono type pairing, and the
+   dotted-paper texture carried over from the original identity.
+   One source of truth for colour; spacing/scale grows in M4-04.
+   ============================================================ */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f5f0e8;
+  --bg-card: #faf7f2;
+  --bg-elevated: #ffffff;
+  --bg-subtle: rgba(26, 20, 16, 0.04);
+  --bg-input: #ffffff;
+
+  --ink: #1a1410;
+  --ink-muted: #6b5d4f;
+  --ink-faint: #c4b8a8;
+  --ink-soft: #2c2017;
+
+  --red: #c0392b;
+  --red-light: #fdf2f0;
+  --red-border: rgba(192, 57, 43, 0.2);
+  --red-strong: rgba(192, 57, 43, 0.35);
+
+  --orange: #d35400;
+  --orange-light: #fef5ed;
+  --orange-border: rgba(211, 84, 0, 0.2);
+
+  --amber: #b7770d;
+  --amber-light: #fefbf0;
+  --amber-border: rgba(183, 119, 13, 0.2);
+
+  --blue: #1a5276;
+  --blue-light: #eaf2fb;
+  --blue-border: rgba(26, 82, 118, 0.2);
+
+  --green: #1e8449;
+  --green-light: #eafaf1;
+  --green-border: rgba(30, 132, 73, 0.2);
+
+  --border: rgba(26, 20, 16, 0.1);
+  --border-strong: rgba(26, 20, 16, 0.2);
+  --border-faint: rgba(26, 20, 16, 0.06);
+
+  --shadow: 0 2px 20px rgba(26, 20, 16, 0.08);
+  --shadow-lg: 0 8px 40px rgba(26, 20, 16, 0.12);
+
+  --user-msg-bg: #1a1410;
+  --user-msg-fg: #f5f0e8;
+
+  --dot-fill: #e8e0d0;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #14110e;
+  --bg-card: #1c1813;
+  --bg-elevated: #25201a;
+  --bg-subtle: rgba(245, 237, 224, 0.04);
+  --bg-input: #1c1813;
+
+  --ink: #f5ede0;
+  --ink-muted: #a89a87;
+  --ink-faint: #5a4f42;
+  --ink-soft: #e8ddc9;
+
+  --red: #f15f4c;
+  --red-light: rgba(241, 95, 76, 0.12);
+  --red-border: rgba(241, 95, 76, 0.35);
+  --red-strong: rgba(241, 95, 76, 0.5);
+
+  --orange: #f39c4f;
+  --orange-light: rgba(243, 156, 79, 0.12);
+  --orange-border: rgba(243, 156, 79, 0.35);
+
+  --amber: #e0b040;
+  --amber-light: rgba(224, 176, 64, 0.12);
+  --amber-border: rgba(224, 176, 64, 0.35);
+
+  --blue: #5ba8d9;
+  --blue-light: rgba(91, 168, 217, 0.12);
+  --blue-border: rgba(91, 168, 217, 0.35);
+
+  --green: #4ecb7e;
+  --green-light: rgba(78, 203, 126, 0.12);
+  --green-border: rgba(78, 203, 126, 0.35);
+
+  --border: rgba(245, 237, 224, 0.1);
+  --border-strong: rgba(245, 237, 224, 0.2);
+  --border-faint: rgba(245, 237, 224, 0.05);
+
+  --shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.65);
+
+  --user-msg-bg: #f5ede0;
+  --user-msg-fg: #14110e;
+
+  --dot-fill: #2a2319;
+}
+
+/* Type: the identity pairs a technical serif for prose with a geometric
+   sans for UI chrome and a monospace for ids, offsets, and scores.
+   Font files are bundled locally through @fontsource (see main.tsx). */
+:root {
+  --font-ui: 'Syne', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'IBM Plex Serif', ui-serif, Georgia, serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+}

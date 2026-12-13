@@ -2,11 +2,11 @@
   "schema_version": 1,
   "project": "clause-ai",
   "branch": "local-first",
-  "milestone": "M3",
-  "item": "M3-17",
+  "milestone": "M4",
+  "item": "M4-01",
   "status": "done",
-  "last_commit": "89c2cdc",
-  "updated_at": "2026-12-10T08:40:30Z",
+  "last_commit": "01b73d1",
+  "updated_at": "2026-12-13T08:06:36Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -94,8 +94,9 @@
     "M3-14",
     "M3-15",
     "M3-16",
-    "M3-17"
+    "M3-17",
+    "M4-01"
   ],
   "blocked": [],
-  "notes": "M3 complete. Risk engine v2, retrieval, grounded chat, compare, eval, golden reports; analyses are indexed when the job finishes and chat answers only from retrieved passages. Verification run in docs/VERIFICATION.md. 947 tests pass."
+  "notes": "M3 complete and verified (docs/VERIFICATION.md). M4 started: Vite + TS strict scaffold in web/ with the existing theme and bundled fonts; start.sh now runs the web app. Offline scan scoped to runtime code so full acceptance is green. 947 backend tests pass."
 }

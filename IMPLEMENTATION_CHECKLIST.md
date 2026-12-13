@@ -583,7 +583,7 @@ make dev
 
 ## M4 — Frontend product
 
-- [ ] **M4-01 — Vite + TypeScript scaffold**
+- [x] **M4-01 — Vite + TypeScript scaffold**
    Files: `web/package.json`, `web/vite.config.ts`, `web/tsconfig*.json`, `web/index.html`, `web/src/main.tsx`.
    Do: React + TS strict; port theme init; local fonts.
    Verify: `pnpm build` succeeds; `grep -R "fonts.googleapis" web/src web/index.html` → none.

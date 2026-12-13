@@ -115,15 +115,25 @@ start_api() {
 start_web() {
   local pidf="${CLAUSE_RUN_DIR}/web.pid"
   if pid_alive "$pidf"; then log "web already running (pid $(pid_of "$pidf"))"; return; fi
-  if [ ! -d "${ROOT}/frontend/node_modules" ]; then log "web deps missing (run npm install in frontend/)"; return; fi
+  if [ ! -d "${ROOT}/web/node_modules" ]; then log "web deps missing (run pnpm install in web/)"; return; fi
   log "starting web on 127.0.0.1:${CLAUSE_WEB_PORT}"
+
+  # Prefer pnpm when it really runs (the isolated PATH may carry a broken
+  # shim), otherwise npm; both resolve to the scripts in web/package.json.
+  local -a runner
+  if command -v pnpm >/dev/null 2>&1 && pnpm --version >/dev/null 2>&1; then
+    runner=(pnpm --dir "${ROOT}/web")
+  else
+    runner=(npm --prefix "${ROOT}/web" run)
+  fi
+
   if [ "$DRY_RUN" -eq 0 ]; then
-    HOST=127.0.0.1 PORT="$CLAUSE_WEB_PORT" BROWSER=none \
-      detach npm --prefix "${ROOT}/frontend" start \
+    CLAUSE_WEB_HOST=127.0.0.1 CLAUSE_WEB_PORT="$CLAUSE_WEB_PORT" BROWSER=none \
+      detach "${runner[@]}" dev \
       >"${CLAUSE_LOG_DIR}/web.log" 2>&1 &
     echo $! >"$pidf"
   else
-    printf '  + HOST=127.0.0.1 PORT=%s npm --prefix %s/frontend start\n' "$CLAUSE_WEB_PORT" "$ROOT"
+    printf '  + %s dev (CLAUSE_WEB_PORT=%s)\n' "${runner[*]}" "$CLAUSE_WEB_PORT"
   fi
   if wait_http "http://127.0.0.1:${CLAUSE_WEB_PORT}/"; then log "web ready"; else log "web not ready"; fi
 }
