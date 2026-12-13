@@ -726,7 +726,7 @@ make dev
    cannot continue without acknowledgement.
    Commit: `M4-23: add registration and recovery-code UI`
 
-- [ ] **M4-24 — Forgot and reset password**
+- [x] **M4-24 — Forgot and reset password**
    Files: `web/src/pages/ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`.
    Do: generic reply, recovery-code entry, new password + confirm, success state
    that returns to login.

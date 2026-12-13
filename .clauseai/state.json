@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-23",
+  "item": "M4-24",
   "status": "done",
-  "last_commit": "a334f04",
-  "updated_at": "2026-12-13T12:44:17Z",
+  "last_commit": "539aea7",
+  "updated_at": "2026-12-13T12:52:51Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -117,8 +117,9 @@
     "M4-20",
     "M4-21",
     "M4-22",
-    "M4-23"
+    "M4-23",
+    "M4-24"
   ],
   "blocked": [],
-  "notes": "Registration page with bootstrap/invite fields (invite prefilled from URL), live strength meter and checklist, disclaimer gate, and one-time recovery codes with download and required acknowledgement. 118 web tests, 12 e2e, fast gate green."
+  "notes": "Password recovery UI: generic forgot-password reply that never reveals whether an account exists, recovery-code reset with identifier prefill, client-side confirmation checks, policy problems from the server, and a success state that returns to login. 122 web tests, 12 e2e, fast gate green."
 }

@@ -8,6 +8,8 @@ import { AuthProvider } from '../features/auth/AuthProvider';
 import LoginPage from './LoginPage';
 import FirstRunPage from './FirstRunPage';
 import RegisterPage from './RegisterPage';
+import ForgotPasswordPage from './ForgotPasswordPage';
+import ResetPasswordPage from './ResetPasswordPage';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -84,6 +86,8 @@ function render(element: ReactElement, path = '/login') {
               <Route path="/login" element={element} />
               <Route path="/first-run" element={element} />
               <Route path="/register" element={element} />
+              <Route path="/forgot-password" element={element} />
+              <Route path="/reset-password" element={element} />
               <Route path="/library" element={<p>library reached</p>} />
             </Route>
           </Routes>
@@ -379,5 +383,69 @@ describe('RegisterPage', () => {
     expect(anchorClick).toHaveBeenCalled();
     delete (URL as unknown as Record<string, unknown>).createObjectURL;
     delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+  });
+});
+
+describe('ForgotPasswordPage', () => {
+  it('shows the same generic reply for any identifier', async () => {
+    installFetch({
+      '/auth/password/forgot': () =>
+        json({ message: 'If the account exists and has unused recovery codes...' }),
+    });
+    render(<ForgotPasswordPage />, '/forgot-password');
+    await settle();
+    await type('#forgot-identifier', 'nobody@example.test');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('If that account exists');
+    expect(container?.textContent).not.toContain('does not exist');
+  });
+});
+
+describe('ResetPasswordPage', () => {
+  it('reports an invalid code without revealing the account', async () => {
+    installFetch({
+      '/auth/password/reset': () =>
+        error(401, 'AUTH_RECOVERY_CODE_INVALID', 'Invalid code or account.'),
+    });
+    render(<ResetPasswordPage />, '/reset-password?identifier=ana');
+    await settle();
+    expect(input('#reset-identifier').value).toBe('ana');
+    await type('#reset-code', 'BAD-CODE');
+    await type('input[name="password"]', 'Correct-Horse-9-Battery');
+    await type('#reset-confirm', 'Correct-Horse-9-Battery');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('Invalid code or account.');
+  });
+
+  it('shows the success state and a link back to sign in', async () => {
+    installFetch({
+      '/auth/password/reset': () => new Response(null, { status: 204 }),
+    });
+    render(<ResetPasswordPage />, '/reset-password');
+    await settle();
+    await type('#reset-identifier', 'ana');
+    await type('#reset-code', 'GOOD-CODE');
+    await type('input[name="password"]', 'Correct-Horse-9-Battery');
+    await type('#reset-confirm', 'Correct-Horse-9-Battery');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('Password changed');
+    expect(container?.querySelector('a.btn-primary')?.getAttribute('href')).toBe('/login');
+  });
+
+  it('blocks a mismatched confirmation before calling the API', async () => {
+    installFetch();
+    render(<ResetPasswordPage />, '/reset-password');
+    await settle();
+    await type('#reset-identifier', 'ana');
+    await type('#reset-code', 'GOOD-CODE');
+    await type('input[name="password"]', 'Correct-Horse-9-Battery');
+    await type('#reset-confirm', 'Different-Horse-9-Battery');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('do not match');
+    expect(calls.some((call) => call.path === '/auth/password/reset')).toBe(false);
   });
 });
