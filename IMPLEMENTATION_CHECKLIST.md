@@ -718,7 +718,7 @@ make dev
    submit.
    Commit: `M4-22: add first-run and login pages`
 
-- [ ] **M4-23 — Registration and recovery codes**
+- [x] **M4-23 — Registration and recovery codes**
    Files: `web/src/pages/RegisterPage.tsx`, `features/auth/RecoveryCodes.tsx`.
    Do: bootstrap/invite fields, strength meter + checklist, disclaimer checkbox,
    recovery codes shown once with download + required acknowledgement.

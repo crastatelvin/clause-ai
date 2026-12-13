@@ -249,3 +249,49 @@
     animation: none !important;
   }
 }
+
+.auth-meter {
+  position: relative;
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.auth-meter__bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--red);
+  transition: width 160ms ease;
+}
+
+.auth-meter[data-score='0'] .auth-meter__bar { width: 12%; background: var(--red); }
+.auth-meter[data-score='1'] .auth-meter__bar { width: 32%; background: var(--red); }
+.auth-meter[data-score='2'] .auth-meter__bar { width: 56%; background: var(--amber); }
+.auth-meter[data-score='3'] .auth-meter__bar { width: 80%; background: var(--orange); }
+.auth-meter[data-score='4'] .auth-meter__bar { width: 100%; background: var(--green); }
+
+.auth-meter__label {
+  align-self: center;
+  margin-left: 0.6rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.auth-checks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  padding: 0;
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+
+.auth-checks li[data-ok='true'] {
+  color: var(--green);
+}

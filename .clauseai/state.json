@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-22",
+  "item": "M4-23",
   "status": "done",
-  "last_commit": "fbdf245",
-  "updated_at": "2026-12-13T12:35:20Z",
+  "last_commit": "a334f04",
+  "updated_at": "2026-12-13T12:44:17Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -116,8 +116,9 @@
     "M4-19",
     "M4-20",
     "M4-21",
-    "M4-22"
+    "M4-22",
+    "M4-23"
   ],
   "blocked": [],
-  "notes": "First-run and login pages added: bootstrap-token admin creation with one-time recovery codes and download, username-or-email login with show/hide, remember me, inline errors, 429 lockout countdown, and safe next routing. Adds ensureCsrf and auth styles. 114 web tests, 12 e2e, fast gate green."
+  "notes": "Registration page with bootstrap/invite fields (invite prefilled from URL), live strength meter and checklist, disclaimer gate, and one-time recovery codes with download and required acknowledgement. 118 web tests, 12 e2e, fast gate green."
 }

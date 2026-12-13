@@ -11,6 +11,7 @@ import SettingsPage from '../pages/SettingsPage';
 import OnboardingPage from '../pages/OnboardingPage';
 import FirstRunPage from '../pages/FirstRunPage';
 import LoginPage from '../pages/LoginPage';
+import RegisterPage from '../pages/RegisterPage';
 
 /**
  * Route table.
@@ -104,10 +105,7 @@ export const routes = [
         element: <RedirectIfAuthed />,
         children: [
           { path: 'login', element: <LoginPage /> },
-          {
-            path: 'register',
-            element: page('Register', 'Join this install with an invite code.'),
-          },
+          { path: 'register', element: <RegisterPage /> },
           {
             path: 'forgot-password',
             element: page('Forgot password', 'Begin account recovery.'),

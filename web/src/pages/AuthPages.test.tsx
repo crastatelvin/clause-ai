@@ -7,6 +7,7 @@ import { AppProviders } from '../app/AppProviders';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import LoginPage from './LoginPage';
 import FirstRunPage from './FirstRunPage';
+import RegisterPage from './RegisterPage';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -82,6 +83,7 @@ function render(element: ReactElement, path = '/login') {
             <Route element={<AuthProvider><Outletish /></AuthProvider>}>
               <Route path="/login" element={element} />
               <Route path="/first-run" element={element} />
+              <Route path="/register" element={element} />
               <Route path="/library" element={<p>library reached</p>} />
             </Route>
           </Routes>
@@ -268,5 +270,114 @@ describe('FirstRunPage', () => {
     await submit();
     await settle();
     expect(container?.textContent).toContain('Bootstrap token is invalid.');
+  });
+});
+
+describe('RegisterPage', () => {
+  function renderRegister(path = '/register') {
+    installFetch();
+    return render(<RegisterPage />, path);
+  }
+
+  it('prefills the invite code from the URL', async () => {
+    renderRegister('/register?invite=INV-2026-ABC');
+    await settle();
+    expect(input('#register-invite').value).toBe('INV-2026-ABC');
+  });
+
+  it('blocks a weak password before calling the API', async () => {
+    renderRegister();
+    await settle();
+    await type('#register-username', 'analyst');
+    await type('input[name="password"]', 'short');
+    await type('#register-confirm', 'short');
+    await click('input[type="checkbox"]');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('stronger password');
+    expect(calls.some((call) => call.path === '/auth/register')).toBe(false);
+  });
+
+  it('requires an acknowledgement before leaving the recovery codes', async () => {
+    installFetch({
+      '/auth/register': () =>
+        json(
+          {
+            user: { ...ME.user, username: 'analyst' },
+            recovery_codes: ['CODE-1111', 'CODE-2222'],
+          },
+          201,
+        ),
+    });
+    render(<RegisterPage />, '/register?invite=INV-1');
+    await settle();
+    await type('#register-username', 'analyst');
+    await type('input[name="password"]', 'Correct-Horse-9-Battery');
+    await type('#register-confirm', 'Correct-Horse-9-Battery');
+    await click('input[type="checkbox"]');
+    await submit();
+    await settle();
+    expect(container?.textContent).toContain('CODE-1111');
+    const continueButton = container?.querySelector<HTMLButtonElement>(
+      'button.auth-submit:not([type="submit"])',
+    );
+    expect(continueButton?.disabled).toBe(true);
+    const acknowledgement = container?.querySelectorAll<HTMLInputElement>(
+      'input[type="checkbox"]',
+    );
+    const last = acknowledgement?.[acknowledgement.length - 1];
+    expect(last).toBeTruthy();
+    await act(async () => {
+      last?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container?.textContent).toContain('Continue to sign in');
+    expect(container?.querySelector('a.btn-primary')?.getAttribute('href')).toBe('/login');
+  });
+
+  it('downloads the recovery codes as a text file', async () => {
+    const createObjectURL = vi.fn(() => 'blob:codes');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: createObjectURL,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      value: revokeObjectURL,
+      configurable: true,
+      writable: true,
+    });
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    installFetch({
+      '/auth/register': () =>
+        json(
+          {
+            user: { ...ME.user, username: 'analyst' },
+            recovery_codes: ['CODE-1111'],
+          },
+          201,
+        ),
+    });
+    render(<RegisterPage />, '/register?invite=INV-1');
+    await settle();
+    await type('#register-username', 'analyst');
+    await type('input[name="password"]', 'Correct-Horse-9-Battery');
+    await type('#register-confirm', 'Correct-Horse-9-Battery');
+    await click('input[type="checkbox"]');
+    await submit();
+    await settle();
+    const download = Array.from(
+      container?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+    ).find((button) => button.textContent === 'Download codes');
+    expect(download).toBeTruthy();
+    await act(async () => {
+      download?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(anchorClick).toHaveBeenCalled();
+    delete (URL as unknown as Record<string, unknown>).createObjectURL;
+    delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
   });
 });
