@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
@@ -38,10 +38,25 @@ function renderAt(path: string): string {
   return container.innerHTML;
 }
 
+beforeEach(() => {
+  // Product routes render the shell, whose readiness query must not touch the
+  // network during tests.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ready', version: 'test', checks: {} }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  );
+});
+
 afterEach(() => {
   act(() => {
     root?.unmount();
   });
+  vi.unstubAllGlobals();
   root = null;
   container?.remove();
   container = null;

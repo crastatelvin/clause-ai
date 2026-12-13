@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-04",
+  "item": "M4-05",
   "status": "done",
-  "last_commit": "5ce5e15",
-  "updated_at": "2026-12-13T09:05:07Z",
+  "last_commit": "9da7546",
+  "updated_at": "2026-12-13T09:19:51Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -98,8 +98,9 @@
     "M4-01",
     "M4-02",
     "M4-03",
-    "M4-04"
+    "M4-04",
+    "M4-05"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Design tokens (spacing/type/radii/shadow/motion/layer) and accessible primitives (Button, Card, Badge/SeverityBadge, Tabs, Dialog, Toast, Skeleton, EmptyState, ProgressBar) with a /dev/ui catalogue route. axe reports no critical/serious issues in jsdom. 26 web tests + 947 backend tests pass."
+  "notes": "M4 in progress. App shell with sidebar navigation, sticky topbar carrying engine readiness, offline badge, and theme toggle, responsive off-canvas drawer, skip link, and Ctrl/Cmd+K command palette. 30 web tests pass (shell drawer, palette open/close, route render). Backend gate green."
 }

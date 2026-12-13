@@ -607,7 +607,7 @@ make dev
    Verify: a `/dev/ui` route renders all primitives; axe no critical issues.
    Commit: `M4-04: add design tokens and UI primitives`
 
-- [ ] **M4-05 — App shell**
+- [x] **M4-05 — App shell**
    Files: `web/src/app/AppShell.tsx`, `Sidebar.tsx`, `Topbar.tsx`.
    Do: nav, model/offline status, theme toggle, command palette trigger.
    Verify: responsive collapse; keyboard navigation works.

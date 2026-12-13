@@ -1,14 +1,15 @@
 import { Link, Outlet, useRouteError } from 'react-router-dom';
+import { AppShell } from './AppShell';
 import DevUiPage from '../pages/DevUiPage';
 
 /**
  * Route table.
  *
- * The pages are placeholders at this milestone: routing, providers, and the
- * not-found path are what M4-03 establishes. Each upcoming page item replaces
- * one element below with the real page component.
+ * Product pages render inside the persistent `AppShell`; auth, onboarding, and
+ * the design-system catalogue are full-screen and live outside it. The pages
+ * themselves are placeholders until their page milestone lands.
  */
-function Shell() {
+function FullScreen() {
   return <Outlet />;
 }
 
@@ -50,10 +51,49 @@ const page = (title: string, body: string) => (
 export const routes = [
   {
     path: '/',
-    element: <Shell />,
+    element: <FullScreen />,
     errorElement: <NotFound />,
     children: [
-      { index: true, element: page('Library', 'Your analyses will live here.') },
+      {
+        // Product surface: everything here gets navigation and the topbar.
+        element: <AppShell />,
+        children: [
+          { index: true, element: page('Library', 'Your analyses will live here.') },
+          {
+            path: 'library',
+            element: page('Library', 'Your analyses will live here.'),
+          },
+          {
+            path: 'upload',
+            element: page('New analysis', 'Upload a contract to analyze locally.'),
+          },
+          {
+            path: 'analysis/:analysisId',
+            element: page('Analysis', 'The report opens here.'),
+          },
+          {
+            path: 'analysis/:analysisId/:tab',
+            element: page('Analysis', 'The report opens here.'),
+          },
+          {
+            path: 'compare',
+            element: page('Compare', 'Compare two analyses side by side.'),
+          },
+          {
+            path: 'account',
+            element: page('Account', 'Profile, security, sessions, and API tokens.'),
+          },
+          {
+            path: 'settings',
+            element: page('Settings', 'Providers, models, defaults, rules, and data.'),
+          },
+          {
+            path: 'about',
+            element: page('About', 'Local-first statement and licenses.'),
+          },
+        ],
+      },
+      // Full-screen surfaces: no shell chrome.
       {
         path: 'first-run',
         element: page('First run', 'Create the first administrator for this install.'),
@@ -75,38 +115,8 @@ export const routes = [
         path: 'onboarding',
         element: page('Onboarding', 'Configure the local runtime and defaults.'),
       },
-      {
-        path: 'library',
-        element: page('Library', 'Your analyses will live here.'),
-      },
-      {
-        path: 'upload',
-        element: page('New analysis', 'Upload a contract to analyze locally.'),
-      },
-      {
-        path: 'analysis/:analysisId',
-        element: page('Analysis', 'The report opens here.'),
-      },
-      {
-        path: 'analysis/:analysisId/:tab',
-        element: page('Analysis', 'The report opens here.'),
-      },
-      {
-        path: 'compare',
-        element: page('Compare', 'Compare two analyses side by side.'),
-      },
-      {
-        path: 'account',
-        element: page('Account', 'Profile, security, sessions, and API tokens.'),
-      },
-      {
-        path: 'settings',
-        element: page('Settings', 'Providers, models, defaults, rules, and data.'),
-      },
-      { path: 'about', element: page('About', 'Local-first statement and licenses.') },
       { path: 'dev/ui', element: <DevUiPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
 ];
-
