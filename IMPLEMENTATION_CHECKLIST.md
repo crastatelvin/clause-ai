@@ -643,7 +643,7 @@ make dev
    Verify: filter by severity; locate emits span; keyboard expand.
    Commit: `M4-10: add findings explorer`
 
-- [ ] **M4-11 — Document viewer**
+- [x] **M4-11 — Document viewer**
    Files: `features/document/*`.
    Do: full text, exact span highlights, section nav, search, minimap, citation scroll.
    Verify: highlight offsets match source; scroll/flash works; 40-page doc usable.

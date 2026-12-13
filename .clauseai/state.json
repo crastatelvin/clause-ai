@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-10",
+  "item": "M4-11",
   "status": "done",
-  "last_commit": "8042185",
-  "updated_at": "2026-12-13T10:19:58Z",
+  "last_commit": "8900577",
+  "updated_at": "2026-12-13T10:33:52Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -104,8 +104,9 @@
     "M4-07",
     "M4-08",
     "M4-09",
-    "M4-10"
+    "M4-10",
+    "M4-11"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Findings explorer with severity/dimension filters, text search, sorting, native disclosure cards, evidence with confidence and source, and a locate event carrying the exact character span for the document viewer. 50 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Document viewer renders clause blocks with exact source offsets, severity-coloured highlights, section minimap with risk density, in-document search with next/previous, and locate-event scroll+flash. Content-visibility keeps long documents responsive; a 40-page render was not benchmarked here. 56 web tests pass. Backend gate green."
 }

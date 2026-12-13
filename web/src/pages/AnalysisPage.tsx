@@ -5,6 +5,7 @@ import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHead
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
 import { OverviewTab } from '../features/analysis/OverviewTab';
 import { FindingsTab } from '../features/findings/FindingsTab';
+import { DocumentViewer } from '../features/document/DocumentViewer';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
 import type { AnalysisOptions, Report } from '../lib/types';
@@ -145,6 +146,13 @@ export default function AnalysisPage() {
             <OverviewTab report={report} />
           ) : tab === 'findings' ? (
             <FindingsTab analysisId={report.analysis_id} findings={report.risks} />
+          ) : tab === 'document' ? (
+            <DocumentViewer
+              analysisId={report.analysis_id}
+              clauses={report.clauses}
+              sections={report.sections}
+              findings={report.risks}
+            />
           ) : (
             <TabPlaceholder tab={tab} />
           )}
