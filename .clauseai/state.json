@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-24",
+  "item": "M4-25",
   "status": "done",
-  "last_commit": "539aea7",
-  "updated_at": "2026-12-13T12:52:51Z",
+  "last_commit": "a662fe1",
+  "updated_at": "2026-12-13T13:03:26Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -118,8 +118,9 @@
     "M4-21",
     "M4-22",
     "M4-23",
-    "M4-24"
+    "M4-24",
+    "M4-25"
   ],
   "blocked": [],
-  "notes": "Password recovery UI: generic forgot-password reply that never reveals whether an account exists, recovery-code reset with identifier prefill, client-side confirmation checks, policy problems from the server, and a success state that returns to login. 122 web tests, 12 e2e, fast gate green."
+  "notes": "Account page: profile edit, password change (server rotates the current session and revokes the others), recovery-code status/regeneration with one-time codes, session list with per-session and revoke-all, API tokens with copy-once and scopes, and a delete-account danger zone that requires the exact username. 127 web tests, 12 e2e, fast gate green."
 }

@@ -734,7 +734,7 @@ make dev
    error is non-enumerating.
    Commit: `M4-24: add password recovery UI`
 
-- [ ] **M4-25 — Account page**
+- [x] **M4-25 — Account page**
    Files: `web/src/pages/AccountPage.tsx`, `features/account/*`.
    Do: profile, security (change password, recovery codes, sessions, revoke all),
    API tokens (create/copy-once/revoke), delete account danger zone.

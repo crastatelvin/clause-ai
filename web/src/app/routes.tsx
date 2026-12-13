@@ -14,6 +14,7 @@ import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import ResetPasswordPage from '../pages/ResetPasswordPage';
+import AccountPage from '../pages/AccountPage';
 
 /**
  * Route table.
@@ -84,13 +85,7 @@ export const routes = [
                   { path: 'analysis/:analysisId', element: <AnalysisPage /> },
                   { path: 'analysis/:analysisId/:tab', element: <AnalysisPage /> },
                   { path: 'compare', element: <ComparePage /> },
-                  {
-                    path: 'account',
-                    element: page(
-                      'Account',
-                      'Profile, security, sessions, and API tokens.',
-                    ),
-                  },
+                  { path: 'account', element: <AccountPage /> },
                   { path: 'settings', element: <SettingsPage /> },
                   {
                     path: 'about',

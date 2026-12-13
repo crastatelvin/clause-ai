@@ -1,0 +1,135 @@
+/* ---------- Account ---------- */
+
+.account-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 60rem;
+}
+
+.account-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.account-title {
+  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.account-lede {
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.account-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.account-section .ui-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.account-subtitle {
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+
+.account-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-faint);
+}
+
+.account-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.account-note {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.account-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0;
+}
+
+.account-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-faint);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+
+.account-list__main {
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.account-list__meta {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.account-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  padding: 0;
+  border: 0;
+}
+
+.account-scopes legend {
+  margin-bottom: 0.4rem;
+}
+
+.account-token {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.account-danger {
+  border-color: var(--red-border);
+}
+
+.btn-sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.btn-danger {
+  border-color: var(--red-border);
+  background: var(--red-light);
+  color: var(--red);
+}
+
+.btn-danger:hover {
+  border-color: var(--red-strong);
+}
