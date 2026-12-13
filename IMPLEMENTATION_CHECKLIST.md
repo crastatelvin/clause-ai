@@ -691,7 +691,7 @@ make dev
    Verify: `pnpm test` green.
    Commit: `M4-18: add frontend unit tests`
 
-- [ ] **M4-19 — Playwright smoke**
+- [x] **M4-19 — Playwright smoke**
    Files: `web/e2e/*`, `playwright.config.ts`.
    Do: onboarding→upload→analyze→chat→export with mock API; mobile viewport.
    Verify: `pnpm e2e` green.

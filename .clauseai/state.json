@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-18",
+  "item": "M4-19",
   "status": "done",
-  "last_commit": "66a3d88",
-  "updated_at": "2026-12-13T11:50:55Z",
+  "last_commit": "a3edfe6",
+  "updated_at": "2026-12-13T11:58:23Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -112,8 +112,9 @@
     "M4-15",
     "M4-16",
     "M4-17",
-    "M4-18"
+    "M4-18",
+    "M4-19"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Added primitive tests (Button, Badge, Card, Tabs keyboard, Dialog, Skeleton, Empty/ErrorState, ProgressBar) and hook tests (useOnlineStatus, query retry policy, query keys). 91 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Playwright smoke covers onboarding skip, upload, analysis render, grounded chat stream, PDF download with success toast, and a mobile drawer/upload pass. 12 e2e + 91 web tests pass. Backend gate green."
 }
