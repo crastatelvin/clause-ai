@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-01",
+  "item": "M4-02",
   "status": "done",
-  "last_commit": "01b73d1",
-  "updated_at": "2026-12-13T08:06:36Z",
+  "last_commit": "6740095",
+  "updated_at": "2026-12-13T08:39:38Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -95,8 +95,9 @@
     "M3-15",
     "M3-16",
     "M3-17",
-    "M4-01"
+    "M4-01",
+    "M4-02"
   ],
   "blocked": [],
-  "notes": "M3 complete and verified (docs/VERIFICATION.md). M4 started: Vite + TS strict scaffold in web/ with the existing theme and bundled fonts; start.sh now runs the web app. Offline scan scoped to runtime code so full acceptance is green. 947 backend tests pass."
+  "notes": "M4 in progress. Typed API client and wire types in web/src/lib (fetch wrapper with the standard error envelope, CSRF double-submit header, credentialed same-origin requests, typed resource groups, and an SSE parser). Vitest added project-locally with 9 mock-fetch tests for error mapping and SSE framing. Backend gate green: 947 tests."
 }

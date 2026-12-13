@@ -2,7 +2,7 @@
   "name": "clause-web",
   "private": true,
   "version": "2.0.0",
-  "description": "ClauseAI web app \u2014 local-first contract risk analysis",
+  "description": "ClauseAI web app — local-first contract risk analysis",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -12,7 +12,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@fontsource/dm-mono": "^5.3.1",
@@ -26,6 +28,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^5.2.0",
     "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
   }
 }

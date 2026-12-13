@@ -589,7 +589,7 @@ make dev
    Verify: `pnpm build` succeeds; `grep -R "fonts.googleapis" web/src web/index.html` → none.
    Commit: `M4-01: scaffold Vite TypeScript frontend`
 
-- [ ] **M4-02 — API client and types**
+- [x] **M4-02 — API client and types**
    Files: `web/src/lib/api.ts`, `web/src/lib/types.ts`.
    Do: fetch wrapper, error envelope, generated/hand-written types, SSE client.
    Verify: typecheck; mock fetch test for error mapping.
