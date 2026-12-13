@@ -697,7 +697,7 @@ make dev
    Verify: `pnpm e2e` green.
    Commit: `M4-19: add end-to-end smoke tests`
 
-- [ ] **M4-20 — M4 verification**
+- [x] **M4-20 — M4 verification**
    Do: `pnpm build`, `pnpm test`, `pnpm e2e`, manual mobile check.
    Verify: no remote assets; all flows work.
    Commit: `M4-20: verify frontend product`

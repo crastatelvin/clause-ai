@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-19",
+  "item": "M4-20",
   "status": "done",
-  "last_commit": "a3edfe6",
-  "updated_at": "2026-12-13T11:58:23Z",
+  "last_commit": "536ad15",
+  "updated_at": "2026-12-13T12:09:46Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -113,8 +113,9 @@
     "M4-16",
     "M4-17",
     "M4-18",
-    "M4-19"
+    "M4-19",
+    "M4-20"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Playwright smoke covers onboarding skip, upload, analysis render, grounded chat stream, PDF download with success toast, and a mobile drawer/upload pass. 12 e2e + 91 web tests pass. Backend gate green."
+  "notes": "M4 frontend product verified. typecheck + build clean, 91 web unit tests, 12 Playwright e2e/responsive tests (360-1440px, axe light+dark, focus, reduced motion), and full backend gate green (ruff, mypy, 947 tests, web build, offline scan). No remote assets; only loopback API calls. Recorded in docs/VERIFICATION.md. Next: auth pages/guards from M4-21."
 }

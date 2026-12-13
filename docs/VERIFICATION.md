@@ -95,3 +95,56 @@ dropped only 14 characters of whitespace normalisation, with
 * Latency: the 7B analysis took 93.0-136.8 s across four runs on an otherwise
   idle CPU, and chat 7-53 s depending on model warmth. Provider failures degrade
   to a rules-only report instead of failing the analysis.
+
+---
+
+# M4 — Frontend product
+
+Run on the same machine as M3, with the API and model stubbed for browser tests
+and the real engine running for the backend gate.
+
+## What was checked
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript strict | `web/node_modules/.bin/tsc --noEmit -p web/tsconfig.json` | clean |
+| Production build | `npm --prefix web run build` | 347.9 kB JS (107.5 kB gzip), 43.7 kB CSS |
+| Unit and component tests | `npm --prefix web test` | 91 passed in 18 files |
+| End-to-end smoke and responsive | `npm --prefix web run e2e` | 12 passed |
+| Backend gate | `./scripts/verify.sh --full` | ruff, mypy, 947 tests, web build, offline scan |
+
+The Playwright suite runs offline against the production build with `page.route`
+stubs. It covers the full flow (onboarding skip, upload, report, grounded chat
+stream, PDF download with a success toast), a mobile drawer pass at 390×844, and
+layout checks at 360, 768, 1024, and 1440 px across five routes with no
+horizontal overflow.
+
+Accessibility: axe reports no critical or serious issues on the design-system
+catalogue and the library in both light and dark themes, and the keyboard focus
+ring and `prefers-reduced-motion` behaviour are asserted in the browser.
+
+## Local-only guarantees
+
+- No CDN, Google Fonts, analytics, or cloud SDK is referenced. Fonts are bundled
+  from `@fontsource`, and the only remote strings in the bundle are React's
+  documentation URL and the SVG namespace, neither of which is fetched.
+- The app calls only same-origin `/api/v1` (proxied by Vite in development) and
+  streams over server-sent events; there is no absolute API origin.
+- The offline static scan continues to pass in `--full` mode.
+
+## Contrast changes made in M4
+
+The original palette shipped a very light `--ink-faint`. Measured contrast was
+1.8:1 for 12 px hints, and the orange/amber/green badge text was 3.6-4.4:1. The
+light theme now uses `#75675a` for faint text and darker badge inks
+(`#b8460a`, `#8a5a06`, `#1b6b3d`); the dark theme uses `#9c8c78` for faint text
+and ink-on-red for the danger button. Every audited pair now meets 4.5:1.
+
+## Known gaps at the end of M4-20
+
+- Auth pages, guards, and the first-run redirect are M4-21 onward; until then the
+  shell renders without a session and the API's loopback mode is used.
+- Model download/pull is not exposed by the API, so it stays in the onboarding
+  contract rather than a settings control.
+- The bundle is a single chunk; route-level code splitting is a later
+  performance item.
