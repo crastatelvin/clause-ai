@@ -631,7 +631,7 @@ make dev
    Verify: deep link to tab works; loading/error states.
    Commit: `M4-08: add analysis page shell`
 
-- [ ] **M4-09 — Overview tab**
+- [x] **M4-09 — Overview tab**
    Files: `features/analysis/OverviewTab.tsx`.
    Do: gauge, radar, counts, missing protections, summary, concerns, verdict, coverage.
    Verify: renders golden report; no NaN/undefined.

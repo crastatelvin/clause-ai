@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, CardBody, EmptyState, ProgressBar, Skeleton, Tabs } from '../components/ui';
 import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHeader';
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
+import { OverviewTab } from '../features/analysis/OverviewTab';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
 import type { AnalysisOptions, Report } from '../lib/types';
@@ -139,7 +140,7 @@ export default function AnalysisPage() {
           onChange={goToTab}
           items={tabItems(report)}
         >
-          <TabPlaceholder tab={tab} />
+          {tab === 'overview' ? <OverviewTab report={report} /> : <TabPlaceholder tab={tab} />}
         </Tabs>
 
         <p className="analysis-page__provenance mono">

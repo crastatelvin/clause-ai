@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-08",
+  "item": "M4-09",
   "status": "done",
-  "last_commit": "e392fa3",
-  "updated_at": "2026-12-13T09:57:03Z",
+  "last_commit": "b8c7f83",
+  "updated_at": "2026-12-13T10:09:04Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -102,8 +102,9 @@
     "M4-05",
     "M4-06",
     "M4-07",
-    "M4-08"
+    "M4-08",
+    "M4-09"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Analysis shell with sticky score header, severity tally, export links, re-run, URL-backed tabs, polling progress state, and loading/error states. 40 web tests pass including deep-link tab and error state. Backend gate green."
+  "notes": "M4 in progress. Overview tab: SVG risk gauge, dimension radar with bar fallback, severity counts, missing protections with suggested clauses, narrative with disabled/error states, and coverage. Rendered against the frozen golden NDA report with no NaN/undefined. 45 web tests pass. Backend gate green."
 }
