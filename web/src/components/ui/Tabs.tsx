@@ -35,9 +35,11 @@ export function Tabs({ items, value, onChange, children, label, className }: Tab
   const focusTab = (id: string): void => {
     const list = listRef.current;
     if (!list) return;
-    const button = list.querySelector<HTMLButtonElement>(
-      `[data-tab-id="${CSS.escape(id)}"]`,
-    );
+    // Match on the dataset instead of a CSS selector: tab ids come from the
+    // caller and need no escaping, and `CSS.escape` is absent in jsdom.
+    const button = Array.from(
+      list.querySelectorAll<HTMLButtonElement>('[data-tab-id]'),
+    ).find((candidate) => candidate.dataset.tabId === id);
     button?.focus();
   };
 

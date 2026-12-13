@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-17",
+  "item": "M4-18",
   "status": "done",
-  "last_commit": "6366a5b",
-  "updated_at": "2026-12-13T11:43:20Z",
+  "last_commit": "66a3d88",
+  "updated_at": "2026-12-13T11:50:55Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -111,8 +111,9 @@
     "M4-14",
     "M4-15",
     "M4-16",
-    "M4-17"
+    "M4-17",
+    "M4-18"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Playwright added project-locally (1.65.1, cached Chromium). Responsive checks pass at 360/768/1024/1440 across five routes with no horizontal overflow; axe has no critical/serious issues in light and dark; keyboard focus ring and reduced-motion verified. Contrast tokens were darkened (ink-faint, orange, amber, green) to reach 4.5:1. 9 Playwright + 76 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Added primitive tests (Button, Badge, Card, Tabs keyboard, Dialog, Skeleton, Empty/ErrorState, ProgressBar) and hook tests (useOnlineStatus, query retry policy, query keys). 91 web tests pass. Backend gate green."
 }

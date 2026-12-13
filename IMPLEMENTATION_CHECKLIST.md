@@ -685,7 +685,7 @@ make dev
    Verify: Playwright viewports; axe no serious issues.
    Commit: `M4-17: add responsive and accessible polish`
 
-- [ ] **M4-18 — Frontend unit tests**
+- [x] **M4-18 — Frontend unit tests**
    Files: `web/src/**/*.test.tsx`, `web/vitest.config.ts`.
    Do: primitives, API client, hooks, onboarding steps.
    Verify: `pnpm test` green.
