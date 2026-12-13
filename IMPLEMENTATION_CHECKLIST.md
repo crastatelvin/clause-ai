@@ -625,7 +625,7 @@ make dev
    Verify: file select → create analysis → navigate; invalid type shows error.
    Commit: `M4-07: add upload and analysis options`
 
-- [ ] **M4-08 — Analysis header and tabs**
+- [x] **M4-08 — Analysis header and tabs**
    Files: `web/src/pages/AnalysisPage.tsx`, `features/analysis/*`.
    Do: sticky summary, score/level, export, rerun, tabs with URL state.
    Verify: deep link to tab works; loading/error states.

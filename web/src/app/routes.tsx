@@ -3,6 +3,7 @@ import { AppShell } from './AppShell';
 import DevUiPage from '../pages/DevUiPage';
 import LibraryPage from '../pages/LibraryPage';
 import UploadPage from '../pages/UploadPage';
+import AnalysisPage from '../pages/AnalysisPage';
 
 /**
  * Route table.
@@ -71,11 +72,11 @@ export const routes = [
           },
           {
             path: 'analysis/:analysisId',
-            element: page('Analysis', 'The report opens here.'),
+            element: <AnalysisPage />,
           },
           {
             path: 'analysis/:analysisId/:tab',
-            element: page('Analysis', 'The report opens here.'),
+            element: <AnalysisPage />,
           },
           {
             path: 'compare',

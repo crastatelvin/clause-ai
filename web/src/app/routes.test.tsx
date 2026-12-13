@@ -68,7 +68,7 @@ describe('routes', () => {
     '/',
     '/library',
     '/upload',
-    '/analysis/an_123',
+    '/analysis/an_123/overview',
     '/analysis/an_123/findings',
     '/compare',
     '/account',
