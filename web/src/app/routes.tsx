@@ -5,6 +5,7 @@ import LibraryPage from '../pages/LibraryPage';
 import UploadPage from '../pages/UploadPage';
 import AnalysisPage from '../pages/AnalysisPage';
 import ComparePage from '../pages/ComparePage';
+import SettingsPage from '../pages/SettingsPage';
 
 /**
  * Route table.
@@ -89,7 +90,7 @@ export const routes = [
           },
           {
             path: 'settings',
-            element: page('Settings', 'Providers, models, defaults, rules, and data.'),
+            element: <SettingsPage />,
           },
           {
             path: 'about',

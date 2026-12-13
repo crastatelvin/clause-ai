@@ -1364,3 +1364,135 @@
     font-size: var(--text-2xl);
   }
 }
+
+/* ---------- Settings ---------- */
+
+.settings-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings-status {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.settings-checks {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.settings-checks__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.settings-checks__name {
+  min-width: 8rem;
+}
+
+.settings-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+}
+
+.settings-kv dt {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.settings-kv dd {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.settings-list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.settings-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-faint);
+}
+
+.settings-list__item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.settings-list__name {
+  font-weight: var(--weight-medium);
+}
+
+.settings-inline-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-danger {
+  border-color: var(--red-border);
+}
+
+.settings-theme {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.settings-theme__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.settings-theme__option.is-active {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-focus);
+}
+
+.settings-theme__swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+
+.settings-theme__swatch--light {
+  background: #f5f0e8;
+}
+
+.settings-theme__swatch--dark {
+  background: #14110e;
+}
+
+@media (max-width: 720px) {
+  .settings-list__item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -661,7 +661,7 @@ make dev
    Verify: new/resolved risks render; empty state.
    Commit: `M4-13: add comparison UI`
 
-- [ ] **M4-14 — Settings page**
+- [x] **M4-14 — Settings page**
    Files: `web/src/pages/SettingsPage.tsx`, `features/settings/*`.
    Do: providers, models, test/pull, defaults, rules, data/backup, appearance, about.
    Verify: test connection; save defaults; delete-all confirmation.

@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-13",
+  "item": "M4-14",
   "status": "done",
-  "last_commit": "042b545",
-  "updated_at": "2026-12-13T11:04:12Z",
+  "last_commit": "3788ab2",
+  "updated_at": "2026-12-13T11:16:36Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -107,8 +107,9 @@
     "M4-10",
     "M4-11",
     "M4-12",
-    "M4-13"
+    "M4-13",
+    "M4-14"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Compare page: pick two completed analyses (URL-backed), score delta, new/resolved/severity-changed risks matched by rule, and added/closed protection gaps. Pure diff mirrors the engine. 66 web tests pass. Backend gate green."
+  "notes": "M4 in progress. Settings page with engine readiness/test, model display from onboarding state, analysis defaults save/reset, rule-pack list/import/remove, backups create/restore, typed delete-all confirmation, appearance, and about. 71 web tests pass. Model pull is not exposed by the API; downloads stay in onboarding. Backend gate green."
 }
