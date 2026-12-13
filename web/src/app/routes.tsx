@@ -6,6 +6,7 @@ import UploadPage from '../pages/UploadPage';
 import AnalysisPage from '../pages/AnalysisPage';
 import ComparePage from '../pages/ComparePage';
 import SettingsPage from '../pages/SettingsPage';
+import OnboardingPage from '../pages/OnboardingPage';
 
 /**
  * Route table.
@@ -118,7 +119,7 @@ export const routes = [
       },
       {
         path: 'onboarding',
-        element: page('Onboarding', 'Configure the local runtime and defaults.'),
+        element: <OnboardingPage />,
       },
       { path: 'dev/ui', element: <DevUiPage /> },
       { path: '*', element: <NotFound /> },

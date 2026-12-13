@@ -667,7 +667,7 @@ make dev
    Verify: test connection; save defaults; delete-all confirmation.
    Commit: `M4-14: add settings and model management`
 
-- [ ] **M4-15 — Onboarding UI**
+- [x] **M4-15 — Onboarding UI**
    Files: `web/src/pages/OnboardingPage.tsx`, `features/onboarding/*`.
    Do: stepper, detect, runtime, model pull, defaults, access, smoke, done; first-run redirect.
    Verify: full flow with mock API; refresh resumes; skip lands rules-only.

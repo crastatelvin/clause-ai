@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-14",
+  "item": "M4-15",
   "status": "done",
-  "last_commit": "3788ab2",
-  "updated_at": "2026-12-13T11:16:36Z",
+  "last_commit": "ee56835",
+  "updated_at": "2026-12-13T11:25:00Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -108,8 +108,9 @@
     "M4-11",
     "M4-12",
     "M4-13",
-    "M4-14"
+    "M4-14",
+    "M4-15"
   ],
   "blocked": [],
-  "notes": "M4 in progress. Settings page with engine readiness/test, model display from onboarding state, analysis defaults save/reset, rule-pack list/import/remove, backups create/restore, typed delete-all confirmation, appearance, and about. 71 web tests pass. Model pull is not exposed by the API; downloads stay in onboarding. Backend gate green."
+  "notes": "M4 in progress. Onboarding wizard with stepper, detection, runtime, models, defaults, access, smoke test, and completion; resumes at the first incomplete step; skip applies rules-only defaults (fast depth) and completes. Automatic first-run redirect waits for the auth guards in M4-21. 74 web tests pass. Backend gate green."
 }
