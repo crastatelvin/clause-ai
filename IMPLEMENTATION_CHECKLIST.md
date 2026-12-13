@@ -649,7 +649,7 @@ make dev
    Verify: highlight offsets match source; scroll/flash works; 40-page doc usable.
    Commit: `M4-11: add full document viewer with exact highlights`
 
-- [ ] **M4-12 — Chat tab**
+- [x] **M4-12 — Chat tab**
    Files: `features/chat/*`.
    Do: streaming, stop, regenerate, copy, citation chips, suggestions, usage badge.
    Verify: stream renders incrementally; citation click scrolls document; error retry.

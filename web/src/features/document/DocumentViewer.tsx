@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, EmptyState } from '../../components/ui';
-import { onLocate } from '../findings/locate';
+import { onLocate, type LocateDetail } from '../findings/locate';
 import type { Clause, RiskFinding, Section, Severity } from '../../lib/types';
 
 export interface DocumentViewerProps {
@@ -8,6 +8,8 @@ export interface DocumentViewerProps {
   clauses: Clause[];
   sections: Section[];
   findings: RiskFinding[];
+  /** A span to focus on mount, e.g. after a chat citation navigation. */
+  initialLocate?: LocateDetail;
 }
 
 interface Range {
@@ -78,6 +80,7 @@ export function DocumentViewer({
   clauses,
   sections,
   findings,
+  initialLocate,
 }: DocumentViewerProps) {
   const [query, setQuery] = useState('');
   const [activeHit, setActiveHit] = useState(0);
@@ -157,6 +160,24 @@ export function DocumentViewer({
       if (clause) focusBlock(clause);
     });
   }, [analysisId, orderedClauses]);
+
+  // A citation can navigate here with a span to focus on mount.
+  useEffect(() => {
+    if (!initialLocate || initialLocate.analysisId !== analysisId) return;
+    const clause = orderedClauses.find(
+      (item) =>
+        item.char_start <= initialLocate.charStart &&
+        item.char_end >= initialLocate.charEnd,
+    );
+    if (!clause) return;
+    const node = blockRefs.current.get(clause.id);
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    setFlashing(clause.id);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlashing(null), 1600);
+  }, [analysisId, initialLocate, orderedClauses]);
 
   useEffect(() => {
     return () => {

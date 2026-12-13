@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, CardBody, EmptyState, ProgressBar, Skeleton, Tabs } from '../components/ui';
 import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHeader';
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
 import { OverviewTab } from '../features/analysis/OverviewTab';
 import { FindingsTab } from '../features/findings/FindingsTab';
 import { DocumentViewer } from '../features/document/DocumentViewer';
+import { ChatTab } from '../features/chat/ChatTab';
+import type { LocateDetail } from '../features/findings/locate';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
 import type { AnalysisOptions, Report } from '../lib/types';
@@ -46,10 +48,12 @@ function TabPlaceholder({ tab }: { tab: TabId }) {
 export default function AnalysisPage() {
   const params = useParams<{ analysisId: string; tab?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const analysisId = params.analysisId;
   const tab: TabId = isTab(params.tab) ? params.tab : 'overview';
 
+  const pendingLocate = (location.state as { locate?: LocateDetail } | null)?.locate;
   const query = useAnalysis(analysisId);
   const rerun = useRerunAnalysis();
 
@@ -152,6 +156,17 @@ export default function AnalysisPage() {
               clauses={report.clauses}
               sections={report.sections}
               findings={report.risks}
+              initialLocate={pendingLocate}
+            />
+          ) : tab === 'chat' ? (
+            <ChatTab
+              analysisId={report.analysis_id}
+              clauses={report.clauses}
+              onCitation={(detail) =>
+                navigate(`/analysis/${report.analysis_id}/document`, {
+                  state: { locate: detail },
+                })
+              }
             />
           ) : (
             <TabPlaceholder tab={tab} />
