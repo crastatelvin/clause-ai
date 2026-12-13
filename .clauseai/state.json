@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-03",
+  "item": "M4-04",
   "status": "done",
-  "last_commit": "eece6a5",
-  "updated_at": "2026-12-13T08:52:09Z",
+  "last_commit": "5ce5e15",
+  "updated_at": "2026-12-13T09:05:07Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -97,8 +97,9 @@
     "M3-17",
     "M4-01",
     "M4-02",
-    "M4-03"
+    "M4-03",
+    "M4-04"
   ],
   "blocked": [],
-  "notes": "M4 in progress. App layer added: React Router route table with placeholder pages, TanStack Query client with retry policy and shared cache keys, toast queue, error boundary, and a composed AppProviders stack. 25 web tests pass (API client + route rendering). Backend gate green: 947 tests."
+  "notes": "M4 in progress. Design tokens (spacing/type/radii/shadow/motion/layer) and accessible primitives (Button, Card, Badge/SeverityBadge, Tabs, Dialog, Toast, Skeleton, EmptyState, ProgressBar) with a /dev/ui catalogue route. axe reports no critical/serious issues in jsdom. 26 web tests + 947 backend tests pass."
 }

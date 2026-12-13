@@ -7,8 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { ToastItem, type ToastTone } from '../components/ui/Toast';
 
-export type ToastTone = 'info' | 'success' | 'warning' | 'error';
+export type { ToastTone } from '../components/ui/Toast';
 
 export interface ToastOptions {
   tone?: ToastTone;
@@ -70,42 +71,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [dismiss],
   );
 
-  const value = useMemo(
-    () => ({ toasts, push, dismiss }),
-    [toasts, push, dismiss],
-  );
+  const value = useMemo(() => ({ toasts, push, dismiss }), [toasts, push, dismiss]);
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <ToastViewport toasts={toasts} onDismiss={dismiss} />
+      <div className="toast-viewport" role="status" aria-live="polite" aria-atomic="false">
+        {toasts.map((toast) => (
+          <ToastItem key={toast.id} tone={toast.tone} onDismiss={() => dismiss(toast.id)}>
+            {toast.message}
+          </ToastItem>
+        ))}
+      </div>
     </ToastContext.Provider>
-  );
-}
-
-function ToastViewport({
-  toasts,
-  onDismiss,
-}: {
-  toasts: Toast[];
-  onDismiss: (id: number) => void;
-}) {
-  return (
-    <div className="toast-viewport" role="status" aria-live="polite" aria-atomic="false">
-      {toasts.map((toast) => (
-        <div key={toast.id} className={`toast toast-${toast.tone}`} role="alert">
-          <span className="toast-message">{toast.message}</span>
-          <button
-            type="button"
-            className="toast-dismiss"
-            aria-label="Dismiss notification"
-            onClick={() => onDismiss(toast.id)}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </div>
   );
 }
 

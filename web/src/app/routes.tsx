@@ -1,4 +1,5 @@
 import { Link, Outlet, useRouteError } from 'react-router-dom';
+import DevUiPage from '../pages/DevUiPage';
 
 /**
  * Route table.
@@ -103,6 +104,7 @@ export const routes = [
         element: page('Settings', 'Providers, models, defaults, rules, and data.'),
       },
       { path: 'about', element: page('About', 'Local-first statement and licenses.') },
+      { path: 'dev/ui', element: <DevUiPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -601,7 +601,7 @@ make dev
    Verify: routes render; query devtools optional; no console errors.
    Commit: `M4-03: add app routing and providers`
 
-- [ ] **M4-04 — Design tokens and primitives**
+- [x] **M4-04 — Design tokens and primitives**
    Files: `web/src/styles/tokens.css`, `web/src/components/ui/*`.
    Do: palette, type, spacing, radii, shadows, focus; Button/Card/Badge/Tabs/Dialog/Toast/Skeleton/EmptyState.
    Verify: a `/dev/ui` route renders all primitives; axe no critical issues.
