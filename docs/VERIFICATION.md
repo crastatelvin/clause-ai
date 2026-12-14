@@ -108,16 +108,26 @@ and the real engine running for the backend gate.
 | Check | Command | Result |
 | --- | --- | --- |
 | TypeScript strict | `web/node_modules/.bin/tsc --noEmit -p web/tsconfig.json` | clean |
-| Production build | `npm --prefix web run build` | 347.9 kB JS (107.5 kB gzip), 43.7 kB CSS |
-| Unit and component tests | `npm --prefix web test` | 91 passed in 18 files |
-| End-to-end smoke and responsive | `npm --prefix web run e2e` | 12 passed |
-| Backend gate | `./scripts/verify.sh --full` | ruff, mypy, 947 tests, web build, offline scan |
+| Production build | `npm --prefix web run build` | 384.6 kB JS (115.9 kB gzip), 49.8 kB CSS (9.4 kB gzip) |
+| Unit and component tests | `npm --prefix web test` | 127 passed in 21 files |
+| End-to-end smoke, auth, and responsive | `npm --prefix web run e2e` | 18 passed |
+| Backend gate | `./scripts/verify.sh --full` | ruff, mypy, 947 tests, web build/test/e2e, offline scan |
 
 The Playwright suite runs offline against the production build with `page.route`
 stubs. It covers the full flow (onboarding skip, upload, report, grounded chat
 stream, PDF download with a success toast), a mobile drawer pass at 390×844, and
 layout checks at 360, 768, 1024, and 1440 px across five routes with no
-horizontal overflow.
+horizontal overflow. Sign-in coverage spans the first-run admin bootstrap with
+recovery-code acknowledgement, guards with a `next` return path, wrong-password
+and lockout feedback, keyboard-only submit, and axe checks on login and
+first-run.
+
+`./scripts/verify.sh --full` runs the Playwright suite with `CI=1`, so the gate
+never reuses a stale preview server. It previously stopped at the production
+build, which is how a mobile drawer test that clicked the drawer's own centre
+point (its full-viewport scrim is centred under the 240 px drawer) stayed red
+while the gate reported a pass. The test now clicks the exposed scrim strip and
+also asserts that Escape dismisses the drawer.
 
 Accessibility: axe reports no critical or serious issues on the design-system
 catalogue and the library in both light and dark themes, and the keyboard focus
@@ -140,11 +150,11 @@ light theme now uses `#75675a` for faint text and darker badge inks
 (`#b8460a`, `#8a5a06`, `#1b6b3d`); the dark theme uses `#9c8c78` for faint text
 and ink-on-red for the danger button. Every audited pair now meets 4.5:1.
 
-## Known gaps at the end of M4-20
+## Known gaps at the end of M4
 
-- Auth pages, guards, and the first-run redirect are M4-21 onward; until then the
-  shell renders without a session and the API's loopback mode is used.
 - Model download/pull is not exposed by the API, so it stays in the onboarding
   contract rather than a settings control.
 - The bundle is a single chunk; route-level code splitting is a later
   performance item.
+- Settings and administration panels surface the API's `403` rather than hiding
+  controls from non-admins; the sidebar still lists Settings for every role.

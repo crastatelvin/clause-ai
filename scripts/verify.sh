@@ -2,7 +2,7 @@
 # Run the acceptance checks for the current tree.
 #
 #   ./scripts/verify.sh --fast     lint + types + unit/API tests + isolation
-#   ./scripts/verify.sh --full     fast + web build + integration tests
+#   ./scripts/verify.sh --full     fast + web build/test/e2e + integration tests
 #   ./scripts/verify.sh --offline  offline scan + isolation contract only
 #
 # Steps that need a component that does not exist yet are reported as skipped,
@@ -161,6 +161,12 @@ if [ "$MODE" = "full" ] && [ -f "${ROOT}/web/package.json" ]; then
     step "web lint" npm --prefix "${ROOT}/web" run lint --if-present
     step "web test" npm --prefix "${ROOT}/web" test --if-present -- --run
     step "web build" npm --prefix "${ROOT}/web" run build
+    if [ -x "${ROOT}/web/node_modules/.bin/playwright" ]; then
+      # CI=1 forbids .only and never reuses a stale preview server.
+      step "web e2e" env CI=1 npm --prefix "${ROOT}/web" run e2e
+    else
+      skip "web e2e" "playwright not installed (run npm install in web/)"
+    fi
   else
     skip "web build" "web/node_modules missing (run npm install in web/)"
   fi

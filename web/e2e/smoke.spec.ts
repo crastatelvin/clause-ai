@@ -196,7 +196,18 @@ test.describe('mobile', () => {
     await expect(sidebar).toBeVisible();
     await expect(page.getByRole('link', { name: /Library/ })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Close navigation' }).first().click();
+    // The scrim spans the viewport, so its centre point sits underneath the
+    // 240px drawer. Click the strip the drawer leaves exposed on the right.
+    const scrim = page.locator('.app-shell__scrim');
+    await scrim.click({ position: { x: 360, y: 700 } });
+    await expect(scrim).toHaveCount(0);
+    await expect(toggle).toBeVisible();
+
+    // Escape dismisses a reopened drawer as well.
+    await page.locator('.app-topbar__menu').click();
+    await expect(sidebar).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(scrim).toHaveCount(0);
     await expect(toggle).toBeVisible();
   });
 

@@ -6,7 +6,7 @@
   "item": "M4-26",
   "status": "done",
   "last_commit": "f32b1bd",
-  "updated_at": "2026-12-13T13:15:20Z",
+  "updated_at": "2026-12-14T09:32:29Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -123,5 +123,5 @@
     "M4-26"
   ],
   "blocked": [],
-  "notes": "Auth UI covered end to end: 18 Playwright tests including guards/next redirect, first-run admin creation with recovery acknowledgement, wrong-password and lockout countdown, keyboard-only sign-in, and axe checks on login and first-run. 127 web unit tests. Fixed first-run bootstrap cache invalidation and a token-path contrast issue found by axe. Fast gate green; M4 complete."
+  "notes": "M4 complete. Verification gap closed: `--full` now runs Playwright with CI=1 (18 tests), and the mobile drawer test clicks the scrim strip the 240px drawer leaves exposed; the offline scan now excludes JS/TS test fixtures that carry deliberately hostile URLs. Full gate green: ruff, mypy, 947 pytest, 127 web unit tests in 21 files, web build, 18 e2e, offline scan (24 URLs). Next: M5-01."
 }

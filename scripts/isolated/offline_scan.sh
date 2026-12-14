@@ -43,8 +43,12 @@ URL_RE='https?://[A-Za-z0-9][A-Za-z0-9._~:/?#@!&*+,;=%-]*'
 EXCLUDES=(
   --exclude-dir=.venv --exclude-dir=.local --exclude-dir=node_modules
   --exclude-dir=data --exclude-dir=.git --exclude-dir=dist --exclude-dir=.clauseai
+  --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=e2e
   --exclude=*.md --exclude=*.map --exclude=*.lock --exclude=*.log
   --exclude=*.png --exclude=*.jpg --exclude=*.woff2 --exclude=*.pdf
+  --exclude=test_*.py --exclude=*_test.py
+  --exclude=*.test.ts --exclude=*.test.tsx
+  --exclude=*.spec.ts --exclude=*.spec.tsx
 )
 
 HITS="$(grep -RInoE "${EXCLUDES[@]}" "$URL_RE" "${TARGETS[@]}" 2>/dev/null || true)"
