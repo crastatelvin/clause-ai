@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
+from pydantic import AnyUrl
 
 from clauseai.errors import ConfigError
 from clauseai.llm.base import Usage
@@ -292,3 +293,108 @@ async def test_ask_returns_a_grounded_answer(
     assert answered["ok"] is True
     assert answered["data"]["answer"] == "Answer to: liability?"
     assert answered["data"]["citations"] == ["c2"]
+
+
+# --------------------------------------------------------------------------- #
+# Resources and prompts
+# --------------------------------------------------------------------------- #
+
+def _content_text(result: Any) -> str:
+    for block in result.contents:
+        text = getattr(block, "text", None)
+        if isinstance(text, str):
+            return text
+    raise AssertionError("resource carried no text")
+
+
+@pytest.mark.asyncio
+async def test_resource_templates_are_registered(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    server = build_server(root, database=_database(root))
+    async with create_connected_server_and_client_session(server) as session:
+        templates = await session.list_resource_templates()
+
+    uris = {str(template.uriTemplate) for template in templates.resourceTemplates}
+    assert uris == {"clauseai://analyses/{analysis_id}", "clauseai://rules/{pack}"}
+
+
+@pytest.mark.asyncio
+async def test_analysis_resource_returns_the_report(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    database = _database(root)
+    server = build_server(root, database=database)
+    async with create_connected_server_and_client_session(server) as session:
+        analyzed = _payload(
+            await session.call_tool("analyze", {"text": CONTRACT, "use_llm": False})
+        )
+        analysis_id = analyzed["data"]["analysis_id"]
+        resource = await session.read_resource(AnyUrl(f"clauseai://analyses/{analysis_id}"))
+
+    payload = json.loads(_content_text(resource))
+    assert payload["ok"] is True
+    assert payload["data"]["analysis_id"] == analysis_id
+    assert payload["data"]["report"]["document"]["filename"] == "document.txt"
+
+
+@pytest.mark.asyncio
+async def test_rules_resource_lists_the_pack(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    server = build_server(root, database=_database(root))
+    async with create_connected_server_and_client_session(server) as session:
+        resource = await session.read_resource(AnyUrl("clauseai://rules/us-generic"))
+
+    payload = json.loads(_content_text(resource))
+    assert payload["ok"] is True
+    assert payload["data"]["jurisdiction"]
+    assert payload["data"]["rules"]
+    assert payload["data"]["version_string"].startswith("core-us-generic_v")
+
+    async with create_connected_server_and_client_session(
+        build_server(root, database=_database(root))
+    ) as session:
+        unknown = await session.read_resource(AnyUrl("clauseai://rules/atlantis"))
+    failure = json.loads(_content_text(unknown))
+    assert failure["ok"] is False
+    assert failure["error"]["code"] == "rule_pack_error"
+
+
+@pytest.mark.asyncio
+async def test_prompts_are_listed_and_rendered(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    database = _database(root)
+    server = build_server(root, database=database)
+    async with create_connected_server_and_client_session(server) as session:
+        listed = await session.list_prompts()
+        names = {prompt.name for prompt in listed.prompts}
+        assert {"review-contract", "negotiate-clause"} <= names
+
+        review = await session.get_prompt(
+            "review-contract", {"path": "sample.txt", "focus": "liability"}
+        )
+        review_text = "\n".join(
+            message.content.text  # type: ignore[union-attr]
+            for message in review.messages
+            if getattr(message.content, "type", "") == "text"
+        )
+        assert "Review the contract" in review_text
+        assert "liability" in review_text
+        assert "MUTUAL NON-DISCLOSURE AGREEMENT" in review_text
+
+        analyzed = _payload(
+            await session.call_tool("analyze", {"text": CONTRACT, "use_llm": False})
+        )
+        analysis_id = analyzed["data"]["analysis_id"]
+        report = analyzed["data"]["report"]
+        clause_id = report["clauses"][0]["id"]
+
+        negotiation = await session.get_prompt(
+            "negotiate-clause",
+            {"analysis_id": analysis_id, "clause_id": clause_id},
+        )
+        negotiation_text = "\n".join(
+            message.content.text  # type: ignore[union-attr]
+            for message in negotiation.messages
+            if getattr(message.content, "type", "") == "text"
+        )
+        assert clause_id in negotiation_text
+        assert "not legal advice" in negotiation_text

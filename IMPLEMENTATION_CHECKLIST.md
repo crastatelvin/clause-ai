@@ -789,7 +789,7 @@ make dev
    Verify: each tool call returns `{ok,data,meta}`; traversal rejected.
    Commit: `M5-06: add MCP contract-analysis tools`
 
-- [ ] **M5-07 — MCP resources and prompts**
+- [x] **M5-07 — MCP resources and prompts**
    Files: `mcp_server.py`.
    Do: `clauseai://analyses/{id}`, `clauseai://rules/{pack}`, `review-contract`, `negotiate-clause`.
    Verify: Inspector lists resources/prompts and reads them.

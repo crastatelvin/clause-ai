@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import os
 import sys
 from collections.abc import AsyncIterator, Callable
@@ -32,6 +33,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from . import __version__
+from .analysis import available_jurisdictions, load_jurisdiction
 from .config import Settings, SettingsLoader
 from .errors import ClauseAIError, NotFoundError
 from .llm.router import LLMRouter
@@ -331,6 +333,117 @@ def build_server(
                 "report": stored.model_dump(mode="json"),
             }
         )
+
+    @server.resource(
+        "clauseai://analyses/{analysis_id}",
+        name="analysis",
+        description="The stored report for one analysis id, as JSON.",
+        mime_type="application/json",
+    )
+    def analysis_resource(analysis_id: str) -> str:
+        try:
+            report = _load_report(state(), analysis_id)
+        except ClauseAIError as exc:
+            return json.dumps(error(exc.code, exc.message, exc.detail), indent=2)
+        return json.dumps(
+            ok({"analysis_id": report.analysis_id, "report": report.model_dump(mode="json")}),
+            indent=2,
+        )
+
+    @server.resource(
+        "clauseai://rules/{pack}",
+        name="rule-pack",
+        description="One jurisdiction's effective rule pack: rules, protections, digest.",
+        mime_type="application/json",
+    )
+    def rules_resource(pack: str) -> str:
+        try:
+            loaded = load_jurisdiction(pack)
+        except ClauseAIError as exc:
+            return json.dumps(
+                error(exc.code, exc.message, exc.detail, jurisdictions=list(available_jurisdictions())),
+                indent=2,
+            )
+        payload = {
+            "name": loaded.name,
+            "version": loaded.version,
+            "version_string": loaded.version_string,
+            "jurisdiction": loaded.jurisdiction,
+            "digest": loaded.digest,
+            "source": loaded.source,
+            "rules": [rule.spec.model_dump(mode="json") for rule in loaded.rules],
+            "protections": [
+                protection.spec.model_dump(mode="json") for protection in loaded.protections
+            ],
+        }
+        return json.dumps(ok(payload), indent=2)
+
+    @server.prompt(
+        name="review-contract",
+        description=(
+            "Review a contract end to end: analyse it, then explain the highest risks "
+            "and the protections that are missing."
+        ),
+    )
+    def review_contract(path: str = "", focus: str = "") -> str:
+        loaded = state()
+        excerpt = ""
+        if path:
+            resolved = _safe_path(loaded.root, path)
+            text = resolved.read_text(encoding="utf-8", errors="replace")
+            excerpt = text[:12000]
+        wanted = focus or "liability, indemnity, termination, confidentiality, payment"
+        parts = [
+            "Review the contract for legal and commercial risk.",
+            f"Focus on: {wanted}.",
+            "Call the analyze tool first (use_llm=true for context), then report:",
+            "1. the risk score and level;",
+            "2. each critical or high finding with its clause citation;",
+            "3. protections that are missing;",
+            "4. the three clauses to negotiate first, with a concrete redline.",
+            "Cite clause ids from the report. Do not invent clauses.",
+            "State plainly that this is informational analysis, not legal advice.",
+        ]
+        if excerpt:
+            parts.extend(["", "Contract text:", excerpt])
+        return "\n".join(parts)
+
+    @server.prompt(
+        name="negotiate-clause",
+        description=(
+            "Draft negotiation language for one clause of a stored analysis, with "
+            "fallback positions and the risk if the clause is left unchanged."
+        ),
+    )
+    def negotiate_clause(analysis_id: str, clause_id: str) -> str:
+        report = _load_report(state(), analysis_id)
+        clause = next((item for item in report.clauses if item.id == clause_id), None)
+        if clause is None:
+            raise NotFoundError(f"clause not found: {clause_id}")
+        related = [
+            finding
+            for finding in report.risks
+            if finding.evidence.char_start < clause.char_end
+            and finding.evidence.char_end > clause.char_start
+        ]
+        lines = [
+            f"Negotiate clause {clause.id} of {report.document.filename}.",
+            f"Current clause text:\n{clause.text}",
+        ]
+        if related:
+            lines.append("Findings touching this clause:")
+            lines.extend(
+                f"- [{finding.severity.upper()}] {finding.name}: {finding.explanation}"
+                for finding in related
+            )
+        lines.extend(
+            [
+                "Draft replacement language, a fallback position, and the concrete risk "
+                "of accepting the clause unchanged. Do not change any other clause.",
+                "State that this is informational analysis, not legal advice.",
+            ]
+        )
+        return "\n".join(lines)
 
     @server.tool(
         name="extract",
