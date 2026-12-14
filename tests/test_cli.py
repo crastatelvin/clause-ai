@@ -382,3 +382,115 @@ def test_extract_can_include_the_text(capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["extract", str(SAMPLE_NDA), "--json", "--text"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert "Confidential" in payload["data"]["text"]
+
+
+def _stored_report(tmp_path: Path, name: str = "report.json") -> Path:
+    target = tmp_path / name
+    assert (
+        main(
+            [
+                "analyze",
+                str(SAMPLE_NDA),
+                "--rules-only",
+                "--quiet",
+                "--output",
+                str(target),
+            ]
+        )
+        == 0
+    )
+    return target
+
+
+def test_chat_answers_from_a_stored_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = _stored_report(tmp_path)
+    capsys.readouterr()
+
+    code = main(["chat", "--report", str(report), "--mock", "--json", "What is the liability cap?"])
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["data"]["answer"]
+    assert payload["data"]["provider"] == "mock"
+    assert payload["meta"]["command"] == "chat"
+
+
+def test_chat_without_a_report_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["chat", "--report", str(tmp_path / "nope.json"), "--mock", "--json", "q"]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "usage_error"
+    assert "report not found" in payload["error"]["message"]
+
+
+def test_compare_two_stored_reports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    left = _stored_report(tmp_path, "left.json")
+    right = _stored_report(tmp_path, "right.json")
+    target = tmp_path / "comparison.json"
+    capsys.readouterr()
+
+    code = main(
+        ["compare", str(left), str(right), "--json", "--output", str(target)]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    comparison = payload["data"]["comparison"]
+    assert comparison["score"]["delta"] == 0
+    assert payload["data"]["output"] == str(target)
+    assert json.loads(target.read_text())["left_filename"] == "sample_nda.txt"
+
+
+def test_compare_human_output_has_a_summary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = _stored_report(tmp_path)
+    capsys.readouterr()
+
+    assert main(["compare", str(report), str(report)]) == 0
+    assert "Risk score held at" in capsys.readouterr().out
+
+
+def test_export_markdown_writes_the_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = _stored_report(tmp_path)
+    target = tmp_path / "out" / "nda.md"
+    capsys.readouterr()
+
+    code = main(["export", "--report", str(report), "--format", "md", "--output", str(target)])
+
+    assert code == 0
+    assert target.read_text().startswith("# Contract risk report")
+    assert "wrote" in capsys.readouterr().out
+
+
+def test_export_json_round_trips(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = _stored_report(tmp_path)
+    target = tmp_path / "export.json"
+    capsys.readouterr()
+
+    assert main(["export", "--report", str(report), "--format", "json", "--output", str(target), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["format"] == "json"
+    assert payload["data"]["bytes"] > 0
+    assert json.loads(target.read_text())["document"]["filename"] == "sample_nda.txt"
+
+
+def test_export_unknown_format_is_a_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = _stored_report(tmp_path)
+    capsys.readouterr()
+
+    assert main(["export", "--report", str(report), "--format", "zip", "--json"]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "usage_error"

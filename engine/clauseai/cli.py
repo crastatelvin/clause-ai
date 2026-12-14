@@ -38,14 +38,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NoReturn
 
+from pydantic import ValidationError
+
 from . import __version__
 from .config import ModelsConfig, Settings, SettingsLoader
 from .errors import ClauseAIError
 from .eval.dataset import DATASET_ROOT, DatasetError, load_dataset
 from .llm.router import LLMRouter
-from .models import AnalysisOptions, Depth
+from .models import AnalysisOptions, Depth, Report
 from .services.analyze import ProgressEvent, analyze_bytes, extract_document
+from .services.chat import complete_chat
+from .services.compare import compare_reports
 from .services.evaluate import EvalReport, evaluate_dataset
+from .services.export import (
+    SUPPORTED_EXPORT_FORMATS,
+    ExportError,
+    export_report,
+    filename_for,
+    normalise_format,
+)
 
 DEFAULT_OUTPUT_DIR = Path("data") / "eval"
 MOCK_TASKS = ("analysis", "section", "chat", "embeddings")
@@ -329,12 +340,79 @@ def build_parser() -> argparse.ArgumentParser:
     )
     extract_cmd.set_defaults(handler=_cmd_extract)
 
+    chat_cmd = subcommands.add_parser(
+        "chat",
+        help="ask one grounded question about a stored analysis",
+        description=(
+            "Answer a question from a report JSON and print the answer with the "
+            "clause citations the model used."
+        ),
+    )
+    chat_cmd.add_argument(
+        "--report",
+        type=Path,
+        required=True,
+        help="report JSON written by `clause analyze --output`",
+    )
+    chat_cmd.add_argument("question", help="the question to ask about the contract")
+    chat_cmd.add_argument(
+        "--model",
+        default=None,
+        help="override the configured chat model",
+    )
+    chat_cmd.add_argument(
+        "--mock",
+        action="store_true",
+        help="use the built-in mock provider (tests and CI)",
+    )
+    chat_cmd.set_defaults(handler=_cmd_chat)
+
+    compare_cmd = subcommands.add_parser(
+        "compare",
+        help="diff two stored analyses of the same contract",
+        description="Show what changed in clauses, risks, missing protections, and score.",
+    )
+    compare_cmd.add_argument("left", type=Path, help="baseline report JSON")
+    compare_cmd.add_argument("right", type=Path, help="updated report JSON")
+    compare_cmd.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="write the comparison JSON to this path",
+    )
+    compare_cmd.set_defaults(handler=_cmd_compare)
+
+    export_cmd = subcommands.add_parser(
+        "export",
+        help="render a stored analysis as JSON, Markdown, PDF, or DOCX",
+        description="Use the same renderer as the API download route.",
+    )
+    export_cmd.add_argument(
+        "--report",
+        type=Path,
+        required=True,
+        help="report JSON written by `clause analyze --output`",
+    )
+    export_cmd.add_argument(
+        "--format",
+        default="md",
+        choices=list(SUPPORTED_EXPORT_FORMATS),
+        help="output format (default: md)",
+    )
+    export_cmd.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="destination path (default: the report's filename with the new extension)",
+    )
+    export_cmd.set_defaults(handler=_cmd_export)
+
     version = subcommands.add_parser("version", help="print the engine version")
     version.set_defaults(handler=_cmd_version)
 
     # Global flags are accepted after a subcommand as well. SUPPRESS keeps the
     # parent's value instead of resetting it to the subparser default.
-    for sub in (evaluate, analyze_cmd, extract_cmd, version):
+    for sub in (evaluate, analyze_cmd, extract_cmd, chat_cmd, compare_cmd, export_cmd, version):
         sub.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         sub.add_argument("--root", type=Path, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return parser
@@ -486,6 +564,70 @@ def _extract_text(extraction: Any) -> str:
     for section in extraction.sections[:10]:
         lines.append(f"  {section.title}")
     return "\n".join(lines)
+
+
+def _cmd_chat(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    report = _load_report(args.report)
+    router = _mock_router() if args.mock else _configured_router(args.model, ctx)
+    reply = complete_chat(report, [], args.question, router=router)
+    data: dict[str, Any] = {
+        "answer": reply.text,
+        "citations": list(reply.citations),
+        "not_found": reply.not_found,
+        "sources": [source.as_record() for source in reply.sources],
+        "provider": reply.provider,
+        "model": reply.model,
+        "usage": reply.usage.model_dump(),
+        "duration_ms": reply.duration_ms,
+    }
+    text = reply.text
+    if reply.citations:
+        text += "\n\ncitations: " + ", ".join(reply.citations)
+    return CommandResult(data=data, text=text)
+
+
+def _cmd_compare(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    _ = ctx
+    left = _load_report(args.left)
+    right = _load_report(args.right)
+    comparison = compare_reports(left, right)
+    record = comparison.as_record()
+    if args.output is not None:
+        _write_text(args.output, json.dumps(record, indent=2))
+    return CommandResult(
+        data={
+            "comparison": record,
+            "output": str(args.output) if args.output is not None else None,
+        },
+        text=comparison.summary,
+    )
+
+
+def _cmd_export(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    _ = ctx
+    report = _load_report(args.report)
+    try:
+        fmt = normalise_format(args.format)
+    except ExportError as exc:
+        raise CliUsageError(str(exc)) from exc
+    payload = export_report(report, fmt)
+    output = args.output or Path(filename_for(report, fmt))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(payload)
+    return CommandResult(
+        data={"format": fmt, "output": str(output), "bytes": len(payload)},
+        text=f"wrote {output} ({fmt}, {len(payload)} bytes)",
+    )
+
+
+def _load_report(path: Path) -> Report:
+    """Read a report JSON, with a usage error instead of a traceback."""
+    if not path.is_file():
+        raise CliUsageError(f"report not found: {path}")
+    try:
+        return Report.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValidationError as exc:
+        raise CliUsageError(f"not a ClauseAI report: {path}") from exc
 
 
 def _emit(ctx: CliContext, result: CommandResult) -> None:

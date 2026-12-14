@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-02",
+  "item": "M5-03",
   "status": "done",
-  "last_commit": "578ac29",
-  "updated_at": "2026-12-14T09:53:28Z",
+  "last_commit": "b7fb07a",
+  "updated_at": "2026-12-14T10:03:42Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -122,8 +122,9 @@
     "M4-25",
     "M4-26",
     "M5-01",
-    "M5-02"
+    "M5-02",
+    "M5-03"
   ],
   "blocked": [],
-  "notes": "CLI analyze and extract: file or stdin, depth/jurisdiction/model flags, --rules-only, full report to --output, JSON envelope with the report, human summary, and stage progress on stderr. Added services.analyze.extract_document and a reusable Extraction. 30 CLI tests; fast gate green."
+  "notes": "CLI chat against a stored report with citations and --mock, compare of two reports with JSON/human output and --output, and export to json/md/pdf/docx using the API renderer. Report loading validates the schema and reports usage errors. 37 CLI tests; fast gate green."
 }

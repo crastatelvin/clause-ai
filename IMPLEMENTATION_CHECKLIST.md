@@ -765,7 +765,7 @@ make dev
    Verify: `clause analyze sample_docs/sample_nda.txt --json` validates.
    Commit: `M5-02: add CLI analyze and extract`
 
-- [ ] **M5-03 — CLI chat/compare/export**
+- [x] **M5-03 — CLI chat/compare/export**
    Files: `cli.py`.
    Do: chat with citations, compare, export formats, `--json`.
    Verify: each command against a stored analysis.
