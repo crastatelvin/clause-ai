@@ -795,7 +795,7 @@ make dev
    Verify: Inspector lists resources/prompts and reads them.
    Commit: `M5-07: add MCP resources and prompts`
 
-- [ ] **M5-08 — Agent Skill folder**
+- [x] **M5-08 — Agent Skill folder**
    Files: `skill/clause-ai/SKILL.md`, `README.md`, `references/*`, `assets/*`.
    Do: frontmatter, when-to-use, quick start, output contract, citation rules, disclaimer.
    Verify: frontmatter parses; links exist; sample runs.

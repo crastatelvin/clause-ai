@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-07",
+  "item": "M5-08",
   "status": "done",
-  "last_commit": "a7ee5cc",
-  "updated_at": "2026-12-14T10:52:36Z",
+  "last_commit": "17332fc",
+  "updated_at": "2026-12-14T11:03:10Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -127,8 +127,9 @@
     "M5-04",
     "M5-05",
     "M5-06",
-    "M5-07"
+    "M5-07",
+    "M5-08"
   ],
   "blocked": [],
-  "notes": "MCP resources clauseai://analyses/{id} and clauseai://rules/{pack} return JSON envelopes and list available jurisdictions on an unknown pack. Prompts review-contract (optional project-relative path excerpt) and negotiate-clause (analysis id + clause id) render grounded instructions. 16 MCP tests; fast gate green."
+  "notes": "Portable Agent Skill in skill/clause-ai: SKILL.md frontmatter and when-to-use, quick start, output contract, citation rules, untrusted-document policy, disclaimer; references/risk-taxonomy.md and output-schema.md; assets/sample-nda.txt; README. Frontmatter/links/sample verified by tests and a rules-only run on the bundled sample. 5 skill tests; fast gate green."
 }
