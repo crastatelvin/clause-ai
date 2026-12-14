@@ -783,7 +783,7 @@ make dev
    Verify: MCP Inspector connects; `list_tools` returns expected names.
    Commit: `M5-05: add MCP server skeleton`
 
-- [ ] **M5-06 — MCP tools**
+- [x] **M5-06 — MCP tools**
    Files: `mcp_server.py`.
    Do: analyze/ask/compare/extract/list/get/export with JSON schema and path guards.
    Verify: each tool call returns `{ok,data,meta}`; traversal rejected.

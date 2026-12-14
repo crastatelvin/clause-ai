@@ -12,6 +12,10 @@ Every tool returns the same envelope as the CLI::
 A failure is data, not a transport error: an MCP client can branch on ``ok``
 without parsing prose. Configuration comes from the same ``config/`` tree as
 the rest of the engine; ``--root`` or ``CLAUSE_ROOT`` picks a project.
+
+Document paths are confined to the project root. A path that escapes it - with
+``..`` or a symlink - is rejected before the file is read, so a tool call cannot
+turn into an arbitrary local file read. Export destinations get the same guard.
 """
 
 from __future__ import annotations
@@ -22,7 +26,6 @@ import os
 import sys
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +33,14 @@ from mcp.server.fastmcp import FastMCP
 
 from . import __version__
 from .config import Settings, SettingsLoader
-from .errors import ClauseAIError
+from .errors import ClauseAIError, NotFoundError
+from .llm.router import LLMRouter
+from .models import AnalysisOptions, Depth, Report
+from .services.analyze import analyze_bytes, extract_document
+from .services.chat import complete_chat
+from .services.compare import compare_reports
+from .services.export import export_report, filename_for, normalise_format
+from .storage import AnalysisRepository, BlobStore, Database, DocumentRepository
 
 SERVER_NAME = "clauseai"
 INSTRUCTIONS = (
@@ -39,13 +49,40 @@ INSTRUCTIONS = (
     "ClauseAI gives informational analysis, not legal advice."
 )
 
+MAX_TEXT_BYTES = 8 * 1024 * 1024
 
-@dataclass(frozen=True, slots=True)
+
 class ServerState:
-    """What a tool needs from the process: the project root and its settings."""
+    """Process-wide configuration plus the lazily opened database and blobs."""
 
-    root: Path
-    settings: Settings
+    def __init__(
+        self,
+        root: Path,
+        settings: Settings,
+        *,
+        database: Database | None = None,
+    ) -> None:
+        self.root = root
+        self.settings = settings
+        self._database = database
+        self._owns_database = database is None
+        self._blobs: BlobStore | None = None
+
+    def database(self) -> Database:
+        if self._database is None:
+            self._database = Database.from_settings(self.settings)
+        return self._database
+
+    def blobs(self) -> BlobStore:
+        if self._blobs is None:
+            self._blobs = BlobStore(self.settings.paths.blob_dir)
+        return self._blobs
+
+    def close(self) -> None:
+        if self._owns_database and self._database is not None:
+            self._database.dispose()
+        self._database = None
+        self._blobs = None
 
 
 _state: ServerState | None = None
@@ -60,17 +97,21 @@ def _resolve_root(root: Path | None) -> Path:
     return Path.cwd().resolve()
 
 
-def load_state(root: Path | None = None) -> ServerState:
+def load_state(root: Path | None = None, database: Database | None = None) -> ServerState:
     """Load settings once per process; tools share the same resolved paths."""
     global _state
     if _state is None:
         resolved = _resolve_root(root)
-        _state = ServerState(root=resolved, settings=SettingsLoader(resolved).load())
+        _state = ServerState(
+            root=resolved,
+            settings=SettingsLoader(resolved).load(),
+            database=database,
+        )
     return _state
 
 
-def _lifespan(root: Path) -> Callable[[FastMCP[Any]], Any]:
-    """Warm the configuration before serving and clear it on shutdown."""
+def _lifespan(root: Path, database: Database | None) -> Callable[[FastMCP[Any]], Any]:
+    """Warm the configuration before serving and close what we opened."""
 
     @asynccontextmanager
     async def lifespan(server: FastMCP[Any]) -> AsyncIterator[None]:
@@ -78,7 +119,7 @@ def _lifespan(root: Path) -> Callable[[FastMCP[Any]], Any]:
         global _state
         _state = None
         try:
-            state = load_state(root)
+            state = load_state(root, database)
             print(
                 f"clauseai-mcp {__version__} ready (root {state.root})",
                 file=sys.stderr,
@@ -87,6 +128,8 @@ def _lifespan(root: Path) -> Callable[[FastMCP[Any]], Any]:
             # A broken config must not stop the transport: tools report the error.
             print(f"clauseai-mcp: configuration problem: {exc.message}", file=sys.stderr)
         yield None
+        if _state is not None:
+            _state.close()
         _state = None
 
     return lifespan
@@ -131,18 +174,94 @@ def guarded[F: Callable[..., Any]](fn: F) -> F:
     return wrapper  # type: ignore[return-value]
 
 
-def build_server(root: Path | None = None) -> FastMCP[Any]:
-    """Build the MCP server; tools are registered here in M5-06 onward."""
+# --------------------------------------------------------------------------- #
+# Helpers
+# --------------------------------------------------------------------------- #
+
+
+def _safe_path(root: Path, value: str) -> Path:
+    """Resolve a caller-supplied path and refuse anything outside the project."""
+    candidate = Path(value).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError(f"path is outside the project root: {value}")
+    if not resolved.is_file():
+        raise ValueError(f"file not found: {value}")
+    return resolved
+
+
+def _safe_destination(root: Path, value: str) -> Path:
+    candidate = Path(value).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError(f"path is outside the project root: {value}")
+    return resolved
+
+
+def _read_input(root: Path, path: str, text: str, filename: str) -> tuple[bytes, str]:
+    if bool(path) == bool(text):
+        raise ValueError("pass exactly one of 'path' or 'text'")
+    if path:
+        resolved = _safe_path(root, path)
+        return resolved.read_bytes(), resolved.name
+    encoded = text.encode("utf-8")
+    if len(encoded) > MAX_TEXT_BYTES:
+        raise ValueError(f"text is larger than {MAX_TEXT_BYTES} bytes")
+    return encoded, filename
+
+
+def _load_report(state: ServerState, analysis_id: str) -> Report:
+    with state.database().session() as session:
+        report = AnalysisRepository(session).get(analysis_id)
+    if report is None:
+        raise NotFoundError(f"analysis not found: {analysis_id}")
+    return report
+
+
+def _persist(state: ServerState, report: Report, data: bytes) -> Report:
+    """Store the document bytes and the report, keeping their ids consistent."""
+    with state.database().transaction() as session:
+        document = DocumentRepository(session, state.blobs()).create(
+            filename=report.document.filename,
+            mime=report.document.mime,
+            data=data,
+            page_count=report.document.page_count,
+            word_count=report.document.word_count,
+        )
+        stored = report.model_copy(
+            update={"document": report.document.model_copy(update={"id": document.id})}
+        )
+        AnalysisRepository(session).save_report(stored)
+    return stored
+
+
+def _router(state: ServerState, use_llm: bool) -> LLMRouter | None:
+    return LLMRouter(state.settings.models) if use_llm else None
+
+
+def build_server(
+    root: Path | None = None,
+    *,
+    database: Database | None = None,
+) -> FastMCP[Any]:
+    """Build the MCP server and register the contract-analysis tools."""
     resolved_root = _resolve_root(root)
     server: FastMCP[Any] = FastMCP(
         SERVER_NAME,
         instructions=INSTRUCTIONS,
-        lifespan=_lifespan(resolved_root),
+        lifespan=_lifespan(resolved_root, database),
         log_level="WARNING",
     )
     # reset any state from a previous server built in the same process
     global _state
     _state = None
+
+    def state() -> ServerState:
+        return load_state(resolved_root, database)
 
     @server.tool(
         name="health",
@@ -153,7 +272,7 @@ def build_server(root: Path | None = None) -> FastMCP[Any]:
     )
     @guarded
     def health() -> dict[str, Any]:
-        loaded = load_state(resolved_root)
+        loaded = state()
         settings = loaded.settings
         return ok(
             {
@@ -166,6 +285,173 @@ def build_server(root: Path | None = None) -> FastMCP[Any]:
                     "exists": settings.paths.database.exists(),
                 },
                 "providers": sorted(settings.models.providers),
+            }
+        )
+
+    @server.tool(
+        name="analyze",
+        description=(
+            "Analyse a contract from a project-relative path or inline UTF-8 text. "
+            "Runs the rule pack and, unless use_llm is false or depth is fast, the "
+            "local model. Stores the report and returns it."
+        ),
+    )
+    @guarded
+    def analyze(
+        path: str = "",
+        text: str = "",
+        filename: str = "document.txt",
+        depth: str = "balanced",
+        jurisdiction: str = "generic",
+        use_llm: bool = True,
+    ) -> dict[str, Any]:
+        loaded = state()
+        data, name = _read_input(loaded.root, path, text, filename)
+        if depth not in {item.value for item in Depth}:
+            raise ValueError(f"depth must be one of {[item.value for item in Depth]}")
+        options = AnalysisOptions(
+            depth=Depth(depth),
+            jurisdiction=jurisdiction,
+            use_llm=use_llm,
+        )
+        report = analyze_bytes(
+            data,
+            name,
+            options,
+            router=_router(loaded, use_llm and depth != Depth.fast.value),
+        )
+        stored = _persist(loaded, report, data)
+        return ok(
+            {
+                "analysis_id": stored.analysis_id,
+                "document": stored.document.model_dump(mode="json"),
+                "risk_score": stored.risk_score.model_dump(mode="json"),
+                "findings": len(stored.risks),
+                "missing_clauses": len(stored.missing_clauses),
+                "report": stored.model_dump(mode="json"),
+            }
+        )
+
+    @server.tool(
+        name="extract",
+        description=(
+            "Parse a contract from a path or inline text and return its sections and "
+            "clauses without running rules."
+        ),
+    )
+    @guarded
+    def extract(
+        path: str = "",
+        text: str = "",
+        filename: str = "document.txt",
+        include_text: bool = False,
+    ) -> dict[str, Any]:
+        loaded = state()
+        data, name = _read_input(loaded.root, path, text, filename)
+        extraction = extract_document(data, name)
+        payload: dict[str, Any] = {
+            "document": extraction.document.model_dump(mode="json"),
+            "sections": [section.model_dump(mode="json") for section in extraction.sections],
+            "clauses": [clause.model_dump(mode="json") for clause in extraction.clauses],
+        }
+        if include_text:
+            payload["text"] = extraction.text
+        return ok(payload)
+
+    @server.tool(
+        name="list",
+        description="List stored analyses, newest first, with their risk score.",
+    )
+    @guarded
+    def list_analyses(limit: int = 20, status: str = "") -> dict[str, Any]:
+        loaded = state()
+        bounded = max(1, min(int(limit), 200))
+        with loaded.database().session() as session:
+            items = AnalysisRepository(session).list_analyses(
+                status=status or None,
+                limit=bounded,
+            )
+        return ok({"items": [item.model_dump(mode="json") for item in items]})
+
+    @server.tool(
+        name="get",
+        description="Return the stored report for one analysis id.",
+    )
+    @guarded
+    def get(analysis_id: str) -> dict[str, Any]:
+        report = _load_report(state(), analysis_id)
+        return ok(
+            {
+                "analysis_id": report.analysis_id,
+                "document": report.document.model_dump(mode="json"),
+                "score": report.risk_score.model_dump(mode="json"),
+                "report": report.model_dump(mode="json"),
+            }
+        )
+
+    @server.tool(
+        name="ask",
+        description=(
+            "Ask one grounded question about a stored analysis. The answer cites "
+            "clause ids; when nothing relevant is found, not_found is true."
+        ),
+    )
+    @guarded
+    def ask(analysis_id: str, question: str) -> dict[str, Any]:
+        loaded = state()
+        report = _load_report(loaded, analysis_id)
+        reply = complete_chat(
+            report,
+            [],
+            question,
+            router=_router(loaded, True) or LLMRouter(loaded.settings.models),
+        )
+        return ok(
+            {
+                "answer": reply.text,
+                "citations": list(reply.citations),
+                "not_found": reply.not_found,
+                "sources": [source.as_record() for source in reply.sources],
+                "provider": reply.provider,
+                "model": reply.model,
+                "usage": reply.usage.model_dump(),
+            }
+        )
+
+    @server.tool(
+        name="compare",
+        description="Diff two stored analyses of the same contract.",
+    )
+    @guarded
+    def compare(left: str, right: str) -> dict[str, Any]:
+        loaded = state()
+        comparison = compare_reports(_load_report(loaded, left), _load_report(loaded, right))
+        return ok({"comparison": comparison.as_record()})
+
+    @server.tool(
+        name="export",
+        description=(
+            "Render a stored analysis as json, md, pdf, or docx and write it under "
+            "the project root."
+        ),
+    )
+    @guarded
+    def export(analysis_id: str, format: str = "md", output: str = "") -> dict[str, Any]:
+        loaded = state()
+        report = _load_report(loaded, analysis_id)
+        fmt = normalise_format(format)
+        if output:
+            destination = _safe_destination(loaded.root, output)
+        else:
+            destination = loaded.settings.paths.export_dir / filename_for(report, fmt)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        payload = export_report(report, fmt)
+        destination.write_bytes(payload)
+        return ok(
+            {
+                "format": fmt,
+                "output": str(destination),
+                "bytes": len(payload),
             }
         )
 
@@ -191,8 +477,7 @@ def main(argv: list[str] | None = None) -> int:
         help="transport (only stdio is supported)",
     )
     args = parser.parse_args(argv)
-    server = build_server(args.root)
-    server.run(transport=args.transport)
+    build_server(args.root).run(transport=args.transport)
     return 0
 
 

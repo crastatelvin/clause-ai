@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-05",
+  "item": "M5-06",
   "status": "done",
-  "last_commit": "782beee",
-  "updated_at": "2026-12-14T10:30:19Z",
+  "last_commit": "e472ec2",
+  "updated_at": "2026-12-14T10:42:13Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -125,8 +125,9 @@
     "M5-02",
     "M5-03",
     "M5-04",
-    "M5-05"
+    "M5-05",
+    "M5-06"
   ],
   "blocked": [],
-  "notes": "MCP server skeleton over stdio (FastMCP, lifespan loads SettingsLoader, CLAUSE_ROOT/--root). Tools return {ok,data,meta} or a JSON error envelope instead of raising; guarded() maps ClauseAIError/ValueError/OSError/unexpected errors. health tool lists the version, root, data dir, and database state. Verified with the SDK memory client and a raw stdio initialize/tools-list handshake. Gate green."
+  "notes": "MCP tools: analyze (path or inline text, depth/jurisdiction, optional model, persists document+report), extract, list, get, ask (grounded chat with citations), compare, export. Paths are confined to the project root for reads and writes, and missing analyses return a not_found envelope. Server accepts an injected database for tests. 12 MCP tests; fast gate green."
 }
