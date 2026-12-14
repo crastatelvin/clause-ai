@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-01",
+  "item": "M5-02",
   "status": "done",
-  "last_commit": "a678906",
-  "updated_at": "2026-12-14T09:43:11Z",
+  "last_commit": "578ac29",
+  "updated_at": "2026-12-14T09:53:28Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -121,8 +121,9 @@
     "M4-24",
     "M4-25",
     "M4-26",
-    "M5-01"
+    "M5-01",
+    "M5-02"
   ],
   "blocked": [],
-  "notes": "M5 started. CLI framework delivered on argparse (ADR-013 supersedes Typer): global --json before or after the command, SettingsLoader config loading via --root, stable {ok,data,meta}/{ok:false,error} envelopes, exit codes 0/1/2, --help, --version, and the eval command unchanged. 22 CLI tests; fast gate green."
+  "notes": "CLI analyze and extract: file or stdin, depth/jurisdiction/model flags, --rules-only, full report to --output, JSON envelope with the report, human summary, and stage progress on stderr. Added services.analyze.extract_document and a reusable Extraction. 30 CLI tests; fast gate green."
 }

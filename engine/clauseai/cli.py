@@ -43,6 +43,8 @@ from .config import ModelsConfig, Settings, SettingsLoader
 from .errors import ClauseAIError
 from .eval.dataset import DATASET_ROOT, DatasetError, load_dataset
 from .llm.router import LLMRouter
+from .models import AnalysisOptions, Depth
+from .services.analyze import ProgressEvent, analyze_bytes, extract_document
 from .services.evaluate import EvalReport, evaluate_dataset
 
 DEFAULT_OUTPUT_DIR = Path("data") / "eval"
@@ -159,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         result = handler(args, ctx)
+    except CliUsageError as exc:
+        return _report_error(parser, ctx, "usage_error", str(exc), exit_code=EXIT_USAGE)
     except ClauseAIError as exc:
         exit_code = EXIT_USAGE if exc.code in USAGE_CODES else EXIT_FAILURE
         return _report_error(
@@ -253,12 +257,84 @@ def build_parser() -> argparse.ArgumentParser:
     )
     evaluate.set_defaults(handler=_cmd_eval)
 
+    analyze_cmd = subcommands.add_parser(
+        "analyze",
+        help="analyse a contract file or stdin",
+        description=(
+            "Parse a contract, run the rule pack, score the risk, and optionally "
+            "run the configured local model. Progress goes to stderr."
+        ),
+    )
+    analyze_cmd.add_argument(
+        "source",
+        nargs="?",
+        default="-",
+        help="file to analyse, or - to read bytes from stdin",
+    )
+    analyze_cmd.add_argument(
+        "--depth",
+        choices=[depth.value for depth in Depth],
+        default=Depth.balanced.value,
+        help="analysis depth (default: balanced)",
+    )
+    analyze_cmd.add_argument(
+        "--jurisdiction",
+        default="generic",
+        help="rule-pack overlay, e.g. us-generic, uk, eu, india (default: generic)",
+    )
+    analyze_cmd.add_argument(
+        "--rules-only",
+        action="store_true",
+        help="skip the local model and score with the rule pack alone",
+    )
+    analyze_cmd.add_argument(
+        "--model",
+        default=None,
+        help="override the configured analysis model",
+    )
+    analyze_cmd.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="write the full report JSON to this path",
+    )
+    analyze_cmd.add_argument(
+        "--quiet",
+        action="store_true",
+        help="suppress progress on stderr",
+    )
+    analyze_cmd.set_defaults(handler=_cmd_analyze)
+
+    extract_cmd = subcommands.add_parser(
+        "extract",
+        help="print the parsed sections and clauses of a contract",
+        description="Parse a file without running rules and show its structure.",
+    )
+    extract_cmd.add_argument(
+        "source",
+        nargs="?",
+        default="-",
+        help="file to parse, or - to read bytes from stdin",
+    )
+    extract_cmd.add_argument(
+        "--text",
+        action="store_true",
+        help="include the normalized document text in the output",
+    )
+    extract_cmd.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="write the extracted structure JSON to this path",
+    )
+    extract_cmd.set_defaults(handler=_cmd_extract)
+
     version = subcommands.add_parser("version", help="print the engine version")
     version.set_defaults(handler=_cmd_version)
 
     # Global flags are accepted after a subcommand as well. SUPPRESS keeps the
     # parent's value instead of resetting it to the subparser default.
-    for sub in (evaluate, version):
+    for sub in (evaluate, analyze_cmd, extract_cmd, version):
         sub.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         sub.add_argument("--root", type=Path, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return parser
@@ -311,6 +387,105 @@ def _cmd_eval(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
         },
         text=f"{report.summary()}\nreport: {output}",
     )
+
+
+def _cmd_analyze(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    data, filename = _read_source(args.source)
+    options = AnalysisOptions(
+        depth=Depth(args.depth),
+        jurisdiction=args.jurisdiction,
+        use_llm=not args.rules_only,
+        model=args.model,
+    )
+    router = None if args.rules_only else _configured_router(args.model, ctx)
+
+    def progress(event: ProgressEvent) -> None:
+        if args.quiet:
+            return
+        print(f"[{event.percent:>3}%] {event.stage}: {event.message}", file=sys.stderr)
+
+    report = analyze_bytes(data, filename, options, router=router, progress=progress)
+    if args.output is not None:
+        _write_text(args.output, report.model_dump_json(indent=2))
+    return CommandResult(
+        data={
+            "report": report.model_dump(mode="json"),
+            "output": str(args.output) if args.output is not None else None,
+        },
+        text=_report_text(report),
+    )
+
+
+def _cmd_extract(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    _ = ctx
+    data, filename = _read_source(args.source)
+    extraction = extract_document(data, filename)
+    payload: dict[str, Any] = {
+        "document": extraction.document.model_dump(mode="json"),
+        "sections": [section.model_dump(mode="json") for section in extraction.sections],
+        "clauses": [clause.model_dump(mode="json") for clause in extraction.clauses],
+    }
+    if args.text:
+        payload["text"] = extraction.text
+    if args.output is not None:
+        _write_text(args.output, json.dumps(payload, indent=2))
+    return CommandResult(data=payload, text=_extract_text(extraction))
+
+
+def _read_source(source: str) -> tuple[bytes, str]:
+    """Read a file, or stdin for ``-``, with a usage error when it is missing."""
+    if source == "-":
+        data = sys.stdin.buffer.read()
+        if not data:
+            raise CliUsageError("stdin is empty; pipe a document or pass a file path")
+        return data, "stdin.txt"
+    path = Path(source)
+    if not path.is_file():
+        raise CliUsageError(f"file not found: {path}")
+    return path.read_bytes(), path.name
+
+
+def _write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+
+
+def _report_text(report: Any) -> str:
+    score = report.risk_score
+    counts = score.counts
+    lines = [
+        f"{report.document.filename}: risk {score.overall}/100 {score.level}",
+        (
+            f"findings: {len(report.risks)} "
+            f"(critical {counts.get('critical', 0)}, high {counts.get('high', 0)})"
+        ),
+        f"missing protections: {len(report.missing_clauses)}",
+        f"mode: {report.provenance.provider} / {report.provenance.model}",
+    ]
+    top = sorted(
+        report.risks,
+        key=lambda finding: {"critical": 0, "high": 1, "medium": 2, "low": 3}.get(
+            finding.severity, 4
+        ),
+    )[:5]
+    if top:
+        lines.append("top findings:")
+        lines.extend(
+            f"  [{finding.severity.upper()}] {finding.name}" for finding in top
+        )
+    return "\n".join(lines)
+
+
+def _extract_text(extraction: Any) -> str:
+    document = extraction.document
+    lines = [
+        f"{document.filename}: {document.page_count} page(s), "
+        f"{document.word_count} words, {len(extraction.sections)} section(s), "
+        f"{len(extraction.clauses)} clause(s)",
+    ]
+    for section in extraction.sections[:10]:
+        lines.append(f"  {section.title}")
+    return "\n".join(lines)
 
 
 def _emit(ctx: CliContext, result: CommandResult) -> None:

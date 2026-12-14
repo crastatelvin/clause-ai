@@ -759,7 +759,7 @@ make dev
    Verify: `clause --help`; unknown command exits 2 with envelope in JSON mode.
    Commit: `M5-01: add CLI framework`
 
-- [ ] **M5-02 — CLI analyze/extract**
+- [x] **M5-02 — CLI analyze/extract**
    Files: `cli.py`, `services/analyze.py`.
    Do: file/stdin, depth/jurisdiction, output file, rules-only, progress to stderr.
    Verify: `clause analyze sample_docs/sample_nda.txt --json` validates.

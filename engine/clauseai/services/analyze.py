@@ -33,11 +33,13 @@ from ..llm.router import LLMRouter
 from ..models import (
     AIAnalysis,
     AnalysisOptions,
+    Clause,
     Coverage,
     Depth,
     DocumentInfo,
     Provenance,
     Report,
+    Section,
 )
 from ..parsing import ParsedDocument, ParseLimits, parse_document
 from ..prompts import PromptRegistry
@@ -245,6 +247,44 @@ def document_from_parsed(
         word_count=parsed.word_count,
         char_count=parsed.char_count,
         created_at=created_at or datetime.now(UTC),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Extraction:
+    """A parsed document with its clause and section structure.
+
+    The CLI's ``extract`` command prints this without running rules, and it is
+    the same parse that ``analyze_bytes`` performs before analysis.
+    """
+
+    document: DocumentInfo
+    text: str
+    sections: list[Section]
+    clauses: list[Clause]
+
+
+def extract_document(
+    data: bytes,
+    filename: str,
+    *,
+    limits: ParseLimits | None = None,
+    max_clauses: int = MAX_CLAUSES,
+    document_id: str | None = None,
+    created_at: datetime | None = None,
+) -> Extraction:
+    """Parse bytes and return the clause/section structure without scoring."""
+    parsed = parse_document(data, filename, limits=limits)
+    structure = extract_structure(parsed.text, max_clauses=max_clauses)
+    if not structure.clauses:
+        structure.clauses = split_clauses(parsed.text, max_clauses=max_clauses, min_chars=1)
+    return Extraction(
+        document=document_from_parsed(
+            parsed, data, document_id=document_id, created_at=created_at
+        ),
+        text=parsed.text,
+        sections=structure.sections,
+        clauses=structure.clauses,
     )
 
 

@@ -289,3 +289,96 @@ def test_context_loads_settings_from_the_given_root(
     assert seen == {"root": tmp_path, "loaded": True}
     # The loader is queried once even when settings are used repeatedly.
     assert context.load_settings() is sentinel
+
+
+SAMPLE_NDA = Path(__file__).resolve().parents[1] / "sample_docs" / "sample_nda.txt"
+
+
+def test_analyze_file_json_envelope(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["analyze", str(SAMPLE_NDA), "--rules-only", "--quiet", "--json"])
+
+    assert code == 0
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is True
+    report = payload["data"]["report"]
+    assert report["document"]["filename"] == "sample_nda.txt"
+    assert report["risk_score"]["level"] in {"CRITICAL", "HIGH", "MEDIUM", "LOW"}
+    assert report["provenance"]["provider"] == "rules"
+    assert captured.err == ""
+
+
+def test_analyze_reports_progress_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["analyze", str(SAMPLE_NDA), "--rules-only"])
+
+    assert code == 0
+    captured = capsys.readouterr()
+    assert "analysing" in captured.out or "risk" in captured.out
+    assert "[ 15%] extracting" in captured.err
+    assert captured.err.count("%]") >= 3
+
+
+def test_analyze_reads_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    import io
+
+    text = SAMPLE_NDA.read_bytes()
+    monkeypatch.setattr("sys.stdin", type("S", (), {"buffer": io.BytesIO(text)})())
+
+    assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["report"]["document"]["filename"] == "stdin.txt"
+
+
+def test_analyze_writes_the_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = tmp_path / "reports" / "nda.json"
+
+    code = main(
+        [
+            "analyze",
+            str(SAMPLE_NDA),
+            "--rules-only",
+            "--quiet",
+            "--output",
+            str(target),
+            "--json",
+        ]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["output"] == str(target)
+    written = json.loads(target.read_text())
+    assert written["document"]["filename"] == "sample_nda.txt"
+
+
+def test_analyze_jurisdiction_reaches_the_report(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(
+        ["analyze", str(SAMPLE_NDA), "--rules-only", "--quiet", "--json", "--jurisdiction", "us-generic"]
+    )
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["report"]["options"]["jurisdiction"] == "us-generic"
+
+
+def test_analyze_missing_file_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["analyze", str(SAMPLE_NDA.parent / "missing.txt"), "--rules-only", "--json"]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "usage_error"
+    assert "file not found" in payload["error"]["message"]
+
+
+def test_extract_prints_structure(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["extract", str(SAMPLE_NDA), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["data"]["document"]["filename"] == "sample_nda.txt"
+    assert len(payload["data"]["clauses"]) > 0
+    assert len(payload["data"]["sections"]) > 0
+    assert "text" not in payload["data"]
+
+
+def test_extract_can_include_the_text(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["extract", str(SAMPLE_NDA), "--json", "--text"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert "Confidential" in payload["data"]["text"]
