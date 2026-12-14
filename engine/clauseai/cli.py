@@ -36,16 +36,20 @@ import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NoReturn, cast
 
 from pydantic import ValidationError
 
 from . import __version__
+from .analysis import load_jurisdiction
 from .config import ModelsConfig, Settings, SettingsLoader
 from .errors import ClauseAIError
 from .eval.dataset import DATASET_ROOT, DatasetError, load_dataset
+from .llm.factory import build_providers
+from .llm.registry import ModelRegistry
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth, Report
+from .onboarding import OnboardingStore
 from .services.analyze import ProgressEvent, analyze_bytes, extract_document
 from .services.chat import complete_chat
 from .services.compare import compare_reports
@@ -99,10 +103,11 @@ class CliContext:
 
 @dataclass
 class CommandResult:
-    """A command's machine payload and its human rendering."""
+    """A command's machine payload, its human rendering, and its exit status."""
 
     data: dict[str, Any]
     text: str
+    exit_code: int = EXIT_OK
 
 
 Handler = Callable[[argparse.Namespace, CliContext], CommandResult]
@@ -194,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     _emit(ctx, result)
-    return EXIT_OK
+    return result.exit_code
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -407,12 +412,78 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export_cmd.set_defaults(handler=_cmd_export)
 
+    models_cmd = subcommands.add_parser(
+        "models",
+        help="show configured providers, installed models, and recommendations",
+        description=(
+            "Read config/models.yaml, ask each configured provider what it has "
+            "installed, and recommend a model for this machine."
+        ),
+    )
+    models_cmd.add_argument(
+        "--health",
+        action="store_true",
+        help="probe each provider as well as listing its models",
+    )
+    models_cmd.set_defaults(handler=_cmd_models)
+
+    doctor_cmd = subcommands.add_parser(
+        "doctor",
+        help="check configuration, rule packs, providers, and data directories",
+        description="Run local diagnostics; --strict makes any failed check exit 1.",
+    )
+    doctor_cmd.add_argument(
+        "--offline",
+        action="store_true",
+        help="skip provider network probes",
+    )
+    doctor_cmd.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 1 when a check fails",
+    )
+    doctor_cmd.set_defaults(handler=_cmd_doctor)
+
+    status_cmd = subcommands.add_parser(
+        "status",
+        help="show onboarding progress and data paths",
+        description="Report setup progress without contacting a model or the API.",
+    )
+    status_cmd.set_defaults(handler=_cmd_status)
+
+    serve_cmd = subcommands.add_parser(
+        "serve",
+        help="run the local API server",
+        description="Start the FastAPI app with uvicorn using the configured host and port.",
+    )
+    serve_cmd.add_argument("--host", default=None, help="bind address (default: config)")
+    serve_cmd.add_argument("--port", type=int, default=None, help="port (default: config)")
+    serve_cmd.add_argument(
+        "--log-level",
+        default="info",
+        choices=["critical", "error", "warning", "info", "debug", "trace"],
+        help="uvicorn log level (default: info)",
+    )
+    serve_cmd.set_defaults(handler=_cmd_serve)
+
     version = subcommands.add_parser("version", help="print the engine version")
     version.set_defaults(handler=_cmd_version)
 
     # Global flags are accepted after a subcommand as well. SUPPRESS keeps the
     # parent's value instead of resetting it to the subparser default.
-    for sub in (evaluate, analyze_cmd, extract_cmd, chat_cmd, compare_cmd, export_cmd, version):
+    for sub in (
+        evaluate,
+        analyze_cmd,
+        extract_cmd,
+        chat_cmd,
+        compare_cmd,
+        export_cmd,
+        models_cmd,
+        doctor_cmd,
+        status_cmd,
+        serve_cmd,
+        version,
+    ):
         sub.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
         sub.add_argument("--root", type=Path, default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     return parser
@@ -628,6 +699,126 @@ def _load_report(path: Path) -> Report:
         return Report.model_validate_json(path.read_text(encoding="utf-8"))
     except ValidationError as exc:
         raise CliUsageError(f"not a ClauseAI report: {path}") from exc
+
+
+def _cmd_models(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    settings = ctx.load_settings()
+    providers, _ = build_providers(settings.models.providers)
+    registry = ModelRegistry(settings, providers)
+    summary = cast(dict[str, Any], registry.summary())
+    data: dict[str, Any] = dict(summary)
+    if args.health:
+        data["health"] = [status.model_dump() for status in registry.health()]
+
+    lines = [
+        f"hardware: {summary['hardware']['ram_gb']} GB RAM, "
+        f"{summary['hardware']['vram_gb'] or 0} GB VRAM",
+    ]
+    for name, configured in summary["configured"].items():
+        lines.append(f"provider {name}: {configured['type']} at {configured['base_url']}")
+    installed = summary["installed"]
+    lines.append(f"installed models: {len(installed)}")
+    for model in installed[:10]:
+        lines.append(f"  {model['id']}")
+    for role, profile in summary["recommendations"].items():
+        lines.append(f"recommend {role}: {profile['id']}")
+    return CommandResult(data=data, text="\n".join(lines))
+
+
+def _cmd_doctor(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"name": name, "ok": ok, "detail": detail})
+
+    try:
+        settings = ctx.load_settings()
+        add("config", True, f"root {settings.paths.data_dir.parent}")
+    except ClauseAIError as exc:
+        add("config", False, exc.message)
+        return _doctor_result(checks, strict=args.strict)
+
+    try:
+        pack = load_jurisdiction("generic")
+        add("rules", True, f"{pack.version_string}, {len(pack.rules)} rules")
+    except ClauseAIError as exc:
+        add("rules", False, exc.message)
+
+    providers, _ = build_providers(settings.models.providers)
+    registry = ModelRegistry(settings, providers)
+    if args.offline:
+        add("providers", True, f"{len(providers)} configured, probes skipped")
+    else:
+        statuses = registry.health()
+        failed = [status for status in statuses if not status.ok]
+        add(
+            "providers",
+            not failed,
+            f"{len(statuses) - len(failed)}/{len(statuses)} healthy"
+            + (f"; {failed[0].error}" if failed and failed[0].error else ""),
+        )
+
+    try:
+        installed = registry.installed_ids()
+        add("models", True, f"{len(installed)} installed")
+    except Exception as exc:  # noqa: BLE001 - diagnostics must not raise
+        add("models", False, str(exc))
+
+    data_dir = settings.paths.data_dir
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        add("data", os.access(data_dir, os.W_OK), str(data_dir))
+    except OSError as exc:
+        add("data", False, str(exc))
+
+    database = settings.paths.database
+    add("database", True, f"{database} ({'present' if database.exists() else 'not created'})")
+    return _doctor_result(checks, strict=args.strict)
+
+
+def _doctor_result(checks: list[dict[str, Any]], *, strict: bool) -> CommandResult:
+    ok = all(check["ok"] for check in checks)
+    lines = [f"{'ok' if check['ok'] else 'FAIL'}  {check['name']}: {check['detail']}" for check in checks]
+    return CommandResult(
+        data={"ok": ok, "checks": checks},
+        text="\n".join(lines),
+        exit_code=EXIT_FAILURE if strict and not ok else EXIT_OK,
+    )
+
+
+def _cmd_status(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    _ = args
+    settings = ctx.load_settings()
+    state = OnboardingStore.for_settings(settings).load()
+    database = settings.paths.database
+    data: dict[str, Any] = {
+        "version": __version__,
+        "onboarding": state.model_dump(mode="json"),
+        "steps": state.step_infos(),
+        "data_dir": str(settings.paths.data_dir),
+        "database": {"path": str(database), "exists": database.exists()},
+    }
+    done = sum(1 for step in data["steps"] if step["complete"])
+    lines = [
+        f"onboarding: {state.status} ({done}/{len(data['steps'])} steps complete)",
+        f"data: {settings.paths.data_dir}",
+        f"database: {'present' if database.exists() else 'not created'}",
+    ]
+    return CommandResult(data=data, text="\n".join(lines))
+
+
+def _cmd_serve(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    import uvicorn
+
+    from .api.main import create_app
+
+    settings = ctx.load_settings()
+    host = args.host or settings.app.server.host
+    port = args.port or settings.app.server.port
+    app = create_app(settings)
+    print(f"serving on http://{host}:{port}", file=sys.stderr)
+    uvicorn.run(app, host=host, port=port, log_level=args.log_level)
+    return CommandResult(data={"host": host, "port": port}, text="server stopped")
 
 
 def _emit(ctx: CliContext, result: CommandResult) -> None:

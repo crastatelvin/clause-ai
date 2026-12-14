@@ -771,7 +771,7 @@ make dev
    Verify: each command against a stored analysis.
    Commit: `M5-03: add CLI chat, compare, and export`
 
-- [ ] **M5-04 — CLI models/doctor/status/serve**
+- [x] **M5-04 — CLI models/doctor/status/serve**
    Files: `cli.py`.
    Do: provider status, model list/recommend, doctor, onboarding status, serve.
    Verify: `clause models --json`, `clause doctor --json`.

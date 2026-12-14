@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-03",
+  "item": "M5-04",
   "status": "done",
-  "last_commit": "b7fb07a",
-  "updated_at": "2026-12-14T10:03:42Z",
+  "last_commit": "309c51c",
+  "updated_at": "2026-12-14T10:12:31Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -123,8 +123,9 @@
     "M4-26",
     "M5-01",
     "M5-02",
-    "M5-03"
+    "M5-03",
+    "M5-04"
   ],
   "blocked": [],
-  "notes": "CLI chat against a stored report with citations and --mock, compare of two reports with JSON/human output and --output, and export to json/md/pdf/docx using the API renderer. Report loading validates the schema and reports usage errors. 37 CLI tests; fast gate green."
+  "notes": "CLI operations: models (providers/installed/recommendations/tasks, optional provider probes), doctor (config, rule pack, providers, models, data dir, database; --offline and --strict), status (onboarding progress and paths), and serve (uvicorn on the configured or overridden host/port). CommandResult now carries an exit code. 42 CLI tests; fast gate green."
 }

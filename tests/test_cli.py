@@ -494,3 +494,71 @@ def test_export_unknown_format_is_a_usage_error(
     assert main(["export", "--report", str(report), "--format", "zip", "--json"]) == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["error"]["code"] == "usage_error"
+
+
+def test_models_envelope(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr("clauseai.llm.registry.ModelRegistry.installed", lambda self: [])
+
+    assert main(["models", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["data"]["tasks"]["analysis"]["model"]
+    assert "analysis" in payload["data"]["recommendations"]
+    assert payload["data"]["installed"] == []
+
+
+def test_doctor_offline_envelope(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["doctor", "--offline", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["ok"] is True
+    names = [check["name"] for check in payload["data"]["checks"]]
+    assert names == ["config", "rules", "providers", "models", "data", "database"]
+
+
+def test_doctor_strict_exits_one_on_a_failed_check(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from clauseai.errors import ConfigError
+
+    def boom(name: str = "generic") -> None:
+        raise ConfigError("rule pack missing")
+
+    monkeypatch.setattr("clauseai.cli.load_jurisdiction", boom)
+
+    assert main(["doctor", "--offline", "--strict", "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["ok"] is False
+    rule = next(check for check in payload["data"]["checks"] if check["name"] == "rules")
+    assert rule["ok"] is False
+
+
+def test_status_reports_onboarding(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["status", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["onboarding"]["status"] in {
+        "not_started",
+        "in_progress",
+        "completed",
+        "skipped",
+    }
+    assert len(payload["data"]["steps"]) == 8
+    assert payload["data"]["database"]["path"].endswith("clauseai.db")
+
+
+def test_serve_passes_host_and_port_to_uvicorn(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_run(app: object, *, host: str, port: int, log_level: str) -> None:
+        captured.update(app=app, host=host, port=port, log_level=log_level)
+
+    monkeypatch.setattr("clauseai.api.main.create_app", lambda settings: "app-object")
+    monkeypatch.setattr("uvicorn.run", fake_run)
+
+    assert main(["serve", "--host", "127.0.0.1", "--port", "9999", "--log-level", "warning"]) == 0
+    assert captured["host"] == "127.0.0.1"
+    assert captured["port"] == 9999
+    assert captured["log_level"] == "warning"
+    assert captured["app"] == "app-object"
+    assert "http://127.0.0.1:9999" in capsys.readouterr().err
