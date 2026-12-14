@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-09",
+  "item": "M5-10",
   "status": "done",
-  "last_commit": "f49361a",
-  "updated_at": "2026-12-14T11:34:09Z",
+  "last_commit": "44485b0",
+  "updated_at": "2026-12-14T12:00:28Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -129,8 +129,9 @@
     "M5-06",
     "M5-07",
     "M5-08",
-    "M5-09"
+    "M5-09",
+    "M5-10"
   ],
   "blocked": [],
-  "notes": "Standalone skill wrapper: API-first analyze (multipart upload, create, poll; 8s queued-stall fallback when no worker is running), engine fallback for all commands, optional CLAUSE_API_TOKEN, identical JSON envelopes and exit codes. Verified against a real API+worker (via=api) and with the API down (via=engine); 10 skill tests, gate green."
+  "notes": "Universal tool schemas for the seven MCP tools in OpenAI and Anthropic form, a LangChain adapter that derives Pydantic argument models from the JSON schemas, and a prompt pack with the system message, envelopes, citation rules and a reproducible command. Tests validate both schemas, cross-check names/properties against the live MCP list_tools, and validate a prompt-pack run with Report. 5 schema tests; fast gate green."
 }

@@ -807,7 +807,7 @@ make dev
    Verify: run with API up and down; both paths work or explain.
    Commit: `M5-09: add standalone skill script`
 
-- [ ] **M5-10 — Universal tool schemas**
+- [x] **M5-10 — Universal tool schemas**
    Files: `docs/tools/openai_tools.json`, `anthropic_tools.json`, `langchain.py`, `prompt_pack.md`.
    Do: schemas match engine tools; examples; validation.
    Verify: JSON Schema valid; prompt pack produces a valid report on sample.

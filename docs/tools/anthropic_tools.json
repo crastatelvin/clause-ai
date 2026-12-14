@@ -1,0 +1,193 @@
+[
+  {
+    "name": "clauseai_analyze",
+    "description": "Analyse one contract from a project-relative path or inline UTF-8 text. Runs the rule pack and, unless use_llm is false or depth is fast, the local model. Returns the full risk report.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File inside the project root; mutually exclusive with text."
+        },
+        "text": {
+          "type": "string",
+          "description": "Inline document text; mutually exclusive with path."
+        },
+        "filename": {
+          "type": "string",
+          "default": "document.txt",
+          "description": "Display name for inline text."
+        },
+        "depth": {
+          "type": "string",
+          "enum": [
+            "fast",
+            "balanced",
+            "deep"
+          ],
+          "default": "balanced"
+        },
+        "jurisdiction": {
+          "type": "string",
+          "default": "generic",
+          "description": "Rule-pack overlay, e.g. us-generic, uk, eu, india."
+        },
+        "use_llm": {
+          "type": "boolean",
+          "default": true,
+          "description": "Add the local model to the rules."
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "clauseai_extract",
+    "description": "Parse a contract and return its sections and clauses without running rules.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "filename": {
+          "type": "string",
+          "default": "document.txt"
+        },
+        "include_text": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "clauseai_list",
+    "description": "List stored analyses, newest first.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "",
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "default": ""
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "clauseai_get",
+    "description": "Return the stored report for one analysis id.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "analysis_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "analysis_id"
+      ]
+    }
+  },
+  {
+    "name": "clauseai_ask",
+    "description": "Ask one grounded question about a stored analysis; the answer cites clause ids.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "analysis_id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "analysis_id",
+        "question"
+      ]
+    }
+  },
+  {
+    "name": "clauseai_compare",
+    "description": "Diff two stored analyses of the same contract.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ]
+    }
+  },
+  {
+    "name": "clauseai_export",
+    "description": "Render a stored analysis as json, md, pdf, or docx under the project root.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "analysis_id": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "md",
+            "pdf",
+            "docx"
+          ],
+          "default": "md"
+        },
+        "output": {
+          "type": "string",
+          "description": "Destination path inside the project root."
+        }
+      },
+      "required": [
+        "analysis_id"
+      ]
+    }
+  }
+]
