@@ -25,11 +25,14 @@ Other agents that support folder skills can point at `SKILL.md` directly.
 - For model-assisted analysis, a local Ollama with the configured models. The
   rules-only path needs no model.
 
+The wrapper `scripts/clause_cli.py` tries the local API first, then the engine
+in-process, and explains when neither is available.
+
 ## Use
 
 ```bash
-clause analyze assets/sample-nda.txt --json
-clause analyze contract.docx --jurisdiction uk --rules-only --json
+python scripts/clause_cli.py analyze assets/sample-nda.txt --json
+python scripts/clause_cli.py analyze contract.docx --jurisdiction uk --rules-only --json
 ```
 
 Every command supports `--json`; see `SKILL.md` for the envelope, exit codes,
@@ -43,6 +46,7 @@ citation rules, and the untrusted-document policy.
 | `references/risk-taxonomy.md` | dimensions, severities, score bands |
 | `references/output-schema.md` | the report contract and guarantees |
 | `assets/sample-nda.txt` | a document for the smoke test |
+| `scripts/clause_cli.py` | API-first wrapper with an engine fallback |
 
 ## Limits
 

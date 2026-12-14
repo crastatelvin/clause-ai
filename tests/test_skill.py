@@ -51,6 +51,7 @@ def test_readme_lists_real_files() -> None:
         "references/risk-taxonomy.md",
         "references/output-schema.md",
         "assets/sample-nda.txt",
+        "scripts/clause_cli.py",
     ):
         assert name in text
         assert (SKILL_ROOT / name).exists(), name

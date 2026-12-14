@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-08",
+  "item": "M5-09",
   "status": "done",
-  "last_commit": "17332fc",
-  "updated_at": "2026-12-14T11:03:10Z",
+  "last_commit": "f49361a",
+  "updated_at": "2026-12-14T11:34:09Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -128,8 +128,9 @@
     "M5-05",
     "M5-06",
     "M5-07",
-    "M5-08"
+    "M5-08",
+    "M5-09"
   ],
   "blocked": [],
-  "notes": "Portable Agent Skill in skill/clause-ai: SKILL.md frontmatter and when-to-use, quick start, output contract, citation rules, untrusted-document policy, disclaimer; references/risk-taxonomy.md and output-schema.md; assets/sample-nda.txt; README. Frontmatter/links/sample verified by tests and a rules-only run on the bundled sample. 5 skill tests; fast gate green."
+  "notes": "Standalone skill wrapper: API-first analyze (multipart upload, create, poll; 8s queued-stall fallback when no worker is running), engine fallback for all commands, optional CLAUSE_API_TOKEN, identical JSON envelopes and exit codes. Verified against a real API+worker (via=api) and with the API down (via=engine); 10 skill tests, gate green."
 }

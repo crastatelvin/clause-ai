@@ -801,7 +801,7 @@ make dev
    Verify: frontmatter parses; links exist; sample runs.
    Commit: `M5-08: add portable Agent Skill`
 
-- [ ] **M5-09 — Skill script**
+- [x] **M5-09 — Skill script**
    Files: `skill/clause-ai/scripts/clause_cli.py`.
    Do: API-first, engine fallback, clear errors, `--json`.
    Verify: run with API up and down; both paths work or explain.

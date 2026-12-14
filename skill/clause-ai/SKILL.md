@@ -29,9 +29,10 @@ are not about a specific document.
 
 ## Quick start
 
-Call the `clause` command, or run the engine with `python -m clauseai.cli`:
+Run the bundled wrapper, the `clause` command, or `python -m clauseai.cli`:
 
 ```bash
+python scripts/clause_cli.py analyze assets/sample-nda.txt --json
 clause analyze assets/sample-nda.txt --json
 clause analyze contract.pdf --rules-only --jurisdiction us-generic --json
 clause export --report report.json --format md --output review.md
@@ -101,3 +102,4 @@ text, and a model answer that cites nothing is discarded.
 - `references/risk-taxonomy.md` - dimensions, severities, score bands.
 - `references/output-schema.md` - the report contract.
 - `assets/sample-nda.txt` - a self-contained document for a smoke test.
+- `scripts/clause_cli.py` - API-first wrapper with an engine fallback.
