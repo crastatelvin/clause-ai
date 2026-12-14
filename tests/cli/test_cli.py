@@ -291,7 +291,7 @@ def test_context_loads_settings_from_the_given_root(
     assert context.load_settings() is sentinel
 
 
-SAMPLE_NDA = Path(__file__).resolve().parents[1] / "sample_docs" / "sample_nda.txt"
+SAMPLE_NDA = Path(__file__).resolve().parents[2] / "sample_docs" / "sample_nda.txt"
 
 
 def test_analyze_file_json_envelope(capsys: pytest.CaptureFixture[str]) -> None:

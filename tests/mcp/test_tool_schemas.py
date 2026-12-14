@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from clauseai.mcp_server import build_server
 from clauseai.models import Report
 
-TOOLS = Path(__file__).resolve().parents[1] / "docs" / "tools"
+TOOLS = Path(__file__).resolve().parents[2] / "docs" / "tools"
 
 
 def _openai() -> list[dict[str, Any]]:

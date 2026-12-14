@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skill" / "clause-ai" / "scripts" / "clause_cli.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "skill" / "clause-ai" / "scripts" / "clause_cli.py"
 SAMPLE = SCRIPT.parents[1] / "assets" / "sample-nda.txt"
 
 

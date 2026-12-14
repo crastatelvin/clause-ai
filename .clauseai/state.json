@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-10",
+  "item": "M5-11",
   "status": "done",
-  "last_commit": "44485b0",
-  "updated_at": "2026-12-14T12:00:28Z",
+  "last_commit": "eba8c62",
+  "updated_at": "2026-12-14T12:19:50Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -130,8 +130,9 @@
     "M5-07",
     "M5-08",
     "M5-09",
-    "M5-10"
+    "M5-10",
+    "M5-11"
   ],
   "blocked": [],
-  "notes": "Universal tool schemas for the seven MCP tools in OpenAI and Anthropic form, a LangChain adapter that derives Pydantic argument models from the JSON schemas, and a prompt pack with the system message, envelopes, citation rules and a reproducible command. Tests validate both schemas, cross-check names/properties against the live MCP list_tools, and validate a prompt-pack run with Report. 5 schema tests; fast gate green."
+  "notes": "CLI and MCP tests moved into tests/cli and tests/mcp (74 tests, including golden envelopes, error codes, schema consistency, path guards, resources, prompts, and documented-command runs). Added docs/CLI.md, docs/MCP.md, docs/SKILL.md with client configs, tool tables, exit codes, and surface selection. Fast gate green."
 }

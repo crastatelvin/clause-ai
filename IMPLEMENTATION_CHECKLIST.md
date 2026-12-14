@@ -813,7 +813,7 @@ make dev
    Verify: JSON Schema valid; prompt pack produces a valid report on sample.
    Commit: `M5-10: add universal tool schemas and prompt pack`
 
-- [ ] **M5-11 — Skill/MCP/CLI tests and docs**
+- [x] **M5-11 — Skill/MCP/CLI tests and docs**
    Files: `tests/cli/*`, `tests/mcp/*`, `docs/SKILL.md`, `docs/MCP.md`, `docs/CLI.md`.
    Do: golden outputs, error codes, client config examples.
    Verify: `pytest tests/cli tests/mcp -q`; docs commands run.
