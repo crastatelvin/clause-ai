@@ -7,6 +7,29 @@ Author: Telvin Crasta · License: MIT
 
 ---
 
+## ADR-013 — Dependency-free CLI instead of Typer
+
+**Context.** The checklist suggested Typer for the `clause` command. The CLI is
+also the entry point an agent or MCP host shells out to, sometimes in a sandbox
+where only the base install and the standard library are guaranteed.
+
+**Options.** (a) add Typer, which pulls Click and richer help formatting into the
+runtime dependency set; (b) keep `argparse` and implement the same contract -
+global `--json`, stable error envelope, documented exit codes - by hand.
+
+**Decision.** (b). The CLI stays standard-library only. The M5-01 Typer
+suggestion is superseded by the zero-dependency rule. `cli.py` owns the envelope
+and exit codes: 0 success, 1 runtime failure, 2 usage or configuration error.
+Every command returns a payload plus a human rendering, so `--json` is the same
+code path with a different printer.
+
+**Impact.** No new runtime dependency, and the CLI works in a bare Python. The
+cost is a small hand-written parser subclass (`ClauseParser`) that raises
+instead of exiting, so usage errors can be reported as JSON too. Typer may still
+be used by optional developer tooling outside this package.
+
+---
+
 ## ADR-012 — Full local account system instead of a single-user toggle
 
 **Context.** The app can run on a loopback port with no login, but it must also

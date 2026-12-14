@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M4-26",
+  "item": "M5-01",
   "status": "done",
-  "last_commit": "f32b1bd",
-  "updated_at": "2026-12-14T09:32:29Z",
+  "last_commit": "a678906",
+  "updated_at": "2026-12-14T09:43:11Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -120,8 +120,9 @@
     "M4-23",
     "M4-24",
     "M4-25",
-    "M4-26"
+    "M4-26",
+    "M5-01"
   ],
   "blocked": [],
-  "notes": "M4 complete. Verification gap closed: `--full` now runs Playwright with CI=1 (18 tests), and the mobile drawer test clicks the scrim strip the 240px drawer leaves exposed; the offline scan now excludes JS/TS test fixtures that carry deliberately hostile URLs. Full gate green: ruff, mypy, 947 pytest, 127 web unit tests in 21 files, web build, 18 e2e, offline scan (24 URLs). Next: M5-01."
+  "notes": "M5 started. CLI framework delivered on argparse (ADR-013 supersedes Typer): global --json before or after the command, SettingsLoader config loading via --root, stable {ok,data,meta}/{ok:false,error} envelopes, exit codes 0/1/2, --help, --version, and the eval command unchanged. 22 CLI tests; fast gate green."
 }

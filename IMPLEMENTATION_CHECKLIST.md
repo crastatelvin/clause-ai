@@ -753,7 +753,7 @@ make dev
 
 ## M5 — CLI, MCP, Agent Skill
 
-- [ ] **M5-01 — CLI framework**
+- [x] **M5-01 — CLI framework**
    Files: `engine/clauseai/cli.py`.
    Do: Typer app, global `--json`, config loading, error envelope, exit codes.
    Verify: `clause --help`; unknown command exits 2 with envelope in JSON mode.

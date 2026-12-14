@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from clauseai.cli import DEFAULT_OUTPUT_DIR, build_parser, main
+from clauseai.cli import DEFAULT_OUTPUT_DIR, CliContext, build_parser, main
 from clauseai.eval import DATASET_ROOT
 
 
@@ -119,7 +119,7 @@ def test_limit_must_be_positive(tmp_path: Path, capsys: pytest.CaptureFixture[st
 def test_rules_only_eval_needs_no_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def no_router(model: str | None) -> None:
+    def no_router(model: str | None, ctx: object = None) -> None:
         return None
 
     monkeypatch.setattr("clauseai.cli._configured_router", no_router)
@@ -138,7 +138,7 @@ def test_rules_only_eval_needs_no_model(
 def test_model_override_reaches_the_router(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[str | None] = []
 
-    def fake_router(model: str | None) -> None:
+    def fake_router(model: str | None, ctx: object = None) -> None:
         seen.append(model)
         return None
 
@@ -158,3 +158,134 @@ def test_mock_router_is_deterministic() -> None:
     assert first.models.task("analysis").model == "mock-analysis"
     assert first.models.task("analysis").model == second.models.task("analysis").model
     assert first.providers.keys() == second.providers.keys()
+
+
+def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--version"]) == 0
+    assert capsys.readouterr().out.strip().startswith("clauseai ")
+
+
+def test_help_exits_zero(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--help"]) == 0
+    printed = capsys.readouterr().out
+    assert "eval" in printed and "version" in printed
+
+
+def test_unknown_command_json_envelope(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["--json", "nope"])
+
+    assert code == 2
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "usage_error"
+    assert "invalid choice" in payload["error"]["message"]
+    assert payload["meta"]["version"]
+    assert captured.err == ""
+
+
+def test_unknown_command_prints_usage_for_humans(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["nope"]) == 2
+    captured = capsys.readouterr()
+    assert "usage:" in captured.err
+    assert "clause:" in captured.err
+    assert captured.out == ""
+
+
+def test_json_flag_is_accepted_before_and_after_the_command(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["--json", "version"]) == 0
+    before = json.loads(capsys.readouterr().out)
+    assert main(["version", "--json"]) == 0
+    after = json.loads(capsys.readouterr().out)
+
+    assert before["ok"] is True and after["ok"] is True
+    assert before["data"] == after["data"]
+    assert before["data"]["version"]
+
+
+def test_json_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--json", "--version"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["data"]["package"] == "clauseai"
+
+
+def test_missing_command_json_envelope(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--json"]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "missing_command"
+
+
+def test_eval_json_envelope(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = _out(tmp_path)
+
+    code = main(
+        [
+            "--json",
+            "eval",
+            "--dataset",
+            str(DATASET_ROOT),
+            "--mock",
+            "--limit",
+            "2",
+            "--output",
+            str(target),
+        ]
+    )
+
+    assert code == 0
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is True
+    assert payload["meta"]["command"] == "eval"
+    assert payload["data"]["report"] == str(target)
+    assert payload["data"]["metrics"]["cases"] == 2
+    assert captured.out.lstrip().startswith("{")
+    assert captured.err == ""
+
+
+def test_eval_error_uses_the_json_envelope(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["--json", "eval", "--dataset", str(tmp_path / "nope")])
+
+    assert code == 2
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "dataset_error"
+    assert "contracts directory not found" in payload["error"]["message"]
+    assert captured.err == ""
+
+
+def test_root_flag_reaches_config_loading(tmp_path: Path) -> None:
+    parser = build_parser()
+
+    assert parser.parse_args(["--root", str(tmp_path), "version"]).root == tmp_path
+    assert parser.parse_args(["version", "--root", str(tmp_path)]).root == tmp_path
+
+
+def test_context_loads_settings_from_the_given_root(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: dict[str, object] = {}
+    sentinel = object()
+
+    class FakeLoader:
+        def __init__(self, root: Path | None = None) -> None:
+            seen["root"] = root
+
+        def load(self) -> object:
+            seen["loaded"] = True
+            return sentinel
+
+    monkeypatch.setattr("clauseai.cli.SettingsLoader", FakeLoader)
+    context = CliContext(root=tmp_path)
+
+    assert context.load_settings() is sentinel
+    assert seen == {"root": tmp_path, "loaded": True}
+    # The loader is queried once even when settings are used repeatedly.
+    assert context.load_settings() is sentinel
