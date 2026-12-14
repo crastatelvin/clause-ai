@@ -158,3 +158,55 @@ and ink-on-red for the danger button. Every audited pair now meets 4.5:1.
   performance item.
 - Settings and administration panels surface the API's `403` rather than hiding
   controls from non-admins; the sidebar still lists Settings for every role.
+
+---
+
+# M5 — CLI, MCP, and Agent Skill
+
+Run on the same machine, rules-only so no model is needed. The measured numbers
+below come from `./scripts/verify.sh --full` at M5-12.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend gate | `./scripts/verify.sh --full` | ruff, mypy, 1015 tests in 8:07, web build, 18 e2e, offline scan |
+| Web unit | included in the gate | 127 tests in 21 files |
+| Playwright | included in the gate | 18 passed in 21.6 s |
+| Offline scan | included in the gate | 26 URLs, all loopback or bootstrap-only |
+| Surface parity | `scripts/isolated/verify_skill_surfaces.py` | CLI, MCP, and skill reports structurally identical |
+
+## Same document, three surfaces
+
+`scripts/isolated/verify_skill_surfaces.py` analyses
+`skill/clause-ai/assets/sample-nda.txt` three ways: `clause analyze --json`, an
+MCP `analyze` call through the SDK client, and
+`skill/clause-ai/scripts/clause_cli.py --no-api`. All three returned the same
+report contract (top level, document, risk score, risk, clause, provenance) and
+the same result for this document: 100/CRITICAL, 3 findings, 6 missing
+protections. Each report was validated with `clauseai.models.Report`, not just a
+key comparison. Exit code 0, `mismatched: []`.
+
+## MCP
+
+The server was exercised over stdio (raw `initialize` / `tools/list` JSON-RPC)
+and through the SDK memory client. `tools/list` returns the seven tools, the
+resources list the two templates, and the prompts render. MCP Inspector speaks
+the same stdio protocol; it was not available offline, so the protocol-level
+handshake stands in for it and is recorded here rather than claimed as an
+Inspector run.
+
+## Skill
+
+The skill wrapper was verified in both modes: with a real API and worker running
+(`via: api`) and with the API unreachable (`via: engine`). A third case - API
+reachable but no worker consuming the queue - falls back after eight seconds
+instead of waiting for the job timeout. The folder's frontmatter parses, every
+relative link exists, and the bundled sample runs through the engine.
+
+## Known gaps at the end of M5
+
+- The skill was not loaded into a third-party agent host during this run; the
+  wrapper invocation and frontmatter validation are the reproducible proxy.
+- `clause serve` is covered by a unit test that stubs uvicorn, not by binding a
+  port in the gate.
+- The MCP server and CLI are rules-only in the automated checks; model-backed
+  runs are covered by the separate real-model smoke (`scripts/isolated/e2e_verify.py`).

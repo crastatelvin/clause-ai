@@ -819,7 +819,7 @@ make dev
    Verify: `pytest tests/cli tests/mcp -q`; docs commands run.
    Commit: `M5-11: test and document skill surfaces`
 
-- [ ] **M5-12 — M5 verification**
+- [x] **M5-12 — M5 verification**
    Do: CLI analyze, MCP Inspector call, skill load in an agent.
    Verify: all three produce the same report schema.
    Commit: `M5-12: verify universal skill surface`

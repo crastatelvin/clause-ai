@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-11",
+  "item": "M5-12",
   "status": "done",
-  "last_commit": "eba8c62",
-  "updated_at": "2026-12-14T12:19:50Z",
+  "last_commit": "d42b620",
+  "updated_at": "2026-12-14T12:53:04Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -131,8 +131,9 @@
     "M5-08",
     "M5-09",
     "M5-10",
-    "M5-11"
+    "M5-11",
+    "M5-12"
   ],
   "blocked": [],
-  "notes": "CLI and MCP tests moved into tests/cli and tests/mcp (74 tests, including golden envelopes, error codes, schema consistency, path guards, resources, prompts, and documented-command runs). Added docs/CLI.md, docs/MCP.md, docs/SKILL.md with client configs, tool tables, exit codes, and surface selection. Fast gate green."
+  "notes": "M5 complete. Full gate green: ruff, mypy, 1015 pytest in 8:07, web build, 127 vitest, 18 Playwright, offline scan 26 URLs. CLI, MCP, and skill wrapper produce the same report schema for the bundled sample (100/CRITICAL, 3 findings, 6 missing) via scripts/isolated/verify_skill_surfaces.py. Recorded in docs/VERIFICATION.md. Next: M6-01."
 }
