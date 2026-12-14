@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M5-04",
+  "item": "M5-05",
   "status": "done",
-  "last_commit": "309c51c",
-  "updated_at": "2026-12-14T10:12:31Z",
+  "last_commit": "782beee",
+  "updated_at": "2026-12-14T10:30:19Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -124,8 +124,9 @@
     "M5-01",
     "M5-02",
     "M5-03",
-    "M5-04"
+    "M5-04",
+    "M5-05"
   ],
   "blocked": [],
-  "notes": "CLI operations: models (providers/installed/recommendations/tasks, optional provider probes), doctor (config, rule pack, providers, models, data dir, database; --offline and --strict), status (onboarding progress and paths), and serve (uvicorn on the configured or overridden host/port). CommandResult now carries an exit code. 42 CLI tests; fast gate green."
+  "notes": "MCP server skeleton over stdio (FastMCP, lifespan loads SettingsLoader, CLAUSE_ROOT/--root). Tools return {ok,data,meta} or a JSON error envelope instead of raising; guarded() maps ClauseAIError/ValueError/OSError/unexpected errors. health tool lists the version, root, data dir, and database state. Verified with the SDK memory client and a raw stdio initialize/tools-list handshake. Gate green."
 }

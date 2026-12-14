@@ -777,7 +777,7 @@ make dev
    Verify: `clause models --json`, `clause doctor --json`.
    Commit: `M5-04: add CLI operations commands`
 
-- [ ] **M5-05 — MCP server skeleton**
+- [x] **M5-05 — MCP server skeleton**
    Files: `engine/clauseai/mcp_server.py`.
    Do: stdio transport, lifecycle, error envelope, config.
    Verify: MCP Inspector connects; `list_tools` returns expected names.
