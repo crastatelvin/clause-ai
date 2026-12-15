@@ -902,7 +902,7 @@ make dev
    Verify: every command in README is executable on this machine.
    Commit: `M6-12: rewrite docs for local-first v2`
 
-- [ ] **M6-13 — Release validation**
+- [x] **M6-13 — Release validation**
    Do: `make clean-local`, fresh bootstrap, onboard, analyze, chat, export, offline check, tests.
    Verify: all green from a clean state.
    Commit: `M6-13: validate clean-machine release`

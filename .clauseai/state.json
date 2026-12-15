@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-12",
+  "item": "M6-13",
   "status": "done",
-  "last_commit": "e821fad",
-  "updated_at": "2026-12-15T09:31:23Z",
+  "last_commit": "1999f99",
+  "updated_at": "2026-12-15T09:56:16Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -144,8 +144,9 @@
     "M6-09",
     "M6-10",
     "M6-11",
-    "M6-12"
+    "M6-12",
+    "M6-13"
   ],
   "blocked": [],
-  "notes": "README rewritten for local-first v2: quickstart with web deps, hardware table, privacy, API/CLI/MCP/skill surfaces, screenshot gallery, troubleshooting, disclaimer. `make onboard` passes ARGS. docs/ONBOARDING flags aligned. README contract tests check links, make targets, scripts, and lockfile policy; screenshots verified current."
+  "notes": "Clean-state validation: bootstrap, fresh onboard (Ollama 0.40.19, 7B), rules+LLM analyze (4m16), grounded chat with citations (1m18), md/pdf/docx exports, offline-check, and 1097 pytest pass. Fixed offline scan to allow compose service hostnames (api/web/ollama) and skip tool caches. Recorded in docs/VERIFICATION.md; full web gate remains for M6-14."
 }

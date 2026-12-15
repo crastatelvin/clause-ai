@@ -37,12 +37,15 @@ ALLOW+='|^https?://(docs\.)?runkiri\.com([/?#]|$)'
 ALLOW+='|^https?://(www\.)?libracoder\.com([/?#]|$)'
 # XML namespace identifiers: parsed as strings, never fetched.
 ALLOW+='|^https?://schemas\.openxmlformats\.org/'
+# Compose service names are resolved on the internal container network.
+ALLOW+='|^https?://(api|web|ollama):[0-9]+([/?#;]|$)'
 
 URL_RE='https?://[A-Za-z0-9][A-Za-z0-9._~:/?#@!&*+,;=%-]*'
 
 EXCLUDES=(
   --exclude-dir=.venv --exclude-dir=.local --exclude-dir=node_modules
   --exclude-dir=data --exclude-dir=.git --exclude-dir=dist --exclude-dir=.clauseai
+  --exclude-dir=.pytest_cache --exclude-dir=__pycache__ --exclude-dir=.mypy_cache --exclude-dir=.ruff_cache
   --exclude-dir=tests --exclude-dir=__tests__ --exclude-dir=e2e
   --exclude=*.md --exclude=*.map --exclude=*.lock --exclude=*.log
   --exclude=*.png --exclude=*.jpg --exclude=*.woff2 --exclude=*.pdf
