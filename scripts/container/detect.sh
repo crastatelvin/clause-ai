@@ -42,8 +42,8 @@ try() {
   return 1
 }
 
-if [ -n "${CLAUSE_CONTAINER_RUNTIME:-}" ]; then
-  requested="$CLAUSE_CONTAINER_RUNTIME"
+requested="${CLAUSE_CONTAINER_RUNTIME:-auto}"
+if [ "$requested" != "auto" ] && [ -n "$requested" ]; then
   if ! valid "$requested"; then
     case "$requested" in
       kiri) reason="Kiri is not installed or its daemon is not answering 'kiri info'; install it from runkiri.com/download (beta)" ;;

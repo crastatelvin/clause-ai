@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-20",
+  "item": "M6-21",
   "status": "done",
-  "last_commit": "e894a10",
-  "updated_at": "2026-12-15T10:26:57Z",
+  "last_commit": "8c5777f",
+  "updated_at": "2026-12-15T10:47:18Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -152,8 +152,9 @@
     "M6-17",
     "M6-18",
     "M6-19",
-    "M6-20"
+    "M6-20",
+    "M6-21"
   ],
   "blocked": [],
-  "notes": "Runtime parity test runs up.sh --dry-run under stub docker/podman/kiri and asserts identical compose arguments apart from the binary; docs/DEPLOYMENT 9.1 records the matrix honestly (detection + dry-run parity, no live build/up on a host without a runtime) plus upgrade steps. README shows the optional Tier 2 path. 34 container/docs tests pass."
+  "notes": "Release v2.0.0 tagged after the final gate: 1130 pytest, 128 vitest, 18 e2e, offline 37 URLs, isolation check, readyz 2.0.0/0002. Fixed CLAUSE_CONTAINER_RUNTIME=auto handling and install_runtime flag parsing. CHANGELOG and VERIFICATION finalised. Tier 2 live container runs remain unrecorded (no runtime installed)."
 }

@@ -961,7 +961,7 @@ make dev
    Verify: matrix run recorded in `docs/DEPLOYMENT.md`; every command works.
    Commit: `M6-20: test and document the container matrix`
 
-- [ ] **M6-21 — Tag v2.0.0**
+- [x] **M6-21 — Tag v2.0.0**
    Files: `CHANGELOG.md`, `VERSION`.
    Do: finalize changelog and release notes; tag only after M6-20 is green.
    Verify: `git tag --list 'v2*'`; version endpoint matches; final gate checked.

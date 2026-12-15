@@ -69,3 +69,12 @@ project folder, with no cloud dependency.
   and frontmatter are validated, not a specific host integration.
 
 [2.0.0]: https://github.com/crastatelvin/clause-ai/releases/tag/v2.0.0
+
+## Release validation
+
+- Tier 1 final gate: **1130 pytest**, 128 Vitest, 18 Playwright, ruff and mypy
+  clean, offline scan 37 URLs, `make offline-check` and
+  `verify_isolation.sh` green, `readyz` reports 2.0.0 with migration `0002`.
+- Tier 2: compose and Dockerfile contract verified statically; live Docker,
+  Kiri, and Podman runs are not recorded because none is installed on the
+  release host.

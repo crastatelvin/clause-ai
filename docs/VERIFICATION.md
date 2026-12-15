@@ -321,3 +321,20 @@ read-only root filesystems, `cap_drop: ALL`, `no-new-privileges`, non-root
 users, loopback-only published ports, and an internal backend network.
 `docker compose config -q` and the image build remain unverified here; this is
 the same gap recorded at M6-09 and is called out in `docs/CONTAINERS.md`.
+
+## M6-21 final gate
+
+The release candidate was re-checked after the container work:
+
+| Check | Result |
+| --- | --- |
+| `./scripts/verify.sh --full` | **pass**; 1130 pytest in 8:27, 128 Vitest, 18 Playwright |
+| `make offline-check` | pass; 37 URLs, deliberate external call blocked |
+| `verify_isolation.sh` | pass |
+| `readyz` | `2.0.0`, migrations `0002` |
+
+One two defects surfaced in this gate and were fixed: runtime detection treated
+the documented `CLAUSE_CONTAINER_RUNTIME=auto` default as an unknown runtime,
+and `install_runtime.sh` consumed its own flag value twice. Both have tests.
+Tier 2 remains statically validated only; no container runtime exists on this
+host.
