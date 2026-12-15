@@ -5,341 +5,235 @@
 ### Local-first contract risk analysis — your documents never leave the machine
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Local models](https://img.shields.io/badge/LLM-Ollama_%7C_llama.cpp-1e8449?style=for-the-badge)](https://ollama.com/)
-[![Offline](https://img.shields.io/badge/Runtime-Offline-c0392b?style=for-the-badge)](#-offline-and-isolation)
+[![Offline](https://img.shields.io/badge/Runtime-Offline-c0392b?style=for-the-badge)](#-privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 
 <br/>
 
-> **CLAUSE** reads a contract and turns it into a structured risk report:
-> deterministic red-flag rules, a 0–100 weighted score, missing-protection
-> detection, and optional reasoning from a **local** language model. No cloud
-> API, no API key, no telemetry, no document upload to a third party.
+> **CLAUSE** turns a contract into a structured risk report: deterministic
+> red-flag rules, a 0–100 weighted score, missing-protection detection, and
+> optional reasoning from a **local** language model. No cloud API, no API key,
+> no telemetry, and no document ever leaves the machine.
 
 </div>
 
 ---
 
-## 📋 Table of Contents
+## Contents
 
-- [Status](#-status)
-- [Overview](#-overview)
-- [Architecture](#-architecture)
-- [Project Structure](#-project-structure)
-- [Quick Start](#-quick-start)
-- [Engine Usage](#-engine-usage)
-- [Configuration](#-configuration)
-- [Testing](#-testing)
-- [Offline and Isolation](#-offline-and-isolation)
-- [Roadmap](#-roadmap)
-- [Documentation](#-documentation)
-- [License](#-license)
+- [What it does](#what-it-does)
+- [Quick start](#quick-start)
+- [Hardware](#hardware)
+- [Privacy](#privacy)
+- [Surfaces](#surfaces)
+- [Screenshots](#screenshots)
+- [Troubleshooting](#troubleshooting)
+- [Documentation](#documentation)
+- [Disclaimer](#disclaimer)
+- [License](#license)
 
 ---
 
-## 🚦 Status
+## What it does
 
-The project is migrating from a cloud-only prototype to a fully local product.
-The **analysis engine is complete**; the API, web app, CLI, MCP server, and
-account system are being built on top of it.
-
-| Layer | State |
+| Capability | How it works |
 |---|---|
-| Parsing, clauses, rules, scoring | ✅ implemented |
-| Local LLM analysis (single-pass + map-reduce) | ✅ implemented |
-| Streaming chat service | ✅ implemented |
-| Provider abstraction (Ollama, OpenAI-compatible, mock) | ✅ implemented |
-| FastAPI app, persistence, jobs, auth | 🚧 M2 |
-| Vite/TypeScript web app | 🚧 M4 |
-| CLI, MCP server, agent skill | 🚧 M5 |
-| Containers and release packaging | 🚧 M6 |
+| Parse PDF, DOCX, TXT, MD | Local parsers with page, size, archive, and timeout limits |
+| Extract sections and clauses | Numbered-heading structure detection with offsets into the source |
+| Find risk | Versioned YAML rule packs (`core`, `us-generic`, `us-ca`, `uk`, `eu`, `india`) |
+| Score | Weighted 0–100 score with levels `LOW`/`MEDIUM`/`HIGH`/`CRITICAL` |
+| Detect missing protections | Per-jurisdiction expectations (liability cap, governing law, …) |
+| Explain | Local model single-pass or map-reduce over the whole document |
+| Ask grounded questions | Hybrid retrieval (FTS + embeddings) with citations, streamed over SSE |
+| Compare versions | Clause, risk, score, and missing-protection diff between two reports |
+| Export | JSON, Markdown, PDF, and DOCX |
+| Accounts | Username/password, sessions, CSRF, API tokens with scopes, invites |
+| Automation | CLI, MCP server, portable agent skill, OpenAI/Anthropic tool schemas |
 
-The ordered plan and live progress live in
-[`IMPLEMENTATION_CHECKLIST.md`](./IMPLEMENTATION_CHECKLIST.md).
+Everything runs from one folder. There is no database server, queue service, or
+vector database: SQLite, files, and a local model runtime are the whole stack.
 
----
+## Quick start
 
-## ⚖️ Overview
-
-Most people sign contracts they do not fully understand. CLAUSE extracts the
-structure, flags known traps, and explains what to negotiate — locally.
-
-The engine has two layers:
-
-1. **Deterministic rules** — 18 curated legal red flags across 7 dimensions,
-   with exact character offsets, section context, explanations, and suggested
-   language. Rules run in milliseconds and always produce the same result.
-2. **Local model reasoning** — an optional stage that summarizes the document,
-   ranks concerns, and proposes negotiation leverage. Any model failure
-   degrades the report to a rules-only result instead of losing it.
-
-Supported inputs: **PDF, DOCX, TXT, Markdown**. Output is a typed JSON report
-validated against a versioned schema.
-
-Highlights:
-
-- Position-aware findings: every risk carries `start`/`end` offsets and the
-  nearest section heading.
-- Missing-protection detection: liability cap, termination notice, IP
-  carve-outs, confidentiality, governing law, and more.
-- Token-budgeted prompts: single pass when the contract fits, map-reduce when
-  it does not, with recorded coverage.
-- Provider-neutral: Ollama, llama.cpp, LM Studio, vLLM, LocalAI, or a
-  deterministic mock for tests.
-- Graceful degradation: malformed model output is repaired, retried, or
-  reported as an LLM error while the deterministic report survives.
-
----
-
-## 🏗️ Architecture
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│                        engine/clauseai                       │
-│                                                              │
-│  parsing ──► analysis ──► services ──► models (schemas)      │
-│  PDF/DOCX     clauses       analyze      Report              │
-│  TXT/MD       rules         chat         RiskFinding         │
-│               scoring       prompts      AIAnalysis          │
-│                                                              │
-│  llm: base protocol · ollama · openai_compat · mock · router │
-│       structured output · JSON repair · token budget         │
-└──────────────────────────────────────────────────────────────┘
-              │                              │
-              ▼                              ▼
-     Ollama / llama.cpp              Future API · CLI · MCP
-     (loopback only)                 (M2 / M5)
-```
-
-The engine never imports a vendor SDK. Providers implement one protocol, and
-switching models is a configuration change, not a code change.
-
----
-
-## 📁 Project Structure
-
-```
-clause-ai/
-├── engine/clauseai/          # installable engine package
-│   ├── analysis/             # clauses, rules, scoring
-│   ├── llm/                  # providers, router, structured output, budget
-│   ├── parsing/              # PDF, DOCX, text extraction
-│   ├── prompts/              # versioned prompt templates
-│   ├── services/             # analysis and chat pipelines
-│   ├── rules/core.yaml       # 18 rules + required protections
-│   ├── config.py             # layered settings
-│   └── models.py             # report and domain schemas
-├── config/                   # committed app + model routing defaults
-├── scripts/isolated/         # bootstrap, start/stop, doctor, smoke, verify
-├── tools/                    # pinned tool versions and checksums
-├── tests/                    # unit, provider contract, integration
-├── frontend/                 # legacy UI, replaced in M4
-├── sample_docs/              # sample NDA and employment contract
-├── docs/                     # plan, decisions, auth, deployment, onboarding
-├── IMPLEMENTATION_CHECKLIST.md
-└── Makefile
-```
-
-Generated state stays inside the repository and is gitignored: `.venv/`,
-`.local/`, `data/`, and `config/*.local.yaml`.
-
----
-
-## 🚀 Quick Start
-
-Requirements: Linux or macOS, Python 3.12 (installed project-locally), and
-about 10–20 GB of free disk for the toolchain and a 7B model. No `sudo`.
+Requirements: Linux or macOS, Python 3.12 available or installable by the
+bootstrap, ~8 GB RAM for the 3B model, ~10 GB free disk. No sudo and no
+system-wide packages.
 
 ```bash
 git clone https://github.com/crastatelvin/clause-ai.git
 cd clause-ai
 
-# 1. Portable uv + Python 3.12 + .venv + dependencies
+# 1. Toolchain (portable uv, Python 3.12, .venv, deps) — project-local
 ./scripts/isolated/bootstrap_tools.sh
 
-# 2. Portable Ollama (checksum-verified, no system service)
+# 2. Local model runtime (portable Ollama on 127.0.0.1:11435)
 ./scripts/isolated/install_ollama.sh
+make provider
 
-# 3. Start the local model runtime on 127.0.0.1:11435
-source scripts/isolated/env.sh
-./scripts/isolated/start.sh provider
+# 3. Guided setup: detects hardware, pulls one model, runs a smoke test
+make onboard
 
-# 4. Pull models once (network needed only for this step)
-.local/ollama/bin/ollama pull qwen2.5:7b-instruct-q4_K_M
-.local/ollama/bin/ollama pull qwen2.5:3b-instruct-q4_K_M
-.local/ollama/bin/ollama pull nomic-embed-text
+# 4. Web dependencies (once; keeps the pnpm lockfile authoritative)
+(cd web && npm install --package-lock=false)
 
-# 5. End-to-end smoke test against the sample NDA
-./scripts/isolated/smoke_llm.sh
+# 5. API + web
+make dev
+# API  http://127.0.0.1:8000/api/v1/readyz
+# Web  http://127.0.0.1:5173
 ```
 
-The smoke script exits `0` with a `SKIP` line when the provider or model is
-missing, so it is safe to run before setup is complete. A successful run writes
-`.local/reports/smoke_report.json` and prints the score, finding count, LLM
-status, and duration.
-
-Rules-only analysis works without any model:
+`make onboard` is resumable and skippable:
 
 ```bash
-.venv/bin/python - <<'PY'
-from pathlib import Path
-from clauseai.models import AnalysisOptions
-from clauseai.services import analyze_bytes
-
-data = Path("sample_docs/sample_nda.txt").read_bytes()
-report = analyze_bytes(data, "sample_nda.txt", AnalysisOptions(use_llm=False))
-print(report.risk_score.level, report.risk_score.overall)
-print(len(report.risks), "findings")
-PY
+./scripts/isolated/onboard.sh --offline --runtime none   # rules-only, no model
+./scripts/isolated/onboard.sh --json           # machine-readable progress
 ```
 
-CPU inference is slow. The 3B model is a reasonable default for quick checks:
+First launch in the browser asks for an admin account (or you can skip
+onboarding for a loopback-only rules session). Passwords are hashed with
+Argon2; sessions and CSRF follow the double-submit pattern.
+
+### First analysis
 
 ```bash
-CLAUSE_MODEL_ANALYSIS=qwen2.5:3b-instruct-q4_K_M ./scripts/isolated/smoke_llm.sh
+.venv/bin/clause analyze sample_docs/sample_nda.txt --rules-only
+.venv/bin/clause analyze sample_docs/sample_nda.txt \
+  --jurisdiction us-generic --depth deep --output report.json
+.venv/bin/clause chat --report report.json "Which clauses should we negotiate first?"
+.venv/bin/clause export --report report.json --format pdf
 ```
 
-Useful commands:
+Or upload a file in the web app and watch the report fill in: overview,
+findings, missing protections, document viewer, and chat.
 
-| Command | Purpose |
-|---|---|
-| `make doctor` | Check toolchain, ports, provider, models, data |
-| `make status` | Show progress and the next checklist item |
-| `make test` | Run the engine test suite |
-| `make verify` | Lint, types, fast tests, isolation contract |
-| `make stop` | Stop provider/API/web processes started by the scripts |
+## Hardware
 
----
+The rules engine is instant on any machine. Model choice decides latency and
+quality; the 7B CPU numbers below are measured on a 6-core laptop with 24 GB
+RAM (see [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md)).
 
-## 🧠 Engine Usage
+| Machine | Suggested model | Analysis latency (CPU) | Notes |
+|---|---|---|---|
+| 8 GB RAM, 4 cores | `qwen2.5:3b-instruct-q4_K_M` | ~30–60 s | Good summaries, lighter reasoning |
+| 16 GB RAM, 6–8 cores | `qwen2.5:7b-instruct-q4_K_M` | ~90–190 s | Default; best CPU quality |
+| 32 GB RAM + GPU 8 GB+ | 7B–14B via Ollama/llama.cpp | seconds | Ollama offloads layers automatically |
+| Any (no model) | rules only | < 0.1 s | Deterministic report, no LLM section |
 
-The public entry points are in `clauseai.services`:
+Embeddings use `nomic-embed-text` (~275 MB). Disk: models ~2–5 GB, app data
+separate. Chat adds ~20–45 s per answer on the 7B CPU model.
 
-```python
-from clauseai.models import AnalysisOptions
-from clauseai.services import analyze_bytes, stream_chat
+## Privacy
 
-report = analyze_bytes(
-    data,
-    "contract.pdf",
-    AnalysisOptions(depth="balanced", use_llm=True),
-    router=router,  # optional; omit for rules-only
-)
+- **No cloud calls at runtime.** Providers are loopback Ollama/llama.cpp or an
+  in-process mock. `scripts/isolated/offline_scan.sh` fails the build on a
+  non-loopback URL in runtime code.
+- **No telemetry, analytics, or CDN.** Fonts are bundled `@fontsource` files;
+  the UI loads only same-origin assets.
+- **Documents stay in `data/`.** Blobs are content-addressed and can be
+  encrypted at rest with AES-256-GCM (`storage.encrypt_at_rest`, `0600` key
+  file; migrate with `clause encrypt-blobs`).
+- **PII redaction is optional.** With `analysis.redact_pii`, emails, phones,
+  SSNs, and account numbers are replaced by placeholders before the model sees
+  them; the report restores the originals from an in-memory map.
+- **Offline proof.** `make offline-check` blocks sockets, requires a deliberate
+  external connection to fail, then runs the engine with the blocker active.
+- **Network use is limited to setup:** downloading Python/Ollama and pulling a
+  model once. `make onboard --offline` skips the pull.
 
-for event in stream_chat(report, history, "Which clauses are riskiest?", router=router):
-    if event.type == "token":
-        print(event.text, end="")
-```
+## Surfaces
 
-- `AnalysisOptions.use_llm=False` or `depth="fast"` skips the model.
-- `depth="balanced"` runs the model when a router is supplied.
-- Reports always include provenance: app version, rule-pack version, prompt
-  version, provider, model, duration, and coverage.
+### API
 
----
+FastAPI under `/api/v1` (`auth`, `documents`, `analyses`, `chat`, `jobs`,
+`settings`, `rules`, `audit`, `users`, `data`, `readyz`). OpenAPI is served at
+`/api/v1/openapi.json` when the API runs. Auth: cookie session + CSRF header,
+or a scoped bearer token (`read`/`write`/`admin`). Start with
+`clause serve` or `make api`.
 
-## ⚙️ Configuration
+### CLI
 
-Defaults are committed and layered:
+`.venv/bin/clause` provides `analyze`, `extract`, `chat`, `compare`, `export`,
+`eval`, `models`, `doctor`, `status`, `serve`, `encrypt-blobs`, `version`.
+Every command supports `--json` and prints a `{ok, data}` or
+`{ok: false, error}` envelope. See [`docs/CLI.md`](./docs/CLI.md).
 
-| File | Purpose |
-|---|---|
-| `config/app.yaml` | Application, limits, logging, access mode |
-| `config/models.yaml` | Providers, task routing, model names, context sizes |
-| `config/local.yaml` | Local overrides (gitignored) |
+### MCP
 
-Precedence: file defaults → `config/local.yaml` → environment → database
-(once persistence lands). Useful environment overrides:
+`clauseai-mcp --root .` speaks MCP over stdio and exposes the same eight tools
+as the universal schemas (`health`, `analyze`, `extract`, `list`, `get`, `ask`,
+`compare`, `export`) plus resources and prompts. See
+[`docs/MCP.md`](./docs/MCP.md).
+
+### Agent skill
+
+[`skill/clause-ai/`](./skill/clause-ai/SKILL.md) is portable: drop the folder
+into any agent's skills directory, or call the wrapper directly:
 
 ```bash
-CLAUSE_MODEL_ANALYSIS=qwen2.5:3b-instruct-q4_K_M
-CLAUSE_OLLAMA_URL=http://127.0.0.1:11435
-CLAUSE_OFFLINE=1
+python skill/clause-ai/scripts/clause_cli.py analyze contract.pdf --json
 ```
 
-Provider base URLs must be loopback while `CLAUSE_OFFLINE=1`. External URLs are
-rejected at configuration time.
+The wrapper uses the local API first and falls back to the engine in-process.
+Tool schemas for other hosts live in [`docs/tools/`](./docs/tools/).
 
----
+## Screenshots
 
-## 🧪 Testing
-
-```bash
-make verify              # lint + types + fast tests + isolation
-./scripts/verify.sh --full   # adds integration tests and the offline scan
-.venv/bin/pytest tests -q
-```
-
-The suite covers:
-
-- settings layering and offline URL rejection
-- parsing (text, DOCX, PDF where fixtures exist)
-- clause offsets and section extraction
-- all 18 rules and missing-protection detection
-- scoring boundaries and dimension totals
-- JSON repair and structured-output fallback
-- token budgeting and coverage
-- Ollama/OpenAI-compatible provider contracts with `respx`
-- end-to-end analysis with the deterministic mock provider
-- streaming chat, history truncation, stop handling, and citations
-
-Real-model checks are opt-in: `pytest -m llm` or the smoke script.
-
----
-
-## 🔒 Offline and Isolation
-
-- No cloud LLM SDK and no runtime API key.
-- Every path resolves inside the repository; scripts refuse to run as root.
-- Provider and app ports bind to `127.0.0.1` by default.
-- `scripts/isolated/offline_scan.sh` rejects non-loopback URLs in runtime code
-  and configuration; bootstrap download hosts are allowlisted explicitly.
-- Model weights are pulled during setup, never by the application.
-- Container deployment (Docker, Kiri, rootless Podman) is optional and lives
-  behind the same contract; see [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
-
-See [`docs/ISOLATED_SETUP.md`](./docs/ISOLATED_SETUP.md) for the full
-project-local toolchain contract.
-
----
-
-## 🗺️ Roadmap
-
-| Milestone | Scope |
+| | |
 |---|---|
-| M1 | Local LLM core ✅ |
-| M2 | SQLite persistence, durable jobs, FastAPI, full auth |
-| M3 | Rule engine v2, retrieval, grounded chat, evaluation |
-| M4 | Vite + TypeScript product UI |
-| M5 | CLI, MCP server, portable agent skill |
-| M6 | Hardening, containers, docs, release |
+| ![Upload](./docs/screenshots/upload.png) | ![Dashboard](./docs/screenshots/dashboard.png) |
+| ![Findings](./docs/screenshots/risks-ai.png) | ![Document viewer](./docs/screenshots/document-viewer.png) |
+| ![Chat](./docs/screenshots/chat-panel.png) | ![Comparison heatmap](./docs/screenshots/heatmap-comparison.png) |
+| ![PDF export](./docs/screenshots/pdf-export.png) | ![Dark mode](./docs/screenshots/dark-mode.png) |
 
-The checklist is the source of truth, with one commit per item and an
-acceptance command for each.
+## Troubleshooting
 
----
-
-## 📚 Documentation
-
-| Document | Purpose |
+| Symptom | Action |
 |---|---|
-| [`IMPLEMENTATION_CHECKLIST.md`](./IMPLEMENTATION_CHECKLIST.md) | Ordered tasks and live status |
-| [`PLAN_LOCAL_FIRST.md`](./PLAN_LOCAL_FIRST.md) | Product vision and migration plan |
-| [`docs/IMPLEMENTATION_PLAN.md`](./docs/IMPLEMENTATION_PLAN.md) | Code-level design |
-| [`docs/ISOLATED_SETUP.md`](./docs/ISOLATED_SETUP.md) | Project-local toolchain |
+| `make doctor` says no provider | `make provider`; then `make doctor` |
+| Model pull fails or is slow | Check disk (≈5 GB), rerun `make onboard`; rules-only still works |
+| Port 8000/5173 in use | `make stop`, or set `CLAUSE_API_PORT`/`CLAUSE_WEB_PORT` |
+| Login loop after first run | Clear the site cookies; ensure the API and web host match |
+| `readyz` not green | `make doctor`, then inspect `.local/logs/api.log` |
+| Locked out | Wait for the lockout window, or reset with a recovery code from Account → Security |
+| Web build fails | `(cd web && npm install --package-lock=false)` then `npm --prefix web run build` |
+| MCP reports an unmigrated database | `.venv/bin/alembic -c engine/alembic.ini upgrade head` |
+| Slow CPU analysis | Use `--depth fast`, the 3B model, or rules-only |
+
+Diagnostics: `make doctor`, `.venv/bin/clause doctor --json --strict`, `make status`,
+and `.local/logs/`. Full checks: `make verify` (fast) and `make verify-full`.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [`docs/ISOLATED_SETUP.md`](./docs/ISOLATED_SETUP.md) | Project-local toolchain and isolation |
+| [`docs/ONBOARDING.md`](./docs/ONBOARDING.md) | Web and CLI first-run flows |
+| [`docs/AUTH.md`](./docs/AUTH.md) | Accounts, sessions, CSRF, tokens, recovery |
+| [`docs/CLI.md`](./docs/CLI.md) | Every command with examples |
+| [`docs/MCP.md`](./docs/MCP.md) | MCP tools, resources, prompts, client config |
+| [`docs/SKILL.md`](./docs/SKILL.md) | Portable agent skill and wrapper |
+| [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) | Containers, systemd units, topology |
+| [`docs/CONTAINERS.md`](./docs/CONTAINERS.md) | Compose stack and hardening |
+| [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md) | Measured latency and memory |
+| [`docs/THIRD_PARTY.md`](./docs/THIRD_PARTY.md) | Licence inventory and audit results |
+| [`docs/VERIFICATION.md`](./docs/VERIFICATION.md) | What was measured, and gaps |
 | [`docs/DECISIONS.md`](./docs/DECISIONS.md) | Architecture decision records |
-| [`docs/AUTH.md`](./docs/AUTH.md) | Account and session design |
-| [`docs/ONBOARDING.md`](./docs/ONBOARDING.md) | CLI and web first-run setup |
-| [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) | Container topology |
-| [`docs/EXECUTION_PROTOCOL.md`](./docs/EXECUTION_PROTOCOL.md) | Resume rules and invariants |
+| [`IMPLEMENTATION_CHECKLIST.md`](./IMPLEMENTATION_CHECKLIST.md) | Build order and live progress |
 
----
+Maintainers: `make test`, `make lint`, `make verify-full`, `make audit`,
+`make bench`, `make offline-check`, `make verify-containers`.
+
+## Disclaimer
+
+CLAUSE AI is a document-analysis tool, not a lawyer and not legal advice. Rule
+packs and model output can be wrong, incomplete, or out of date for your
+jurisdiction. Review every finding against the original contract and consult a
+qualified professional before signing anything. The software is provided under
+the MIT License, without warranty of any kind.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE). ClauseAI is a tool, not
-legal advice.
-
-Built by **[Telvin Crasta](https://github.com/crastatelvin)**.
+MIT — see [`LICENSE`](./LICENSE).

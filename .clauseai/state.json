@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-11",
+  "item": "M6-12",
   "status": "done",
-  "last_commit": "a8a70c8",
-  "updated_at": "2026-12-15T09:29:22Z",
+  "last_commit": "e821fad",
+  "updated_at": "2026-12-15T09:31:23Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -143,8 +143,9 @@
     "M6-08",
     "M6-09",
     "M6-10",
-    "M6-11"
+    "M6-11",
+    "M6-12"
   ],
   "blocked": [],
-  "notes": "scripts/isolated/onboard.{sh,py}: resumable/skippable onboarding using onboarding state, JSON envelope, dry-run, offline/runtime none, toolchain bootstrap, provider start, streamed model pull with disk guard, rules + optional LLM smoke, friendly hints. doctor.sh gains --strict, hinted port/disk/provider/model failures, and bind-first port detection. Six failure-simulation tests."
+  "notes": "README rewritten for local-first v2: quickstart with web deps, hardware table, privacy, API/CLI/MCP/skill surfaces, screenshot gallery, troubleshooting, disclaimer. `make onboard` passes ARGS. docs/ONBOARDING flags aligned. README contract tests check links, make targets, scripts, and lockfile policy; screenshots verified current."
 }

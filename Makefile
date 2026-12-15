@@ -16,7 +16,7 @@ help: ## Show targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 onboard: ## First-run setup (toolchain, config, model, admin)
-	@./scripts/isolated/onboard.sh
+	@./scripts/isolated/onboard.sh $(ARGS)
 
 doctor: ## Check toolchain, ports, provider, models, database
 	@./scripts/isolated/doctor.sh

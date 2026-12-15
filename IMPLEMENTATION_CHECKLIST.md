@@ -896,7 +896,7 @@ make dev
    Verify: simulate failures (no network, bad port, low disk) and confirm messages.
    Commit: `M6-11: polish isolated bootstrap and doctor`
 
-- [ ] **M6-12 — Documentation and screenshots**
+- [x] **M6-12 — Documentation and screenshots**
    Files: `README.md`, `docs/*`, `docs/screenshots/*`.
    Do: local-first quickstart, hardware table, privacy, API, CLI, MCP, skill, troubleshooting, disclaimer.
    Verify: every command in README is executable on this machine.
