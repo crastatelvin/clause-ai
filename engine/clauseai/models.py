@@ -228,6 +228,8 @@ class AnalysisOptions(BaseModel):
     use_llm: bool = True
     model: str | None = None
     include_clauses: bool = True
+    # ``None`` means "use the install default" (analysis.redact_pii).
+    redact_pii: bool | None = None
 
 
 class Report(BaseModel):

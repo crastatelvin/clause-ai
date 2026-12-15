@@ -17,7 +17,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..analysis import clause_for_offset
-from ..llm.base import ChatRequest, ChatResult, estimate_tokens
+from ..llm.base import ChatRequest, ChatResult, Message, estimate_tokens
 from ..llm.budget import TextUnit, fit_units, pack_units, prompt_budget
 from ..llm.router import LLMRouter
 from ..llm.structured import generate_structured
@@ -37,6 +37,7 @@ from ..prompts import (
     default_registry,
     schema_block,
 )
+from ..security.redaction import Redactor
 
 log = logging.getLogger(__name__)
 
@@ -156,6 +157,12 @@ def _run(
     analysis_prompt = registry.get("analysis")
     schema = AIAnalysisPayload.model_json_schema()
     units = _units(clauses, text)
+    redactor = Redactor() if options.redact_pii else None
+    if redactor is not None:
+        units = [
+            TextUnit(id=unit.id, text=redactor.redact(unit.text), section=unit.section)
+            for unit in units
+        ]
     document_type = _guess_document_type(text)
     task = router.models.task("analysis")
 
@@ -184,6 +191,7 @@ def _run(
             router=router,
             prompt_version=prompt_version,
             sections_total=len(sections),
+            redactor=redactor,
         )
 
     return _map_reduce(
@@ -199,6 +207,7 @@ def _run(
         router=router,
         registry=registry,
         prompt_version=prompt_version,
+        redactor=redactor,
     )
 
 
@@ -214,6 +223,7 @@ def _single_pass(
     router: LLMRouter,
     prompt_version: str,
     sections_total: int,
+    redactor: Redactor | None = None,
 ) -> LlmStageResult:
     rendered = _render_analysis(
         prompt,
@@ -224,10 +234,12 @@ def _single_pass(
         clauses=clauses,
         document=document,
     )
-    request = router.build_request("analysis", rendered.messages(), response_schema=dict(schema))
+    request = router.build_request(
+        "analysis", _redacted_messages(rendered, redactor), response_schema=dict(schema)
+    )
     caller = _Caller(router, "analysis")
     outcome = generate_structured(caller, request, schema=schema, max_retries=MAX_RETRIES)
-    ai = _to_ai(outcome)
+    ai = _restore_ai(_to_ai(outcome), redactor)
     return LlmStageResult(
         ai=ai,
         strategy="single_pass",
@@ -254,6 +266,7 @@ def _map_reduce(
     router: LLMRouter,
     registry: PromptRegistry,
     prompt_version: str,
+    redactor: Redactor | None = None,
 ) -> LlmStageResult:
     section_prompt = registry.get("section")
     section_schema = SectionPayload.model_json_schema()
@@ -299,7 +312,9 @@ def _map_reduce(
             }
         )
         request = router.build_request(
-            "section", rendered.messages(), response_schema=dict(section_schema)
+            "section",
+            _redacted_messages(rendered, redactor),
+            response_schema=dict(section_schema),
         )
         try:
             outcome = generate_structured(
@@ -338,10 +353,12 @@ def _map_reduce(
         clauses=clauses,
         document="\n\n".join(briefs),
     )
-    request = router.build_request("analysis", rendered.messages(), response_schema=dict(schema))
+    request = router.build_request(
+        "analysis", _redacted_messages(rendered, redactor), response_schema=dict(schema)
+    )
     analysis_caller = _Caller(router, "analysis")
     outcome = generate_structured(analysis_caller, request, schema=schema, max_retries=MAX_RETRIES)
-    ai = _to_ai(outcome)
+    ai = _restore_ai(_to_ai(outcome), redactor)
     if ai.status == "ok" and failed:
         ai = ai.model_copy(
             update={
@@ -443,6 +460,40 @@ def _to_ai(outcome: Any) -> AIAnalysis:
         negotiation_leverage=payload.negotiation_leverage,
         red_flags=payload.red_flags,
         overall_verdict=payload.overall_verdict,
+    )
+
+
+def _redacted_messages(rendered: RenderedPrompt, redactor: Redactor | None) -> list[Message]:
+    messages = rendered.messages()
+    if redactor is None:
+        return messages
+    return [
+        message.model_copy(update={"content": redactor.redact(message.content)})
+        for message in messages
+    ]
+
+
+def _restore_ai(ai: Any, redactor: Redactor | None) -> Any:
+    if redactor is None:
+        return ai
+    return ai.model_copy(
+        update={
+            "executive_summary": redactor.restore(ai.executive_summary),
+            "negotiation_leverage": redactor.restore(ai.negotiation_leverage),
+            "red_flags": redactor.restore(ai.red_flags),
+            "overall_verdict": redactor.restore(ai.overall_verdict),
+            "error": redactor.restore(ai.error) if ai.error else ai.error,
+            "top_concerns": [
+                concern.model_copy(
+                    update={
+                        "name": redactor.restore(concern.name),
+                        "why": redactor.restore(concern.why),
+                        "action": redactor.restore(concern.action),
+                    }
+                )
+                for concern in ai.top_concerns
+            ],
+        }
     )
 
 

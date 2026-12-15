@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-03",
+  "item": "M6-04",
   "status": "done",
-  "last_commit": "40a3964",
-  "updated_at": "2026-12-15T08:07:06Z",
+  "last_commit": "7328a46",
+  "updated_at": "2026-12-15T08:15:29Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -135,8 +135,9 @@
     "M5-12",
     "M6-01",
     "M6-02",
-    "M6-03"
+    "M6-03",
+    "M6-04"
   ],
   "blocked": [],
-  "notes": "Prompt-injection defence: security/prompt_injection.py labels obvious instruction attempts; the parser records an advisory warning without altering text. Tests prove malicious contracts still produce schema-valid reports, injected fields and tool calls are rejected, and prompts keep document text inside data elements. ADR-014 documents the structural approach. 120 security tests pass."
+  "notes": "Optional PII redaction: security/redaction.py replaces emails, phones, SSNs, and long account numbers with stable placeholders and restores answers in memory; analysis.redact_pii defaults the per-analysis option via the API; the Settings Defaults tab saves the toggle. Tests prove prompt placeholders, round-trip restore, stability, and the settings-to-job flow. 138 scoped tests pass."
 }

@@ -175,6 +175,7 @@ class AnalysisSection(BaseModel):
     max_clauses: int = Field(default=120, ge=1)
     confidence_floor: float = Field(default=0.45, ge=0, le=1)
     language: str = "en"
+    redact_pii: bool = False
 
 
 class RiskSection(BaseModel):

@@ -240,3 +240,21 @@ def test_websocket_streams_events(client: TestClient, database: Database, tmp_pa
                 break
 
     assert "done" in seen
+
+
+def test_redact_pii_default_reaches_the_job(database: Database, tmp_path: Path) -> None:
+    base = _settings(tmp_path)
+    analysis = base.app.analysis.model_copy(update={"redact_pii": True})
+    settings = base.model_copy(
+        update={"app": base.app.model_copy(update={"analysis": analysis})}
+    )
+    with TestClient(create_app(settings, database)) as client:
+        document_id = _upload(client)
+        accepted = client.post(
+            "/api/v1/analyses",
+            json={"document_id": document_id, "options": {"use_llm": False}},
+        ).json()
+
+    job = JobQueue(database).get(accepted["job_id"])
+    assert job is not None
+    assert job.payload["options"]["redact_pii"] is True

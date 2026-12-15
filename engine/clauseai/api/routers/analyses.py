@@ -17,6 +17,7 @@ from ..deps import (
     DatabaseDep,
     OptionalPrincipalDep,
     QueueDep,
+    SettingsDep,
 )
 from ..errors import ApiError
 from ..events import job_event_stream
@@ -65,6 +66,7 @@ def _require_analysis(database: DatabaseDep, analysis_id: str):  # type: ignore[
 @router.post("", status_code=202, response_model=AnalysisAccepted)
 def create_analysis(
     payload: AnalysisCreate,
+    settings: SettingsDep,
     database: DatabaseDep,
     blobs: BlobsDep,
     queue: QueueDep,
@@ -72,6 +74,10 @@ def create_analysis(
     _: CsrfAuthDep,
 ) -> AnalysisAccepted:
     options = payload.options
+    if options.redact_pii is None:
+        options = options.model_copy(
+            update={"redact_pii": settings.app.analysis.redact_pii}
+        )
     if not is_known_jurisdiction(options.jurisdiction):
         raise ApiError(
             422,

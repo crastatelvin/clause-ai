@@ -174,6 +174,12 @@ describe('SettingsPage', () => {
       }
     });
 
+    const redact = el.querySelector<HTMLInputElement>('#settings-redact-pii');
+    expect(redact).not.toBeNull();
+    await act(async () => {
+      redact?.click();
+    });
+
     const save = Array.from(el.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Save defaults'),
     );
@@ -183,6 +189,7 @@ describe('SettingsPage', () => {
     const put = calls.find((call) => call.method === 'PUT');
     const body = JSON.parse(String(put?.body));
     expect(body.analysis.depth).toBe('fast');
+    expect(body.analysis.redact_pii).toBe(true);
   });
 
   it('requires the exact phrase before deleting all data', async () => {

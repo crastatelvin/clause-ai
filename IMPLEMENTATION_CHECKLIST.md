@@ -846,7 +846,7 @@ make dev
    Verify: tests pass; report stays valid.
    Commit: `M6-03: add prompt-injection defenses and tests`
 
-- [ ] **M6-04 — PII redaction option**
+- [x] **M6-04 — PII redaction option**
    Files: `security/redaction.py`, settings.
    Do: emails/phones/SSNs/account numbers; reversible map in memory; UI toggle.
    Verify: redacted prompt contains placeholders; display restores.

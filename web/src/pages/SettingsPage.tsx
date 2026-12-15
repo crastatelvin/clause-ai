@@ -191,6 +191,7 @@ function DefaultsPanel() {
   const [language, setLanguage] = useState('en');
   const [maxPages, setMaxPages] = useState(400);
   const [floor, setFloor] = useState(0.45);
+  const [redactPii, setRedactPii] = useState(false);
 
   useEffect(() => {
     if (!settings.data) return;
@@ -199,6 +200,7 @@ function DefaultsPanel() {
     setLanguage(readSetting(values, ['analysis', 'language'], 'en'));
     setMaxPages(readSetting(values, ['analysis', 'max_document_pages'], 400));
     setFloor(readSetting(values, ['analysis', 'confidence_floor'], 0.45));
+    setRedactPii(Boolean(readSetting(values, ['analysis', 'redact_pii'], false)));
   }, [settings.data]);
 
   const save = (): void => {
@@ -209,6 +211,7 @@ function DefaultsPanel() {
           language,
           max_document_pages: Number(maxPages),
           confidence_floor: Number(floor),
+          redact_pii: redactPii,
         },
       },
       {
@@ -272,6 +275,19 @@ function DefaultsPanel() {
               onChange={(event) => setMaxPages(Number(event.target.value))}
             />
           </Field>
+
+          <label className="auth-check" htmlFor="settings-redact-pii">
+            <input
+              id="settings-redact-pii"
+              type="checkbox"
+              checked={redactPii}
+              onChange={(event) => setRedactPii(event.target.checked)}
+            />
+            <span>
+              Redact emails, phone numbers, SSNs, and account numbers before the
+              local model sees them. Findings still quote the original document.
+            </span>
+          </label>
 
           <Field
             id="settings-floor"
