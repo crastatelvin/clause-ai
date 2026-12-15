@@ -16,6 +16,7 @@ MODE="json"
 runtime=""
 bin=""
 version=""
+rootless="false"
 reason=""
 
 valid() {
@@ -33,6 +34,9 @@ try() {
     runtime="$name"
     bin="$(command -v "$name")"
     version="$("$name" version 2>/dev/null | head -n 1)"
+    if [ "$name" = "podman" ]; then
+      rootless="$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null || printf false)"
+    fi
     return 0
   fi
   return 1
@@ -81,9 +85,10 @@ if [ "$MODE" = "shell" ]; then
   printf 'CLAUSE_RUNTIME=%q\n' "$runtime"
   printf 'CLAUSE_BIN=%q\n' "$bin"
   printf 'CLAUSE_VERSION=%q\n' "$version"
+  printf 'CLAUSE_ROOTLESS=%q\n' "$rootless"
   printf 'CLAUSE_COMPOSE=(%s %s)\n' "${compose%% *}" "${compose##* }"
   if [ "$runtime" = "kiri" ]; then printf 'export DOCKER_CONTEXT=kiri\n'; fi
 else
-  printf '{"runtime": "%s", "bin": "%s", "version": "%s", "compose": "%s", "context": "%s"}\n' \
-    "$runtime" "$bin" "$version" "$compose" "$([ "$runtime" = kiri ] && printf kiri || printf default)"
+  printf '{"runtime": "%s", "bin": "%s", "version": "%s", "compose": "%s", "context": "%s", "rootless": %s}\n' \
+    "$runtime" "$bin" "$version" "$compose" "$([ "$runtime" = kiri ] && printf kiri || printf default)" "$rootless"
 fi

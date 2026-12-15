@@ -48,6 +48,28 @@ written by detection. If `CLAUSE_CONTAINER_RUNTIME` names a runtime that is
 missing, detection exits 1 with an install hint instead of silently falling
 back.
 
+### 1.3 Podman rootless
+
+```bash
+podman info --format '{{.Host.Security.Rootless}}'   # true
+export CLAUSE_CONTAINER_RUNTIME=podman
+make up
+```
+
+- Compose must be available as `podman compose`; install `podman-compose` or
+  `docker-compose` and check `podman compose version`.
+- Rootless Podman maps the invoking UID to the container user. Compose sets
+  `user: "${CLAUSE_UID}:${CLAUSE_GID}"`, so `data/` stays owned by you; nothing
+  is chowned to root.
+- On an SELinux host, `scripts/container/runtime.sh` exports
+  `CLAUSE_VOLUME_SUFFIX=:Z` when `getenforce` reports `Enforcing`; the compose
+  volumes append it. Set `CLAUSE_VOLUME_SUFFIX=` to override.
+- The Podman socket is `$XDG_RUNTIME_DIR/podman/podman.sock`; the scripts use
+  the CLI, not a hard-coded socket. If `DOCKER_HOST` is set, leave it pointing
+  at the user socket.
+- Subordinate UIDs must exist (`/etc/subuid`), which `podman` prints on
+  `podman info`. Containers still run non-root inside the namespace.
+
 ---
 
 ## 2. Kiri specifics

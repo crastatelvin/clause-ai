@@ -17,7 +17,7 @@ services:
     environment:
       HOME: /tmp
     volumes:
-      - ../data/ollama:/models
+      - ../data/ollama:/models${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=256m
     networks: [backend]
@@ -40,8 +40,8 @@ services:
       CLAUSE_OLLAMA_URL: http://ollama:11435
       CLAUSE_BOOTSTRAP_TOKEN: "${CLAUSE_BOOTSTRAP_TOKEN:-}"
     volumes:
-      - ../data:/app/data
-      - ../backups:/app/backups
+      - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
+      - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
     ports:
@@ -74,8 +74,8 @@ services:
       CLAUSE_HOME: /app
       CLAUSE_OLLAMA_URL: http://ollama:11435
     volumes:
-      - ../data:/app/data
-      - ../backups:/app/backups
+      - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
+      - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
     networks: [backend]

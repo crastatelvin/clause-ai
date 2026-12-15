@@ -922,7 +922,7 @@ make dev
    fails if `kiri share` appears.
    Commit: `M6-15: add Kiri container runtime support`
 
-- [ ] **M6-16 — Podman rootless support**
+- [x] **M6-16 — Podman rootless support**
    Files: `scripts/container/*.sh`, `docs/DEPLOYMENT.md`.
    Do: rootless detection, `podman compose`, uid mapping notes, SELinux `:Z`,
    socket path handling.

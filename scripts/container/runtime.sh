@@ -17,6 +17,12 @@ detect_compose() {
   fi
   COMPOSE=("${CLAUSE_COMPOSE[@]}")
   export CLAUSE_RUNTIME
+  export CLAUSE_ROOTLESS="${CLAUSE_ROOTLESS:-false}"
+  # Rootless Podman on an SELinux host needs a private label on bind mounts.
+  if [ "${CLAUSE_RUNTIME:-}" = "podman" ] && command -v getenforce >/dev/null 2>&1 \
+     && [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
+    export CLAUSE_VOLUME_SUFFIX="${CLAUSE_VOLUME_SUFFIX:-:Z}"
+  fi
   return 0
 }
 
