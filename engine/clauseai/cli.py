@@ -581,13 +581,49 @@ def _cmd_extract(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
     return CommandResult(data=payload, text=_extract_text(extraction))
 
 
+_TEXT_BOMS = (
+    b"\xef\xbb\xbf",  # UTF-8
+    b"\xff\xfe",  # UTF-16 LE (and UTF-32 LE prefix)
+    b"\xfe\xff",  # UTF-16 BE
+    b"\x00\x00\xfe\xff",  # UTF-32 BE
+)
+
+
+def _sniff_stdin_name(data: bytes) -> str | None:
+    """Name piped bytes so the parser sees their real type.
+
+    ``parse_document`` chooses a parser from the filename, so piping a PDF as
+    ``stdin.txt`` silently degraded it to text. Magic bytes decide instead.
+    Unknown binary is refused rather than guessed at.
+    """
+    if data.startswith(b"%PDF-"):
+        return "stdin.pdf"
+    if data.startswith(b"PK\x03\x04"):
+        return "stdin.docx"
+    if data.startswith(_TEXT_BOMS):
+        return "stdin.txt"
+    if b"\x00" in data:
+        return None
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return "stdin.txt"
+
+
 def _read_source(source: str) -> tuple[bytes, str]:
     """Read a file, or stdin for ``-``, with a usage error when it is missing."""
     if source == "-":
         data = sys.stdin.buffer.read()
         if not data:
             raise CliUsageError("stdin is empty; pipe a document or pass a file path")
-        return data, "stdin.txt"
+        name = _sniff_stdin_name(data)
+        if name is None:
+            raise CliUsageError(
+                "stdin is binary and is not a PDF, DOCX, or UTF-8 text; "
+                "write it to a file and pass the path instead"
+            )
+        return data, name
     path = Path(source)
     if not path.is_file():
         raise CliUsageError(f"file not found: {path}")

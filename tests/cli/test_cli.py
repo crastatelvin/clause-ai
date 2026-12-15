@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -627,3 +628,77 @@ def test_chat_human_output_names_the_citations(
 
     assert main(["chat", "--report", str(report_path), "--mock", "q"]) == 0
     assert f"citations: {clause_id}" in capsys.readouterr().out
+
+
+def _stdin(monkeypatch: pytest.MonkeyPatch, data: bytes) -> None:
+    monkeypatch.setattr("sys.stdin", type("S", (), {"buffer": io.BytesIO(data)})())
+
+
+def _pdf_bytes(text: str, *, deflate: bool) -> bytes:
+    import pymupdf
+
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 72), text)
+    return document.tobytes(deflate=deflate)
+
+
+def test_analyze_pdf_on_stdin_keeps_the_type(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _stdin(monkeypatch, _pdf_bytes("Unlimited liability applies.", deflate=True))
+
+    assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)["data"]["report"]
+    assert report["document"]["filename"] == "stdin.pdf"
+    assert report["document"]["mime"] == "application/pdf"
+    assert report["document"]["page_count"] >= 1
+
+
+def test_analyze_uncompressed_pdf_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _stdin(monkeypatch, _pdf_bytes("The term renews automatically.", deflate=False))
+
+    assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)["data"]["report"]
+    assert report["document"]["mime"] == "application/pdf"
+
+
+def test_analyze_docx_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph("EMPLOYMENT AGREEMENT")
+    document.add_paragraph("Section 1: Compensation is payable net 90 days.")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    _stdin(monkeypatch, buffer.getvalue())
+
+    assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)["data"]["report"]
+    assert report["document"]["filename"] == "stdin.docx"
+    assert report["document"]["mime"].endswith("wordprocessingml.document")
+
+
+def test_analyze_utf8_text_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _stdin(monkeypatch, "Confidentiality survives termination.\n".encode())
+
+    assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)["data"]["report"]
+    assert report["document"]["filename"] == "stdin.txt"
+    assert report["document"]["mime"] == "text/plain"
+
+
+def test_binary_stdin_is_rejected(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _stdin(monkeypatch, b"\x00\x01\x02\xff\xfe\x00\x03")
+
+    assert main(["analyze", "-", "--rules-only", "--json"]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "usage_error"
+    assert "pass the path" in payload["error"]["message"]
+
+
+def test_extract_pdf_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    _stdin(monkeypatch, _pdf_bytes("Section one. Section two.", deflate=True))
+
+    assert main(["extract", "-", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["document"]["filename"] == "stdin.pdf"
+    assert payload["data"]["clauses"]

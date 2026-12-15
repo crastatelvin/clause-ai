@@ -56,8 +56,10 @@ cat contract.txt | clause analyze - --rules-only --json
 Flags: `--depth fast|balanced|deep`, `--jurisdiction <pack>`, `--rules-only`,
 `--model <id>`, `--output <file>`, `--quiet`, `--json`, `--root <dir>`.
 
-A `-` source reads bytes from stdin. `--output` writes the full report; the JSON
-envelope always includes `data.report` either way. Rules-only is instant; a 7B
+A `-` source reads bytes from stdin and detects PDF, DOCX, or UTF-8 text from
+the magic bytes; other binary is refused with a usage error instead of being
+misread as text. `--output` writes the full report; the JSON envelope always
+includes `data.report` either way. Rules-only is instant; a 7B
 model on CPU takes roughly 90-140 seconds.
 
 ### extract

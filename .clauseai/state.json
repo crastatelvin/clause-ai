@@ -6,7 +6,7 @@
   "item": "M5-12",
   "status": "done",
   "last_commit": "d42b620",
-  "updated_at": "2026-12-15T07:20:00Z",
+  "updated_at": "2026-12-15T07:21:01Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -135,5 +135,5 @@
     "M5-12"
   ],
   "blocked": [],
-  "notes": "M5 review fix: MCP reports database_not_migrated (typed, actionable) instead of an SQLite traceback on a fresh install; health includes a migrated flag; docs/MCP.md documents the alembic command. 18 MCP tests pass."
+  "notes": "M5 review fix: CLI stdin sniffs PDF/DOCX/UTF-8 (BOM-aware) and refuses unknown binary with a path hint, for both analyze and extract. 51 CLI tests pass."
 }
