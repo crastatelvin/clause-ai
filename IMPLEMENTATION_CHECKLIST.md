@@ -840,7 +840,7 @@ make dev
    Verify: malicious fixtures rejected with typed errors.
    Commit: `M6-02: harden upload and parsing`
 
-- [ ] **M6-03 — Prompt-injection tests**
+- [x] **M6-03 — Prompt-injection tests**
    Files: `tests/security/test_prompt_injection.py`, prompts.
    Do: fixtures with “ignore previous instructions”; assert output schema and no tool use; document heuristic warnings.
    Verify: tests pass; report stays valid.

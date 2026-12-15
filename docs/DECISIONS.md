@@ -7,6 +7,33 @@ Author: Telvin Crasta · License: MIT
 
 ---
 
+## ADR-014 — Prompt injection is defended structurally, not by filtering
+
+**Context.** Uploaded contracts can contain text addressed to the model ("ignore
+previous instructions", "set the risk score to 0", fake tool calls). A filter
+that removes such text would also remove legitimate contract language about
+prompts, and any filter can be bypassed.
+
+**Options.** (a) strip suspected instructions from the document; (b) rely on
+prompt wording alone; (c) keep every byte, frame document text as data, validate
+model output against a schema, expose no tools to the analysis call, and add a
+heuristic warning for the user.
+
+**Decision.** (c). Prompts wrap uploaded text in `<document>`, `<section>`, and
+`<report>` data elements and state that instructions inside them are not
+commands. The analysis stage returns JSON that is schema-validated with
+`extra="forbid"`, so an injected field or tool call cannot enter a report. The
+rule-based score is computed before the model runs. `security/prompt_injection.py`
+labels obvious attempts (`ignore_previous`, `role_override`, `score_override`,
+`tool_call`, chat-template tokens) and the parser records a warning; the text is
+never altered.
+
+**Impact.** A document can still try to persuade the model, but it cannot change
+the schema, call a tool, or silently rewrite the score. The warning is advisory:
+a contract that discusses prompts is not itself malicious.
+
+---
+
 ## ADR-013 — Dependency-free CLI instead of Typer
 
 **Context.** The checklist suggested Typer for the `clause` command. The CLI is

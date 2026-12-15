@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-02",
+  "item": "M6-03",
   "status": "done",
-  "last_commit": "a718fd1",
-  "updated_at": "2026-12-15T08:02:27Z",
+  "last_commit": "40a3964",
+  "updated_at": "2026-12-15T08:07:06Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -134,8 +134,9 @@
     "M5-11",
     "M5-12",
     "M6-01",
-    "M6-02"
+    "M6-02",
+    "M6-03"
   ],
   "blocked": [],
-  "notes": "Upload hardening: new security/scan.py classifies bytes (PDF/DOCX/zip/text/binary); parsers reject suffix-content mismatches, arbitrary ZIPs, and binary text with typed errors. DOCX adds entry-count, per-entry, and overall compression-ratio guards plus unsafe archive paths; PDF extraction has a wall-clock budget; filenames strip traversal and control characters. 11 new tests; 65 scoped tests pass."
+  "notes": "Prompt-injection defence: security/prompt_injection.py labels obvious instruction attempts; the parser records an advisory warning without altering text. Tests prove malicious contracts still produce schema-valid reports, injected fields and tool calls are rejected, and prompts keep document text inside data elements. ADR-014 documents the structural approach. 120 security tests pass."
 }

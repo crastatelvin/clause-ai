@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import AnalysisSection
+from ..security.prompt_injection import injection_warning
 from ..security.scan import sniff
 from .docx import extract_docx
 from .errors import (
@@ -150,6 +151,9 @@ def parse_document(
     normalised = normalise_text(text)
     if "\ufffd" in normalised:
         warnings.append("some characters could not be decoded and were replaced")
+    injection = injection_warning(normalised)
+    if injection:
+        warnings.append(injection)
 
     return ParsedDocument(
         filename=safe_name,
