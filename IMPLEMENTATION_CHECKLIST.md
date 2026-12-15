@@ -870,7 +870,7 @@ make dev
    Verify: report generated; no critical known issues.
    Commit: `M6-07: add dependency and license audit`
 
-- [ ] **M6-08 — Performance benchmark**
+- [x] **M6-08 — Performance benchmark**
    Files: `scripts/isolated/bench.sh`, `docs/PERFORMANCE.md`.
    Do: parse/rules/LLM/chat latency on sample + 40-page doc; CPU/RAM.
    Verify: p50/p95 recorded; no memory leak over 10 runs.

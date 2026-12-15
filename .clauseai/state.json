@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-07",
+  "item": "M6-08",
   "status": "done",
-  "last_commit": "84517b9",
-  "updated_at": "2026-12-15T09:12:16Z",
+  "last_commit": "f8f0432",
+  "updated_at": "2026-12-15T09:22:21Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -139,8 +139,9 @@
     "M6-04",
     "M6-05",
     "M6-06",
-    "M6-07"
+    "M6-07",
+    "M6-08"
   ],
   "blocked": [],
-  "notes": "scripts/isolated/audit.{sh,py}: pip-audit against frozen env (runtime vulns fail, dev-only warn), npm audit attempted and recorded as skipped by lockfile policy, generated docs/THIRD_PARTY.md; make audit. Only dev-only pytest advisory. Full gate at M6-07: 1079 pytest, 127 vitest, 18 e2e, offline scan 26 URLs; recorded in docs/VERIFICATION.md."
+  "notes": "scripts/isolated/bench.{sh,py}: parse/rules/mock-LLM/chat over 10 runs on the sample and a generated 40-page (20k word) contract, RSS leak check (<32MB), optional --llm real model. docs/PERFORMANCE.md records p50/p95; real 7B sample p50 148s analysis / 29s chat, no leak."
 }
