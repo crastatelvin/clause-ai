@@ -37,6 +37,9 @@ fail() { printf '[fail] %s\n' "$*" >&2; exit 1; }
 step "static scan"
 "${ROOT}/scripts/isolated/offline_scan.sh"
 
+step "container contract"
+"$PYTHON" "${ROOT}/scripts/container/validate.py"
+
 if [ "$STATIC_ONLY" -eq 1 ]; then
   printf '\n[ok] static-only offline check passed\n'
   exit 0

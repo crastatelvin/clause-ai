@@ -31,11 +31,17 @@ def check() -> list[str]:
         if name not in services:
             _fail(f"missing service {name}", failures)
 
+    forbidden_mounts = ("docker.sock", "podman.sock", "/var/run", "/run/containerd")
     for name, service in services.items():
         if service.get("privileged"):
             _fail(f"{name}: privileged is not allowed", failures)
         if service.get("network_mode") == "host":
             _fail(f"{name}: host networking is not allowed", failures)
+        for namespace in ("pid", "ipc", "uts", "cgroup"):
+            if service.get(namespace) == "host":
+                _fail(f"{name}: {namespace} namespace must not be host", failures)
+        if service.get("devices"):
+            _fail(f"{name}: devices are not allowed", failures)
         if not service.get("user"):
             _fail(f"{name}: must run as a non-root user", failures)
         if not service.get("read_only"):
@@ -54,8 +60,21 @@ def check() -> list[str]:
                 _fail(f"{name}: port {text} must bind loopback only", failures)
         for volume in service.get("volumes") or []:
             text = str(volume)
-            if text.startswith("/") and "/app/data" not in text:
-                _fail(f"{name}: host mount {text} must stay inside the project", failures)
+            source = text.split(":", 1)[0]
+            if any(marker in source for marker in forbidden_mounts):
+                _fail(f"{name}: forbidden host mount {source}", failures)
+                continue
+            if source.startswith("/"):
+                resolved = Path(source).resolve()
+            else:
+                resolved = (COMPOSE.parent / source).resolve()
+            if not resolved.is_relative_to(ROOT):
+                _fail(f"{name}: mount {source} escapes the project", failures)
+
+    if services.get("worker", {}).get("ports"):
+        _fail("worker must not publish ports", failures)
+    if services.get("ollama", {}).get("ports"):
+        _fail("ollama must not publish ports", failures)
 
     if networks.get("backend", {}).get("internal") is not True:
         _fail("backend network must be internal", failures)

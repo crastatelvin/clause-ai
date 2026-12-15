@@ -20,15 +20,15 @@ done
 
 case "$RUNTIME" in
   docker)
-    hint="https://docs.docker.com/engine/install/"
+    hint="docs.docker.com/engine/install"
     commands=("docker" "apt-get install -y docker.io docker-compose-plugin")
     ;;
   podman)
-    hint="https://podman.io/docs/installation"
+    hint="podman.io/docs/installation"
     commands=("podman" "apt-get install -y podman podman-compose")
     ;;
   kiri)
-    hint="https://runkiri.com/download"
+    hint="runkiri.com/download"
     commands=("kiri" "apt install ./kiri_<version>_amd64.deb")
     ;;
   *)

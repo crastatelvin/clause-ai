@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-18",
+  "item": "M6-19",
   "status": "done",
-  "last_commit": "c2e44e5",
-  "updated_at": "2026-12-15T10:25:26Z",
+  "last_commit": "eca3595",
+  "updated_at": "2026-12-15T10:26:07Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -150,8 +150,9 @@
     "M6-15",
     "M6-16",
     "M6-17",
-    "M6-18"
+    "M6-18",
+    "M6-19"
   ],
   "blocked": [],
-  "notes": "Onboarding execution choice: RuntimeInfo gains execution/container, ContainerInfo and detect_container_runtime parse detect.sh; GET /onboarding/containers?runtime= returns availability, rootless, and a manual install command, never installing. Web Runtime step offers project-local vs containers with runtime chooser, availability check, install instructions, and a project-local fallback. Engine/API/web tests cover the container path and decline fallback."
+  "notes": "Container contract now rejects privileged mode, host pid/ipc/uts/cgroup, host network, devices, docker/podman sockets, mounts outside the repository, non-loopback ports, missing cap_drop/read_only/no-new-privileges/noexec, worker/ollama published ports. offline_check runs the contract. Nine deliberate-break tests prove each assertion fails; offline-check still passes. install runtime hints no longer contain URLs, keeping the static scan clean."
 }

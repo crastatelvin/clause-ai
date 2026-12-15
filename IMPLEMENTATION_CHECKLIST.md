@@ -946,7 +946,7 @@ make dev
    falls back to Tier 1.
    Commit: `M6-18: add container execution to onboarding`
 
-- [ ] **M6-19 — Container security and offline verification**
+- [x] **M6-19 — Container security and offline verification**
    Files: `scripts/container/verify.sh`, `scripts/isolated/offline_check.sh`.
    Do: assert non-root, no privileged, no docker socket, no host network,
    loopback-only ports, worker egress blocked, data inside project.
