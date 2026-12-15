@@ -170,7 +170,13 @@ def get_optional_principal(request: Request, database: DatabaseDep) -> Principal
             )
     if principal is not None:
         _enforce_password_change(request, principal)
-    return principal
+        return principal
+    # "Optional" means loopback may read without an account. Local and LAN
+    # installs have real users, so an anonymous caller is refused here rather
+    # than treated as an administrator downstream.
+    if settings.app.access.auth_required:
+        raise ApiError(401, "AUTH_REQUIRED", "Authentication required.")
+    return None
 
 
 def get_admin_or_loopback(

@@ -828,7 +828,7 @@ make dev
 
 ## M6 — Hardening, packaging, release
 
-- [ ] **M6-01 — Auth and CSRF tests**
+- [x] **M6-01 — Auth and CSRF tests**
    Files: `tests/security/test_auth.py`.
    Do: login throttle, session expiry, CSRF, token scopes, LAN enforcement.
    Verify: `pytest tests/security -q`
