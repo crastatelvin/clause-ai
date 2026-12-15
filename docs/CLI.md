@@ -40,6 +40,7 @@ stderr, so `clause analyze x --json | jq` is safe.
 | `eval` | score the engine against the annotated dataset |
 | `models` | providers, installed models, recommendations |
 | `doctor` | local diagnostics |
+| `encrypt-blobs` | encrypt stored blobs in place |
 | `status` | onboarding progress and data paths |
 | `serve` | run the API with uvicorn |
 | `version` | print the engine version |
@@ -112,12 +113,13 @@ clause doctor --offline --json
 clause doctor --strict
 clause status --json
 clause serve --host 127.0.0.1 --port 8000
+clause encrypt-blobs --json
 ```
 
 `doctor --strict` exits 1 when any check fails and the JSON envelope becomes
 `{"ok": false, "error": {"code": "doctor_failed"}, "data": {"checks": [...]}}`;
 without it, diagnostics always exit 0 and `ok` means the run completed.
-`--model` cannot be combined with `--rules-only` (usage error). `models --health` probes each provider; `doctor --offline` skips probes.
+`--model` cannot be combined with `--rules-only` (usage error). `models --health` probes each provider; `doctor --offline` skips probes. `encrypt-blobs` refuses to run unless `storage.encrypt_at_rest` is on, then encrypts every plaintext blob with the configured key.
 
 ### eval
 

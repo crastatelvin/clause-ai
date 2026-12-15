@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-04",
+  "item": "M6-05",
   "status": "done",
-  "last_commit": "7328a46",
-  "updated_at": "2026-12-15T08:15:29Z",
+  "last_commit": "5d9c282",
+  "updated_at": "2026-12-15T08:19:59Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -136,8 +136,9 @@
     "M6-01",
     "M6-02",
     "M6-03",
-    "M6-04"
+    "M6-04",
+    "M6-05"
   ],
   "blocked": [],
-  "notes": "Optional PII redaction: security/redaction.py replaces emails, phones, SSNs, and long account numbers with stable placeholders and restores answers in memory; analysis.redact_pii defaults the per-analysis option via the API; the Settings Defaults tab saves the toggle. Tests prove prompt placeholders, round-trip restore, stability, and the settings-to-job flow. 138 scoped tests pass."
+  "notes": "Optional AES-256-GCM blob encryption (storage/crypto.py, envelope CLB1+nonce+tag, key file 0600 or CLAUSE_BLOB_KEY, opt-in storage.encrypt_at_rest). BlobStore encrypts on put and decrypts on get, dedupes by plaintext digest, and raises BlobCorrupt without the key; `clause encrypt-blobs` migrates existing plaintext blobs. 140 scoped tests pass."
 }

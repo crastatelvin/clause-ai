@@ -43,6 +43,7 @@ from .services.chat import answer_citations, complete_chat
 from .services.compare import compare_reports
 from .services.export import export_report, filename_for, normalise_format
 from .storage import AnalysisRepository, BlobStore, Database, DocumentRepository
+from .storage.crypto import blob_key_for
 
 SERVER_NAME = "clauseai"
 INSTRUCTIONS = (
@@ -85,7 +86,9 @@ class ServerState:
 
     def blobs(self) -> BlobStore:
         if self._blobs is None:
-            self._blobs = BlobStore(self.settings.paths.blob_dir)
+            self._blobs = BlobStore(
+                self.settings.paths.blob_dir, key=blob_key_for(self.settings)
+            )
         return self._blobs
 
     def close(self) -> None:

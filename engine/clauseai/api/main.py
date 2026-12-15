@@ -16,6 +16,7 @@ from ..config import Settings, load_settings
 from ..llm.router import LLMRouter
 from ..security.bootstrap import BOOTSTRAP_FILENAME, ensure_bootstrap_token
 from ..storage import BlobStore, Database
+from ..storage.crypto import blob_key_for
 from ..storage.jobs import JobQueue
 from ..storage.models import User
 from .errors import register_exception_handlers
@@ -32,7 +33,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.database = database
     app.state.owns_database = owns_database
     app.state.queue = JobQueue(database)
-    app.state.blobs = BlobStore(settings.paths.blob_dir)
+    app.state.blobs = BlobStore(settings.paths.blob_dir, key=blob_key_for(settings))
     if app.state.router is None:
         app.state.router = LLMRouter(settings.models)
     _enforce_lan_guard(settings, database)

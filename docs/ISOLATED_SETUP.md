@@ -372,8 +372,10 @@ capabilities:
 - It does not prevent the app from reading a file the user explicitly points it
   to.
 - It does not make model downloads offline; bootstrap needs network once.
-- It does not replace OS-level disk encryption; optional app-level encryption is
-  a separate feature.
+- It does not replace OS-level disk encryption. Optional app-level encryption
+  (`storage.encrypt_at_rest`, AES-256-GCM, key at `data/keys/blobs.key` mode
+  `0600` or `CLAUSE_BLOB_KEY`) covers document blobs only; run
+  `clause encrypt-blobs` once to migrate existing blobs.
 
 Tier 2 (§12) adds OS-level isolation: namespaces, cgroups, a read-only root
 filesystem, a non-root user, dropped capabilities, no-new-privileges, and an

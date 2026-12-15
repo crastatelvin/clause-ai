@@ -738,3 +738,49 @@ def test_rules_only_rejects_a_model_override(
     payload = json.loads(capsys.readouterr().out)
     assert payload["error"]["code"] == "usage_error"
     assert "--rules-only" in payload["error"]["message"]
+
+
+def test_encrypt_blobs_requires_the_setting(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["--json", "encrypt-blobs"])
+
+    assert code == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert "encrypt_at_rest" in payload["error"]["message"]
+
+
+def test_encrypt_blobs_migrates_with_the_configured_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from clauseai.cli import CliContext
+    from clauseai.config import load_settings
+    from clauseai.storage import BlobStore
+
+    root = Path(__file__).resolve().parents[2]
+    stored = BlobStore(tmp_path / "blobs")
+    digest = stored.put(b"legacy")
+
+    base = load_settings(root)
+    storage = base.app.storage.model_copy(update={"encrypt_at_rest": True})
+    settings = base.model_copy(
+        update={
+            "root": tmp_path,
+            "app": base.app.model_copy(
+                update={
+                    "storage": storage,
+                    "paths": base.app.paths.model_copy(
+                        update={"blob_dir": "blobs", "data_dir": "data"}
+                    ),
+                }
+            ),
+        }
+    )
+    monkeypatch.setattr(CliContext, "load_settings", lambda self: settings)
+
+    code = main(["--json", "encrypt-blobs"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["encrypted"] == 1
+    from clauseai.storage.crypto import is_encrypted
+
+    assert is_encrypted(stored.path_for(digest).read_bytes())

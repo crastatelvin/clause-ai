@@ -42,6 +42,7 @@ from .services.export import (
 )
 from .services.indexing import index_report
 from .storage import BlobStore, Database, DocumentRepository
+from .storage.crypto import blob_key_for
 from .storage.jobs import JobQueue, JobRecord
 from .storage.repositories import AnalysisRepository
 
@@ -123,7 +124,7 @@ class Worker:
         self.database = database
         self.settings = settings
         self.queue = JobQueue(database)
-        self.blobs = BlobStore(settings.paths.blob_dir)
+        self.blobs = BlobStore(settings.paths.blob_dir, key=blob_key_for(settings))
         self.lease_seconds = lease_seconds
         self.heartbeat_seconds = heartbeat_seconds
         self.poll_seconds = poll_seconds

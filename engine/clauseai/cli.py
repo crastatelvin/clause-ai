@@ -445,6 +445,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     doctor_cmd.set_defaults(handler=_cmd_doctor)
 
+    encrypt_cmd = subcommands.add_parser(
+        "encrypt-blobs",
+        help="encrypt existing stored document blobs with the configured key",
+        description=(
+            "Encrypt every plaintext blob in place. Enable storage.encrypt_at_rest "
+            "and set CLAUSE_BLOB_KEY or let the key file be created first."
+        ),
+    )
+    encrypt_cmd.set_defaults(handler=_cmd_encrypt_blobs)
+
     status_cmd = subcommands.add_parser(
         "status",
         help="show onboarding progress and data paths",
@@ -481,6 +491,7 @@ def build_parser() -> argparse.ArgumentParser:
         export_cmd,
         models_cmd,
         doctor_cmd,
+        encrypt_cmd,
         status_cmd,
         serve_cmd,
         version,
@@ -827,6 +838,27 @@ def _doctor_result(checks: list[dict[str, Any]], *, strict: bool) -> CommandResu
         failure=(
             ("doctor_failed", f"{failed} check(s) failed") if strict and not ok else None
         ),
+    )
+
+
+def _cmd_encrypt_blobs(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    _ = args
+    from .storage.crypto import blob_key_for, migrate_blobs
+
+    settings = ctx.load_settings()
+    key = blob_key_for(settings)
+    if key is None:
+        raise CliUsageError(
+            "storage.encrypt_at_rest is off; enable it in config/app.yaml first"
+        )
+    count = migrate_blobs(settings.paths.blob_dir, key)
+    return CommandResult(
+        data={
+            "encrypted": count,
+            "blob_dir": str(settings.paths.blob_dir),
+            "key_file": settings.app.storage.key_file,
+        },
+        text=f"encrypted {count} blob(s) in {settings.paths.blob_dir}",
     )
 
 

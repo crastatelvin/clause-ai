@@ -178,6 +178,13 @@ class AnalysisSection(BaseModel):
     redact_pii: bool = False
 
 
+class StorageSection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    encrypt_at_rest: bool = False
+    key_file: str = "keys/blobs.key"
+
+
 class RiskSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -226,6 +233,7 @@ class AppConfig(BaseModel):
     paths: Paths = Field(default_factory=Paths)
     access: AccessSection = Field(default_factory=AccessSection)
     analysis: AnalysisSection = Field(default_factory=AnalysisSection)
+    storage: StorageSection = Field(default_factory=StorageSection)
     risk: RiskSection = Field(default_factory=RiskSection)
     retrieval: RetrievalSection = Field(default_factory=RetrievalSection)
     jobs: JobsSection = Field(default_factory=JobsSection)

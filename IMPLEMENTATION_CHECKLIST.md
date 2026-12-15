@@ -852,7 +852,7 @@ make dev
    Verify: redacted prompt contains placeholders; display restores.
    Commit: `M6-04: add optional PII redaction`
 
-- [ ] **M6-05 — Encryption at rest**
+- [x] **M6-05 — Encryption at rest**
    Files: `storage/crypto.py`, onboarding/settings.
    Do: AES-256-GCM envelope; key in OS keyring or local key file `0600`; migrate blobs.
    Verify: encrypted blob unreadable without key; read path works with key.

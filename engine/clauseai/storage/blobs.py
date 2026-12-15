@@ -13,6 +13,8 @@ import re
 import tempfile
 from pathlib import Path
 
+from .crypto import CryptoError, decrypt, encrypt, is_encrypted
+
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -29,8 +31,9 @@ class BlobCorrupt(BlobError):
 
 
 class BlobStore:
-    def __init__(self, root: Path | str) -> None:
+    def __init__(self, root: Path | str, *, key: bytes | None = None) -> None:
         self.root = Path(root).expanduser().resolve()
+        self.key = key
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     @staticmethod
@@ -60,9 +63,12 @@ class BlobStore:
         target = self.path_for(digest)
         if target.is_file():
             try:
-                if self._file_digest(target) == digest:
+                if self.key is not None:
+                    if decrypt(self.key, target.read_bytes()) == data:
+                        return digest
+                elif self._file_digest(target) == digest:
                     return digest
-            except OSError:
+            except (OSError, CryptoError):
                 pass
             # Corrupt existing blob: replace it with the verified bytes below.
 
@@ -72,8 +78,9 @@ class BlobStore:
         descriptor, temp_name = tempfile.mkstemp(dir=temp_dir, prefix="blob-")
         temp_path = Path(temp_name)
         try:
+            stored = encrypt(self.key, data) if self.key is not None else data
             with os.fdopen(descriptor, "wb") as handle:
-                handle.write(data)
+                handle.write(stored)
                 handle.flush()
                 os.fsync(handle.fileno())
             temp_path.chmod(0o600)
@@ -86,9 +93,22 @@ class BlobStore:
         """Read and verify a blob."""
         path = self.path_for(digest)
         try:
-            data = path.read_bytes()
+            raw = path.read_bytes()
         except FileNotFoundError as exc:
             raise BlobNotFound(digest) from exc
+        if self.key is None:
+            if self.digest(raw) != digest:
+                raise BlobCorrupt(digest)
+            return raw
+        if not is_encrypted(raw):
+            # A plaintext blob left by a pre-encryption install still reads.
+            if self.digest(raw) != digest:
+                raise BlobCorrupt(digest)
+            return raw
+        try:
+            data = decrypt(self.key, raw)
+        except CryptoError as exc:
+            raise BlobCorrupt(digest) from exc
         if self.digest(data) != digest:
             raise BlobCorrupt(digest)
         return data
