@@ -6,7 +6,7 @@
   "item": "M5-12",
   "status": "done",
   "last_commit": "d42b620",
-  "updated_at": "2026-12-15T07:23:44Z",
+  "updated_at": "2026-12-15T07:40:18Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -135,5 +135,5 @@
     "M5-12"
   ],
   "blocked": [],
-  "notes": "M5 review fixes: doctor --strict emits ok:false with doctor_failed, serve reports missing_extra for a missing API extra, --rules-only rejects --model, the skill wrapper uses its own program name, MCP rejects symlink escapes, and docs tests assert the citation/not_found claims. 92 CLI/MCP tests pass."
+  "notes": "STEP 0 review fixes complete (0a-0e). Full gate green: ruff, mypy, 1033 pytest in 7:56, 127 vitest, 18 e2e, offline scan 26 URLs. Results recorded in docs/VERIFICATION.md. Starting M6-01."
 }

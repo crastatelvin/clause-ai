@@ -210,3 +210,18 @@ relative link exists, and the bundled sample runs through the engine.
   port in the gate.
 - The MCP server and CLI are rules-only in the automated checks; model-backed
   runs are covered by the separate real-model smoke (`scripts/isolated/e2e_verify.py`).
+
+## M5 review fixes, re-measured
+
+Five defects found in review were fixed and re-verified before starting M6:
+
+| Fix | Commit | Proof |
+| --- | --- | --- |
+| citations resolved on full-context chat (CLI, MCP, skill) | `7563a53` | patched reply "See [c4]." returns `["c4"]`; `[c99]` dropped |
+| unmigrated MCP database is a typed error | `156ecf2` | `database_not_migrated`, names the alembic command, no SQL |
+| stdin detects PDF/DOCX/UTF-8 | `6c3fe8d` | deflated and uncompressed PDFs, DOCX, UTF-8, binary rejection |
+| universal schemas include all eight MCP tools | `b13ceb3` | set equality with live `list_tools` |
+| honest envelopes and guards | `a4689f4` | `doctor_failed`, `missing_extra`, `--rules-only`+`--model`, symlink escape, wrapper prefix |
+
+Full gate after the fixes: ruff + mypy clean, **1033 pytest** in 7:56, web build,
+**127 vitest**, **18 Playwright** in 22.6 s, offline scan 26 URLs. `result: pass`.
