@@ -39,7 +39,7 @@ _PYTHON_TYPES = {
 
 
 def tool_specs() -> list[dict[str, Any]]:
-    """The seven tool specs in OpenAI function-calling form."""
+    """The eight tool specs in OpenAI function-calling form."""
     raw = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     return [item["function"] for item in raw]
 

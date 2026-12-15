@@ -79,6 +79,7 @@ drop `--rules-only` and allow 90-140 seconds on CPU.
 
 | Tool | Use it for |
 | --- | --- |
+| `clauseai_health` | version, paths, database presence and migration state |
 | `clauseai_analyze` | full risk report for one document |
 | `clauseai_extract` | sections and clauses without scoring |
 | `clauseai_list` | recent analyses |

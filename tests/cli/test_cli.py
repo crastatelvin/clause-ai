@@ -678,7 +678,7 @@ def test_analyze_docx_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.C
 
 
 def test_analyze_utf8_text_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    _stdin(monkeypatch, "Confidentiality survives termination.\n".encode())
+    _stdin(monkeypatch, b"Confidentiality survives termination.\n")
 
     assert main(["analyze", "-", "--rules-only", "--quiet", "--json"]) == 0
     report = json.loads(capsys.readouterr().out)["data"]["report"]

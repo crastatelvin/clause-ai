@@ -1,5 +1,16 @@
 [
   {
+    "name": "clauseai_health",
+    "description": "Report the engine version, project root, configuration state, data paths, and whether the database exists and is migrated. Makes no model calls.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "required": []
+    }
+  },
+  {
     "name": "clauseai_analyze",
     "description": "Analyse one contract from a project-relative path or inline UTF-8 text. Runs the rule pack and, unless use_llm is false or depth is fast, the local model. Returns the full risk report.",
     "input_schema": {

@@ -52,12 +52,14 @@ async def test_schemas_match_the_mcp_tools() -> None:
     async with create_connected_server_and_client_session(server) as session:
         listed = await session.list_tools()
     mcp = {tool.name: tool for tool in listed.tools}
+    schemas = {
+        item["function"]["name"].removeprefix("clauseai_"): item["function"]["parameters"]
+        for item in _openai()
+    }
 
-    for item in _openai():
-        name = item["function"]["name"].removeprefix("clauseai_")
-        assert name in mcp, name
+    assert set(schemas) == set(mcp)
+    for name, spec in schemas.items():
         tool_schema = mcp[name].inputSchema
-        spec = item["function"]["parameters"]
         assert sorted(tool_schema.get("properties", {})) == sorted(spec["properties"])
         assert set(tool_schema.get("required", [])) == set(spec.get("required", []))
 
