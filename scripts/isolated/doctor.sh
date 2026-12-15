@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Environment doctor: toolchain, data, ports, provider, models, database.
-# Usage: doctor.sh [--json]
+# Usage: doctor.sh [--json] [--strict]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -8,7 +8,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${ROOT}/scripts/isolated/env.sh"
 
 JSON=0
-[ "${1:-}" = "--json" ] && JSON=1
+STRICT=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) JSON=1 ;;
+    --strict) STRICT=1 ;;
+    -h|--help) sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) printf 'unknown argument: %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
 
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
@@ -46,7 +54,7 @@ PY
 then
   check sqlite ok "FTS5 available"
 else
-  check sqlite fail "SQLite FTS5 unavailable"
+  check sqlite fail "SQLite FTS5 unavailable; install a Python build with FTS5"
 fi
 
 # --- data dir / disk -------------------------------------------------------
@@ -59,15 +67,13 @@ free_gb="$(df -Pk "$CLAUSE_HOME" | awk 'NR==2 {printf "%.1f", $4/1048576}')"
 if awk -v g="$free_gb" 'BEGIN {exit !(g >= 2)}'; then
   check disk ok "${free_gb} GB free"
 else
-  check disk warn "${free_gb} GB free (need >= 2 GB)"
+  check disk warn "${free_gb} GB free (need >= 2 GB); remove old backups or models"
 fi
 
 # --- ports -----------------------------------------------------------------
 port_check() {
   local name="$1" host="$2" port="$3" pidf="$4"
-  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null || echo 0)" 2>/dev/null; then
-    check "$name" ok "port $port owned by pid $(cat "$pidf")"
-  elif "${CLAUSE_HOME}/.venv/bin/python" - "$host" "$port" <<'PY'
+  if "${CLAUSE_HOME}/.venv/bin/python" - "$host" "$port" <<'PY'
 import socket, sys
 s = socket.socket()
 try:
@@ -79,8 +85,10 @@ finally:
 PY
   then
     check "$name" ok "port $port free"
+  elif [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null || echo 0)" 2>/dev/null; then
+    check "$name" ok "port $port owned by pid $(cat "$pidf")"
   else
-    check "$name" warn "port $port in use"
+    check "$name" warn "port $port in use; stop the process or change the port in config/app.yaml"
   fi
 }
 port_check api "$CLAUSE_API_HOST" "$CLAUSE_API_PORT" "${CLAUSE_RUN_DIR}/api.pid"
@@ -96,7 +104,7 @@ elif curl -fsS --max-time 2 "http://127.0.0.1:8080/v1/models" >/dev/null 2>&1; t
   check provider ok "llama.cpp /v1/models reachable"
   provider_ok=1
 else
-  check provider warn "no provider reachable (rules-only still works)"
+  check provider warn "no provider reachable; run make provider (rules-only still works)"
 fi
 
 # --- models -----------------------------------------------------------------
@@ -105,7 +113,7 @@ if [ "$provider_ok" -eq 1 ] && curl -fsS --max-time 3 "http://${OLLAMA_HOST}/api
 elif [ -d "$OLLAMA_MODELS" ] && find "$OLLAMA_MODELS" -mindepth 1 -maxdepth 1 | grep -q .; then
   check models ok "model directory populated"
 else
-  check models warn "no local model installed (rules-only works)"
+  check models warn "no local model installed; run make provider or scripts/isolated/onboard.sh (rules-only works)"
 fi
 
 # --- database --------------------------------------------------------------
@@ -133,16 +141,18 @@ fi
 
 # --- output ----------------------------------------------------------------
 if [ "$JSON" -eq 1 ]; then
-  "${CLAUSE_HOME}/.venv/bin/python" - "$TMP" <<'PY'
+  "${CLAUSE_HOME}/.venv/bin/python" - "$TMP" "$STRICT" <<'PY'
 import json, sys
+strict = sys.argv[2] == "1"
 checks = []
 with open(sys.argv[1]) as fh:
     for line in fh:
         name, status, detail = line.rstrip("\n").split("|", 2)
         checks.append({"name": name, "status": status, "detail": detail})
 rank = {"ok": 0, "warn": 1, "fail": 2}
-ok = all(c["status"] != "fail" for c in checks)
-print(json.dumps({"ok": ok, "checks": checks}, indent=2))
+allowed = {"ok"} if strict else {"ok", "warn"}
+ok = all(c["status"] in allowed for c in checks)
+print(json.dumps({"ok": ok, "strict": strict, "checks": checks}, indent=2))
 PY
 else
   while IFS='|' read -r name status detail; do
@@ -151,3 +161,7 @@ else
 fi
 
 if grep -q '|fail|' "$TMP"; then exit 1; fi
+if [ "$STRICT" -eq 1 ] && grep -q '|warn|' "$TMP"; then
+  printf 'strict mode: %s warning(s) treated as failures\n' "$(grep -c '|warn|' "$TMP")" >&2
+  exit 1
+fi

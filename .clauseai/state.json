@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-10",
+  "item": "M6-11",
   "status": "done",
-  "last_commit": "8aaddd6",
-  "updated_at": "2026-12-15T09:25:40Z",
+  "last_commit": "a8a70c8",
+  "updated_at": "2026-12-15T09:29:22Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -142,8 +142,9 @@
     "M6-07",
     "M6-08",
     "M6-09",
-    "M6-10"
+    "M6-10",
+    "M6-11"
   ],
   "blocked": [],
-  "notes": "deploy/clauseai.service and clauseai-worker.service user-unit templates (no installer): loopback API, migrations ExecStartPre, Restart=on-failure, ProtectSystem=strict, ProtectHome=read-only, ReadWritePaths limited to data/backups/.local, UMask 0077. systemd-analyze verify passes; docs/DEPLOYMENT.md section 12."
+  "notes": "scripts/isolated/onboard.{sh,py}: resumable/skippable onboarding using onboarding state, JSON envelope, dry-run, offline/runtime none, toolchain bootstrap, provider start, streamed model pull with disk guard, rules + optional LLM smoke, friendly hints. doctor.sh gains --strict, hinted port/disk/provider/model failures, and bind-first port detection. Six failure-simulation tests."
 }

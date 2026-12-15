@@ -890,7 +890,7 @@ make dev
    Verify: `systemd-analyze verify deploy/clauseai.service` if available.
    Commit: `M6-10: add optional systemd unit template`
 
-- [ ] **M6-11 — Bootstrap/doctor polish**
+- [x] **M6-11 — Bootstrap/doctor polish**
    Files: `scripts/isolated/*`.
    Do: friendly errors, resume, `--json`, model pull progress, cleanup traps.
    Verify: simulate failures (no network, bad port, low disk) and confirm messages.

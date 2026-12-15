@@ -99,153 +99,42 @@ Rules:
 ./scripts/isolated/onboard.sh
 ```
 
-Non-interactive:
+Non-interactive and resumable:
 
 ```bash
-./scripts/isolated/onboard.sh \
-  --yes \
-  --runtime ollama \
-  --profile cpu-balanced \
-  --depth balanced \
-  --jurisdiction generic \
-  --access loopback \
-  --skip-llm-smoke
+./scripts/isolated/onboard.sh --yes --offline --runtime none --skip-llm-smoke
+./scripts/isolated/onboard.sh --json --force
 ```
 
-Flags:
+Flags (implemented by `scripts/isolated/onboard.py`):
 
-| Flag | Values | Default |
-|---|---|---|
-| `--yes` | – | off (interactive) |
-| `--runtime` | `ollama`, `llamacpp`, `external`, `none` | detected / `ollama` |
-| `--profile` | `cpu-fast`, `cpu-balanced`, `cpu-quality`, `custom` | `cpu-balanced` |
-| `--model` | any provider model id | from profile |
-| `--embed-model` | any embedding model id | `nomic-embed-text` |
-| `--depth` | `fast`, `balanced`, `deep` | `balanced` |
-| `--jurisdiction` | `generic`, `us-generic`, `us-ca`, `uk`, `eu`, `india` | `generic` |
-| `--access` | `loopback`, `local`, `lan` | `loopback` |
-| `--auth` | `on`, `off` | `off` for loopback, `on` for local/lan |
-| `--registration` | `bootstrap`, `invite`, `open`, `closed` | `invite` |
-| `--admin-user` | username | prompted when auth is on |
-| `--admin-email` | email | optional |
-| `--skip-web` | – | install web deps? |
-| `--skip-llm-smoke` | – | run rules-only smoke only |
-| `--force` | – | overwrite config/state |
-| `--dry-run` | – | print actions only |
-
-Exit codes: `0` success, `2` invalid flag, `3` environment failure, `4` runtime
-failure, `5` model download failure, `6` smoke test failure.
-
-### 2.2 Step-by-step UX
-
-```
-CLAUSE AI — LOCAL SETUP
-No system-wide installs. Everything stays in this folder.
-
-[1/10] Environment
-  OS .............. Linux x86_64
-  CPU ............. 6 cores
-  RAM ............. 23 GB
-  GPU ............. none detected
-  Disk free ....... 180 GB
-  Recommended ..... CPU-balanced (7B)
-
-[2/10] Isolation
-  Project root .... /home/devi/Projects/clause-ai
-  Toolchain ....... .local/
-  Data ............ data/
-  Models .......... .local/models/
-  [ok] no sudo, no global installs
-
-[3/10] Toolchain
-  uv .............. .local/bin/uv (pinned)
-  Python .......... .venv/bin/python (3.12.x)
-  Node ............ system node 26.x (no install)
-  Web deps ........ web/node_modules
-
-[4/10] Runtime
-  1) Ollama portable (recommended)
-  2) llama.cpp portable
-  3) Existing OpenAI-compatible server
-  4) Rules-only (no model)
-  Choose [1]:
-
-[5/10] Hardware profile
-  1) Fast      3B   ~2 GB   quick, lower quality
-  2) Balanced  7B   ~5 GB   recommended for 16+ GB RAM
-  3) Quality   14B  ~9 GB   slower on CPU
-  Choose [2]:
-
-[6/10] Models
-  [x] qwen2.5:7b-instruct-q4_K_M
-  [x] qwen2.5:3b-instruct-q4_K_M   (fast sections)
-  [x] nomic-embed-text              (retrieval)
-  Download now? [Y/n]
-
-[7/10] Defaults
-  Analysis depth .... balanced
-  Jurisdiction ...... generic
-  Language .......... English
-  Accept? [Y/n]
-
-[8/10] Access & accounts
-  1) Loopback only, no login (recommended for one user)
-  2) Loopback + login (accounts on this machine)
-  3) LAN + login + TLS (trusted network)
-  Choose [1]:
-
-  # if 2 or 3:
-  Create the first admin
-    Username ........ devi
-    Display name .... Devi
-    Email (optional) .
-    Password ........ **************   (12+ chars, strength: strong)
-    Confirm ......... **************
-  Registration policy [invite]:
-  Recovery codes will be shown once after creation.
-
-[9/10] Smoke test
-  [ok] database created
-  [ok] rules-only analysis (sample_nda.txt) 0.04s
-  [ok] provider health
-  [ok] LLM analysis 12.8s
-  [ok] report schema valid
-
-[10/10] Done
-  Start:  make dev
-  API:    http://127.0.0.1:8000
-  Web:    http://127.0.0.1:5173
-  Data:   ./data
-  Stop:   make stop
-  Re-run: ./scripts/isolated/onboard.sh
-```
-
-### 2.3 Edge cases
-
-| Case | Behavior |
+| Flag | Meaning |
 |---|---|
-| Run as root | Abort: “Run as your normal user; no sudo.” |
-| Existing `.env.local` | Ask to keep/replace; `--force` replaces |
-| Port in use | Offer next free port; write it to config |
-| Low disk (< required + 2 GB) | Warn; allow rules-only |
-| Unsupported arch | Offer rules-only or external runtime |
-| Ollama download fails | Offer llama.cpp; if that fails, rules-only |
-| Model download interrupted | Resume/retry; record partial state |
-| Provider starts but model missing | Pull selected model; allow skip |
-| LLM smoke exceeds timeout | Mark `smoke_llm=false`; app still works |
-| User chooses LAN | Require admin account + TLS (or trusted proxy) before enabling |
-| Auth enabled, weak password | Reject with the policy checklist; re-prompt |
-| Username already exists | Reject; offer login or a different name |
-| Zero users and login mode | Print bootstrap token and the `/first-run` URL |
+| `--yes` | non-interactive; accepted for scripts (the flow never prompts today) |
+| `--json` | one `{ok, data}` or `{ok: false, error}` object on stdout |
+| `--dry-run` | print the plan; writes nothing |
+| `--force` | rerun after a completed setup |
+| `--offline` | skip provider start and model pull |
+| `--runtime` | `auto`, `ollama`, `llamacpp`, `external`, `none` |
+| `--skip-tools` | do not bootstrap the project-local toolchain |
+| `--skip-llm-smoke` | rules-only smoke even when a model is reachable |
+
+The flow is idempotent: rerunning continues from `onboarding.json`, and a
+completed state answers with “already complete” until `--force`. Missing
+toolchain, unreachable provider, failed model pull, and low disk each produce a
+one-line cause plus a next command; a failed LLM smoke is recorded as a note and
+never fails setup.
+
 | Recovery codes shown | Require “I saved these codes” before continuing |
 | Container mode selected | Install runtime only after explicit confirmation |
 | Non-interactive mode | Fail fast with actionable exit code; never prompt |
 
 ### 2.4 CLI implementation
 
-- `scripts/isolated/onboard.sh` — thin bash orchestrator, sources `env.sh`,
-  calls Python `clauseai.cli onboard` for logic. Bash only handles detection and
-  prompts if Python is not yet installed; after toolchain, Python takes over.
+- `scripts/isolated/onboard.sh` — thin bash wrapper around
+  `scripts/isolated/onboard.py`. The Python module owns state, probes, model
+  pulls, smoke tests, JSON envelopes, and error messages; the wrapper only
+  bootstraps the toolchain when `.venv` is missing.
 - `engine/clauseai/cli.py` — `onboard` command with `--non-interactive` and JSON
   output for automation.
 - All actions are idempotent and recorded in `onboarding.json`.

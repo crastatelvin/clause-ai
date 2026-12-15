@@ -29,8 +29,8 @@ _clause_inside() {
 }
 
 export CLAUSE_LOCAL="${CLAUSE_HOME}/.local"
-export CLAUSE_DATA_DIR="${CLAUSE_HOME}/data"
-export CLAUSE_CONFIG_DIR="${CLAUSE_HOME}/config"
+export CLAUSE_DATA_DIR="${CLAUSE_DATA_DIR:-${CLAUSE_HOME}/data}"
+export CLAUSE_CONFIG_DIR="${CLAUSE_CONFIG_DIR:-${CLAUSE_HOME}/config}"
 export CLAUSE_CACHE_DIR="${CLAUSE_LOCAL}/cache"
 export CLAUSE_LOG_DIR="${CLAUSE_LOCAL}/logs"
 export CLAUSE_RUN_DIR="${CLAUSE_LOCAL}/run"
