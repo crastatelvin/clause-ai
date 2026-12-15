@@ -429,3 +429,26 @@ async def test_ask_resolves_citations_from_full_context_text(
     answered = await _call(root, "ask", {"analysis_id": analysis_id, "question": "which?"})
     assert answered["ok"] is True
     assert answered["data"]["citations"] == [clause_id]
+
+
+@pytest.mark.asyncio
+async def test_unmigrated_database_is_a_typed_error(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    server = build_server(root)  # no injected, migrated database
+
+    async with create_connected_server_and_client_session(server) as session:
+        health = _payload(await session.call_tool("health", {}))
+        result = _payload(
+            await session.call_tool("analyze", {"text": CONTRACT, "use_llm": False})
+        )
+
+    assert health["ok"] is True
+    assert health["data"]["database"]["migrated"] is False
+    assert result["ok"] is False
+    assert result["error"]["code"] == "database_not_migrated"
+    message = result["error"]["message"]
+    assert "alembic -c engine/alembic.ini upgrade head" in message
+    lowered = message.lower()
+    assert "no such table" not in lowered
+    assert "sqlite" not in lowered
+    assert "select " not in lowered

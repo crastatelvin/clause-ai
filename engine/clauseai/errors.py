@@ -29,6 +29,13 @@ class ConfigError(ClauseAIError):
     http_status = 500
 
 
+class DatabaseNotMigrated(ClauseAIError):
+    """The SQLite database exists but its schema was never migrated."""
+
+    code = "database_not_migrated"
+    http_status = 503
+
+
 class NotFoundError(ClauseAIError):
     """A requested resource does not exist."""
 
@@ -75,6 +82,7 @@ __all__ = [
     "ClauseAIError",
     "ConfigError",
     "Conflict",
+    "DatabaseNotMigrated",
     "NotFoundError",
     "PermissionDenied",
     "RateLimited",

@@ -35,7 +35,7 @@ from mcp.server.fastmcp import FastMCP
 from . import __version__
 from .analysis import available_jurisdictions, load_jurisdiction
 from .config import Settings, SettingsLoader
-from .errors import ClauseAIError, NotFoundError
+from .errors import ClauseAIError, DatabaseNotMigrated, NotFoundError
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth, Report
 from .services.analyze import analyze_bytes, extract_document
@@ -72,7 +72,15 @@ class ServerState:
 
     def database(self) -> Database:
         if self._database is None:
-            self._database = Database.from_settings(self.settings)
+            database = Database.from_settings(self.settings)
+            if not _is_migrated(database):
+                database.dispose()
+                raise DatabaseNotMigrated(
+                    "The ClauseAI database is not migrated. Run "
+                    "`alembic -c engine/alembic.ini upgrade head` from the project "
+                    "root (the venv ships alembic), then retry."
+                )
+            self._database = database
         return self._database
 
     def blobs(self) -> BlobStore:
@@ -88,6 +96,16 @@ class ServerState:
 
 
 _state: ServerState | None = None
+
+
+def _is_migrated(database: Database) -> bool:
+    """True when the schema head table exists; never touches user tables."""
+    try:
+        from sqlalchemy import inspect
+
+        return bool(inspect(database.engine).has_table("alembic_version"))
+    except Exception:  # noqa: BLE001 - a broken DB is reported as unmigrated
+        return False
 
 
 def _resolve_root(root: Path | None) -> Path:
@@ -276,6 +294,12 @@ def build_server(
     def health() -> dict[str, Any]:
         loaded = state()
         settings = loaded.settings
+        migrated = False
+        if settings.paths.database.exists():
+            try:
+                migrated = _is_migrated(loaded.database())
+            except DatabaseNotMigrated:
+                migrated = False
         return ok(
             {
                 "status": "ok",
@@ -285,6 +309,7 @@ def build_server(
                 "database": {
                     "path": str(settings.paths.database),
                     "exists": settings.paths.database.exists(),
+                    "migrated": migrated,
                 },
                 "providers": sorted(settings.models.providers),
             }

@@ -16,6 +16,19 @@ clauseai-mcp --root /path/to/clause-ai
 `--root` selects the project that holds `config/`; `CLAUSE_ROOT` does the same
 without a flag. Only stdio is implemented.
 
+## Prepare the database
+
+The tools that store or read analyses need the engine schema. Migrate once per
+install and after every upgrade:
+
+```bash
+.venv/bin/alembic -c engine/alembic.ini upgrade head
+```
+
+Run it from the project root. Without it, `analyze`, `list`, `get`, `ask`,
+`compare`, and `export` return a typed `database_not_migrated` error naming that
+command; nothing SQL leaks through.
+
 ## Client configuration
 
 Claude Desktop style:
