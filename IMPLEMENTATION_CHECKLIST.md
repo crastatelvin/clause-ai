@@ -930,7 +930,7 @@ make dev
    by the invoking user.
    Commit: `M6-16: add rootless Podman support`
 
-- [ ] **M6-17 — Container lifecycle scripts and Makefile**
+- [x] **M6-17 — Container lifecycle scripts and Makefile**
    Files: `scripts/container/{install_runtime,build,up,down,doctor,verify,backup}.sh`, `Makefile`.
    Do: shared `$CLAUSE_CONTAINER_BIN`, wait-for-healthy, logs, shell, backup,
    verify; `--dry-run`; no runtime installed → actionable error.

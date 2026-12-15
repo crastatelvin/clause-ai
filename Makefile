@@ -10,7 +10,8 @@ PY := $(VENV)/bin/python
 
 .PHONY: help onboard doctor status dev provider api web worker test lint \
         verify verify-full offline-check isolation stop clean-local backup restore \
-        delete-all containers build-containers verify-containers up
+        delete-all containers build-containers verify-containers up down ps logs shell \
+        container-doctor container-backup install-runtime
 
 help: ## Show targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -79,12 +80,33 @@ delete-all: ## Delete all rows and user files (requires CONFIRM=DELETE_ALL_DATA)
 	@./scripts/isolated/backup.sh delete-all --yes
 
 containers: ## Tier 2: build and start the container stack
-	@./scripts/container/up.sh
+	@./scripts/container/up.sh $(ARGS)
 
 up: containers ## Alias for containers
 
+down: ## Stop the container stack (data stays in data/)
+	@./scripts/container/down.sh $(ARGS)
+
+ps: ## Show container status
+	@./scripts/container/ps.sh
+
+logs: ## Follow container logs: make logs ARGS="api --tail 100"
+	@./scripts/container/logs.sh $(ARGS)
+
+shell: ## Shell into a service: make shell ARGS=worker
+	@./scripts/container/shell.sh $(ARGS)
+
+container-doctor: ## Diagnose runtime, compose config, and disk
+	@./scripts/container/doctor.sh
+
+container-backup: ## Back up container data via the host backup script
+	@./scripts/container/backup.sh
+
+install-runtime: ## Show the official runtime install command
+	@./scripts/container/install_runtime.sh $(ARGS)
+
 build-containers: ## Build the container images without starting them
-	@./scripts/container/build.sh
+	@./scripts/container/build.sh $(ARGS)
 
 verify-containers: ## Validate compose and Dockerfile hardening
 	@./scripts/container/verify.sh

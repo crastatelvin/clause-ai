@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-16",
+  "item": "M6-17",
   "status": "done",
-  "last_commit": "30486be",
-  "updated_at": "2026-12-15T10:20:30Z",
+  "last_commit": "19faa0d",
+  "updated_at": "2026-12-15T10:22:04Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -148,8 +148,9 @@
     "M6-13",
     "M6-14",
     "M6-15",
-    "M6-16"
+    "M6-16",
+    "M6-17"
   ],
   "blocked": [],
-  "notes": "Podman rootless support: detect.sh reports rootless via `podman info --format`; runtime.sh exports CLAUSE_ROOTLESS and sets CLAUSE_VOLUME_SUFFIX=:Z when SELinux is enforcing; compose volume paths interpolate the suffix; docs/DEPLOYMENT.md 1.3 covers uid mapping, compose provider, socket, and subuids. Fake rootless/rootful Podman detection tests pass. Real rootless Podman is not installed on this host, so `make up` under Podman remains unverified."
+  "notes": "Lifecycle tooling: install_runtime (print-only unless --execute), build/up (wait readyz)/down/ps/logs/shell/backup/doctor scripts, all with --dry-run and actionable no-runtime errors, shared CLAUSE_CONTAINER_BIN; Makefile up/down/ps/logs/shell/container-doctor/container-backup/install-runtime. Verified with a stub Podman for every dry-run and doctor JSON; live Docker/Kiri runs unavailable on this host."
 }

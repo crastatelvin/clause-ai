@@ -52,7 +52,6 @@ if [ -n "${CLAUSE_CONTAINER_RUNTIME:-}" ]; then
       *) reason="unknown CLAUSE_CONTAINER_RUNTIME=$requested (expected docker, kiri, or podman)" ;;
     esac
     if [ "$MODE" = "shell" ]; then
-      printf 'CLAUSE_RUNTIME=""\nCLAUSE_COMPOSE=()\n'
       printf '[fail] %s\n' "$reason" >&2
     else
       printf '{"runtime": null, "bin": null, "version": null, "compose": null, "error": "%s"}\n' "$reason"
@@ -67,7 +66,6 @@ fi
 
 if [ -z "$runtime" ]; then
   if [ "$MODE" = "shell" ]; then
-    printf 'CLAUSE_RUNTIME=""\nCLAUSE_COMPOSE=()\n'
     printf '[fail] %s\n' "$reason" >&2
   else
     printf '{"runtime": null, "bin": null, "version": null, "compose": null, "error": "%s"}\n' "$reason"

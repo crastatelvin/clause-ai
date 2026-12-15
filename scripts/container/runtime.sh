@@ -16,6 +16,8 @@ detect_compose() {
     return 1
   fi
   COMPOSE=("${CLAUSE_COMPOSE[@]}")
+  CLAUSE_CONTAINER_BIN="${CLAUSE_BIN:-${CLAUSE_COMPOSE[0]}}"
+  export CLAUSE_CONTAINER_BIN
   export CLAUSE_RUNTIME
   export CLAUSE_ROOTLESS="${CLAUSE_ROOTLESS:-false}"
   # Rootless Podman on an SELinux host needs a private label on bind mounts.

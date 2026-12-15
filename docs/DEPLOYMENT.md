@@ -353,24 +353,28 @@ Ollama on the host instead.
 
 ```bash
 # one-time
-./scripts/container/install_runtime.sh --runtime kiri     # or docker|podman
-./scripts/container/build.sh
+./scripts/container/install_runtime.sh --runtime kiri --dry-run
+./scripts/container/install_runtime.sh --runtime kiri --execute   # may sudo
+make build-containers
 
 # lifecycle
-make up            # build if needed, start, wait for healthy
+make up            # build if needed, start, wait for /api/v1/readyz
 make down
 make ps
-make logs          # follow
-make shell-api
+make logs ARGS="api --tail 100"
+make shell ARGS=api
 make container-doctor
+make verify-containers
 
 # data
-make backup        # data/ + config/ -> backups/clauseai-<ts>.tar.gz
+make container-backup   # data/ + config/ -> backups/clauseai-<ts>.tar.gz
 make restore FILE=backups/clauseai-....tar.gz
 ```
 
-`make up` refuses to start if `data/onboarding.json` says no admin exists in
-`local`/`lan` mode; it prints the first-run URL instead.
+Every script takes `--dry-run` and prints the compose command it would run.
+Without a runtime, the scripts exit 1 with an install hint instead of falling
+back silently. On first launch the web UI asks for the admin account at
+`/first-run`.
 
 ### 5.1 Reverse proxy / TLS
 
