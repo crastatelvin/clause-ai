@@ -540,6 +540,19 @@ def extract_citations(text: str, report: Report) -> tuple[str, ...]:
     return tuple(found)
 
 
+def answer_citations(reply: ChatReply, report: Report) -> tuple[str, ...]:
+    """Clause ids to report for an answer.
+
+    A retrieval-grounded reply already carries resolved citations. A
+    full-context turn (the CLI, MCP, and skill ask without a retriever) has none,
+    so the answer text is the only signal: read the ids it names and drop any
+    that are not real clauses in this report.
+    """
+    if reply.citations:
+        return reply.citations
+    return extract_citations(reply.text, report)
+
+
 def _citations(
     text: str, report: Report, sources: Sequence[Citation]
 ) -> tuple[str, ...]:
@@ -634,6 +647,7 @@ __all__ = [
     "build_grounded_context",
     "build_report_context",
     "complete_chat",
+    "answer_citations",
     "extract_citations",
     "resolve_citations",
     "stream_chat",

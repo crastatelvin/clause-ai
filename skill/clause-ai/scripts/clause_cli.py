@@ -402,20 +402,21 @@ def cmd_chat(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
     import_engine()
     from clauseai.config import SettingsLoader
     from clauseai.llm.router import LLMRouter
-    from clauseai.services.chat import complete_chat
+    from clauseai.services.chat import answer_citations, complete_chat
 
     settings = SettingsLoader().load()
     reply = complete_chat(report, [], args.question, router=LLMRouter(settings.models))
+    citations = answer_citations(reply, report)
     data = {
         "answer": reply.text,
-        "citations": list(reply.citations),
+        "citations": list(citations),
         "not_found": reply.not_found,
         "provider": reply.provider,
         "model": reply.model,
     }
     text = reply.text
-    if reply.citations:
-        text += "\n\ncitations: " + ", ".join(reply.citations)
+    if citations:
+        text += "\n\ncitations: " + ", ".join(citations)
     return data, text
 
 

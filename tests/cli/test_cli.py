@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -562,3 +563,67 @@ def test_serve_passes_host_and_port_to_uvicorn(
     assert captured["log_level"] == "warning"
     assert captured["app"] == "app-object"
     assert "http://127.0.0.1:9999" in capsys.readouterr().err
+
+
+def _chat_reply(text: str) -> Any:
+    from clauseai.llm.base import Usage
+    from clauseai.services.chat import ChatReply
+
+    return ChatReply(
+        text=text,
+        usage=Usage(completion_tokens=4),
+        finish_reason="stop",
+        citations=(),
+        context_truncated=False,
+        history_dropped=0,
+        prompt_version="test",
+        provider="mock",
+        model="mock-chat",
+        duration_ms=1,
+    )
+
+
+def test_chat_resolves_citations_from_the_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report_path = _stored_report(tmp_path)
+    clause_id = json.loads(report_path.read_text())["clauses"][0]["id"]
+    capsys.readouterr()
+    monkeypatch.setattr(
+        "clauseai.cli.complete_chat",
+        lambda *args, **kwargs: _chat_reply(f"See [{clause_id}]."),
+    )
+
+    assert main(["chat", "--report", str(report_path), "--mock", "--json", "q"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["citations"] == [clause_id]
+
+
+def test_chat_drops_a_fabricated_citation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report_path = _stored_report(tmp_path)
+    capsys.readouterr()
+    monkeypatch.setattr(
+        "clauseai.cli.complete_chat",
+        lambda *args, **kwargs: _chat_reply("See [c99]."),
+    )
+
+    assert main(["chat", "--report", str(report_path), "--mock", "--json", "q"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["citations"] == []
+
+
+def test_chat_human_output_names_the_citations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report_path = _stored_report(tmp_path)
+    clause_id = json.loads(report_path.read_text())["clauses"][0]["id"]
+    capsys.readouterr()
+    monkeypatch.setattr(
+        "clauseai.cli.complete_chat",
+        lambda *args, **kwargs: _chat_reply(f"See [{clause_id}]."),
+    )
+
+    assert main(["chat", "--report", str(report_path), "--mock", "q"]) == 0
+    assert f"citations: {clause_id}" in capsys.readouterr().out

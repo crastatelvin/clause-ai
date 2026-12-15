@@ -398,3 +398,34 @@ async def test_prompts_are_listed_and_rendered(tmp_path: Path) -> None:
         )
         assert clause_id in negotiation_text
         assert "not legal advice" in negotiation_text
+
+
+@pytest.mark.asyncio
+async def test_ask_resolves_citations_from_full_context_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _project(tmp_path)
+    analyzed = await _call(root, "analyze", {"text": CONTRACT, "use_llm": False})
+    analysis_id = analyzed["data"]["analysis_id"]
+    clause_id = analyzed["data"]["report"]["clauses"][0]["id"]
+
+    def fake_chat(report: Any, history: Any, question: str, *, router: Any) -> ChatReply:
+        _ = report, history, question, router
+        return ChatReply(
+            text=f"See [{clause_id}] and [c99].",
+            usage=Usage(completion_tokens=4),
+            finish_reason="stop",
+            citations=(),
+            context_truncated=False,
+            history_dropped=0,
+            prompt_version="test",
+            provider="mock",
+            model="mock-chat",
+            duration_ms=1,
+        )
+
+    monkeypatch.setattr("clauseai.mcp_server.complete_chat", fake_chat)
+
+    answered = await _call(root, "ask", {"analysis_id": analysis_id, "question": "which?"})
+    assert answered["ok"] is True
+    assert answered["data"]["citations"] == [clause_id]

@@ -39,7 +39,7 @@ from .errors import ClauseAIError, NotFoundError
 from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth, Report
 from .services.analyze import analyze_bytes, extract_document
-from .services.chat import complete_chat
+from .services.chat import answer_citations, complete_chat
 from .services.compare import compare_reports
 from .services.export import export_report, filename_for, normalise_format
 from .storage import AnalysisRepository, BlobStore, Database, DocumentRepository
@@ -505,8 +505,9 @@ def build_server(
     @server.tool(
         name="ask",
         description=(
-            "Ask one grounded question about a stored analysis. The answer cites "
-            "clause ids; when nothing relevant is found, not_found is true."
+            "Ask one question about a stored analysis. Citations are read from the "
+            "answer and kept only when they name a real clause; a full-context turn "
+            "never sets not_found."
         ),
     )
     @guarded
@@ -519,10 +520,11 @@ def build_server(
             question,
             router=_router(loaded, True) or LLMRouter(loaded.settings.models),
         )
+        citations = answer_citations(reply, report)
         return ok(
             {
                 "answer": reply.text,
-                "citations": list(reply.citations),
+                "citations": list(citations),
                 "not_found": reply.not_found,
                 "sources": [source.as_record() for source in reply.sources],
                 "provider": reply.provider,

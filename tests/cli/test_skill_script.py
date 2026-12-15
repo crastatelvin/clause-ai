@@ -8,6 +8,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 SCRIPT = Path(__file__).resolve().parents[2] / "skill" / "clause-ai" / "scripts" / "clause_cli.py"
 SAMPLE = SCRIPT.parents[1] / "assets" / "sample-nda.txt"
@@ -133,3 +134,55 @@ def test_extract_uses_the_engine() -> None:
     assert code == 0
     assert payload["ok"] is True
     assert payload["data"]["clauses"]
+
+
+def _load_wrapper() -> Any:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("clauseai_skill_wrapper", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_chat_resolves_citations_through_the_wrapper(
+    tmp_path: Path, monkeypatch: Any, capsys: Any
+) -> None:
+    from clauseai.llm.base import Usage
+    from clauseai.services.chat import ChatReply
+
+    report = tmp_path / "report.json"
+    code, _, _ = run(
+        "analyze",
+        str(SAMPLE),
+        "--rules-only",
+        "--quiet",
+        "--no-api",
+        "--output",
+        str(report),
+        "--json",
+    )
+    assert code == 0
+    clause_id = json.loads(report.read_text())["clauses"][0]["id"]
+
+    def fake_chat(report_obj: Any, history: Any, question: str, *, router: Any) -> ChatReply:
+        _ = report_obj, history, question, router
+        return ChatReply(
+            text=f"See [{clause_id}] and [c99].",
+            usage=Usage(completion_tokens=4),
+            finish_reason="stop",
+            citations=(),
+            context_truncated=False,
+            history_dropped=0,
+            prompt_version="test",
+            provider="mock",
+            model="mock-chat",
+            duration_ms=1,
+        )
+
+    monkeypatch.setattr("clauseai.services.chat.complete_chat", fake_chat)
+    wrapper = _load_wrapper()
+    assert wrapper.main(["chat", "--report", str(report), "which?", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["data"]["citations"] == [clause_id]

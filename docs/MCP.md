@@ -62,12 +62,14 @@ transport; tool calls then return `config_error`.
 | `extract` | `path` or `text`, `filename`, `include_text` | document, sections, clauses |
 | `list` | `limit` (1-200), `status` | analysis records, newest first |
 | `get` | `analysis_id` | the stored report |
-| `ask` | `analysis_id`, `question` | grounded answer, citations, sources |
+| `ask` | `analysis_id`, `question` | answer; citations read from the text and validated |
 | `compare` | `left`, `right` analysis ids | clause/risk/missing/score deltas |
 | `export` | `analysis_id`, `format`, `output` | written file path and byte count |
 
 `analyze` persists the document and report so `get`, `ask`, `compare`, and
-`export` can use the returned id.
+`export` can use the returned id. `ask` is a full-context turn: citations are
+resolved from the answer text and unknown ids are dropped, and `not_found` stays
+false because there is no retrieval step to ground it.
 
 ## Path guards
 

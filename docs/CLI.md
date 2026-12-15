@@ -76,8 +76,11 @@ clause analyze contract.pdf --output report.json
 clause chat --report report.json "Which clauses should we negotiate first?"
 ```
 
-The answer cites clause ids from the report. In tests or without a model,
-`--mock` uses the deterministic mock provider.
+Citations are read from the answer text and kept only when they name a clause
+that exists in the report; a fabricated id is dropped. This is a full-context turn,
+not a retrieval turn, so `not_found` is always false here: an answer that cites
+nothing is unsupported, not "not found". In tests or without a model, `--mock`
+uses the deterministic mock provider.
 
 ### compare
 

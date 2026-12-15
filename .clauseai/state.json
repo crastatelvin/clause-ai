@@ -6,7 +6,7 @@
   "item": "M5-12",
   "status": "done",
   "last_commit": "d42b620",
-  "updated_at": "2026-12-14T12:53:04Z",
+  "updated_at": "2026-12-15T07:18:24Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -135,5 +135,5 @@
     "M5-12"
   ],
   "blocked": [],
-  "notes": "M5 complete. Full gate green: ruff, mypy, 1015 pytest in 8:07, web build, 127 vitest, 18 Playwright, offline scan 26 URLs. CLI, MCP, and skill wrapper produce the same report schema for the bundled sample (100/CRITICAL, 3 findings, 6 missing) via scripts/isolated/verify_skill_surfaces.py. Recorded in docs/VERIFICATION.md. Next: M6-01."
+  "notes": "M5 review fix: chat/ask now resolves citations from the answer text when the grounded reply carries none (CLI, MCP ask, skill wrapper), validates them against the report, and drops fabricated ids. Docs state that full-context turns never set not_found. 79 CLI/MCP tests pass."
 }

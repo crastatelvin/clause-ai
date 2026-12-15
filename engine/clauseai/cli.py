@@ -51,7 +51,7 @@ from .llm.router import LLMRouter
 from .models import AnalysisOptions, Depth, Report
 from .onboarding import OnboardingStore
 from .services.analyze import ProgressEvent, analyze_bytes, extract_document
-from .services.chat import complete_chat
+from .services.chat import answer_citations, complete_chat
 from .services.compare import compare_reports
 from .services.evaluate import EvalReport, evaluate_dataset
 from .services.export import (
@@ -641,9 +641,10 @@ def _cmd_chat(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
     report = _load_report(args.report)
     router = _mock_router() if args.mock else _configured_router(args.model, ctx)
     reply = complete_chat(report, [], args.question, router=router)
+    citations = answer_citations(reply, report)
     data: dict[str, Any] = {
         "answer": reply.text,
-        "citations": list(reply.citations),
+        "citations": list(citations),
         "not_found": reply.not_found,
         "sources": [source.as_record() for source in reply.sources],
         "provider": reply.provider,
@@ -652,8 +653,8 @@ def _cmd_chat(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
         "duration_ms": reply.duration_ms,
     }
     text = reply.text
-    if reply.citations:
-        text += "\n\ncitations: " + ", ".join(reply.citations)
+    if citations:
+        text += "\n\ncitations: " + ", ".join(citations)
     return CommandResult(data=data, text=text)
 
 
