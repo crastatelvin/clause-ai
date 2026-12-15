@@ -1,0 +1,10 @@
+# Ollama with a fixed model directory so the cache can live on a volume.
+FROM ollama/ollama:0.5.13
+
+ENV OLLAMA_MODELS=/models \
+    OLLAMA_HOST=0.0.0.0:11435
+
+EXPOSE 11435
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=5 \
+    CMD ollama list >/dev/null || exit 1

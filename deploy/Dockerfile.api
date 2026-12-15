@@ -1,0 +1,33 @@
+# API and worker image: non-root, no build tools in the final layer.
+FROM python:3.12-slim-bookworm AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    CLAUSE_HOME=/app
+
+RUN groupadd --gid 10001 clause && \
+    useradd --uid 10001 --gid clause --home-dir /app --shell /usr/sbin/nologin clause
+
+WORKDIR /app
+
+COPY engine /app/engine
+COPY config /app/config
+COPY sample_docs /app/sample_docs
+COPY deploy/container/api-entrypoint.sh /usr/local/bin/clause-entrypoint
+
+RUN python -m pip install --upgrade pip && \
+    python -m pip install "/app/engine[api,parsing,exports,mcp,crypto]" && \
+    chmod 0755 /usr/local/bin/clause-entrypoint && \
+    mkdir -p /app/data /app/backups && \
+    chown -R 10001:10001 /app
+
+USER 10001:10001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/readyz', timeout=4).status == 200 else 1)"
+
+ENTRYPOINT ["/usr/local/bin/clause-entrypoint"]
+CMD ["api"]

@@ -876,7 +876,7 @@ make dev
    Verify: p50/p95 recorded; no memory leak over 10 runs.
    Commit: `M6-08: add performance benchmarks`
 
-- [ ] **M6-09 — Container images and compose topology**
+- [x] **M6-09 — Container images and compose topology**
    Files: `deploy/Dockerfile.api`, `Dockerfile.web`, `Dockerfile.ollama`, `deploy/compose.yaml`, `deploy/nginx.conf`.
    Do: non-root images, read-only rootfs, tmpfs, dropped caps, no-new-privileges,
    healthchecks, loopback-only published ports, `internal` network, volumes.

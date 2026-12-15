@@ -10,7 +10,7 @@ PY := $(VENV)/bin/python
 
 .PHONY: help onboard doctor status dev provider api web worker test lint \
         verify verify-full offline-check isolation stop clean-local backup restore \
-        delete-all containers
+        delete-all containers build-containers verify-containers up
 
 help: ## Show targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -80,6 +80,14 @@ delete-all: ## Delete all rows and user files (requires CONFIRM=DELETE_ALL_DATA)
 
 containers: ## Tier 2: build and start the container stack
 	@./scripts/container/up.sh
+
+up: containers ## Alias for containers
+
+build-containers: ## Build the container images without starting them
+	@./scripts/container/build.sh
+
+verify-containers: ## Validate compose and Dockerfile hardening
+	@./scripts/container/verify.sh
 
 clean-local: ## Remove generated project-local state (keeps sources)
 	@rm -rf $(CLAUSE_HOME)/.local/run $(CLAUSE_HOME)/.local/logs \

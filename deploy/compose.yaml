@@ -1,0 +1,108 @@
+# Hardened local stack: only 127.0.0.1 ports, internal network for data services,
+# read-only root filesystems, dropped capabilities, and explicit tmpfs mounts.
+name: clauseai
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  ollama:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.ollama
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ../data/ollama:/models
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  api:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    command: ["api"]
+    environment:
+      CLAUSE_HOME: /app
+      CLAUSE_OLLAMA_URL: http://ollama:11435
+      CLAUSE_BOOTSTRAP_TOKEN: "${CLAUSE_BOOTSTRAP_TOKEN:-}"
+    volumes:
+      - ../data:/app/data
+      - ../backups:/app/backups
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [backend, edge]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/readyz', timeout=4).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    command: ["worker"]
+    environment:
+      CLAUSE_HOME: /app
+      CLAUSE_OLLAMA_URL: http://ollama:11435
+    volumes:
+      - ../data:/app/data
+      - ../backups:/app/backups
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks: [backend]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  web:
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    user: "101:101"
+    ports:
+      - "127.0.0.1:8080:8080"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/cache/nginx:rw,noexec,nosuid,size=32m
+      - /var/run:rw,noexec,nosuid,size=8m
+    networks: [backend, edge]
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  edge: {}
+  backend:
+    internal: true

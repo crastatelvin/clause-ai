@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-08",
+  "item": "M6-09",
   "status": "done",
-  "last_commit": "f8f0432",
-  "updated_at": "2026-12-15T09:22:21Z",
+  "last_commit": "3fa36a3",
+  "updated_at": "2026-12-15T09:24:48Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -140,8 +140,9 @@
     "M6-05",
     "M6-06",
     "M6-07",
-    "M6-08"
+    "M6-08",
+    "M6-09"
   ],
   "blocked": [],
-  "notes": "scripts/isolated/bench.{sh,py}: parse/rules/mock-LLM/chat over 10 runs on the sample and a generated 40-page (20k word) contract, RSS leak check (<32MB), optional --llm real model. docs/PERFORMANCE.md records p50/p95; real 7B sample p50 148s analysis / 29s chat, no leak."
+  "notes": "deploy/{Dockerfile.api,Dockerfile.web,Dockerfile.ollama,compose.yaml,nginx.conf} plus scripts/container/{runtime,up,down,build,verify}.sh and validate.py. Read-only rootfs, cap_drop ALL, no-new-privileges, loopback-only ports, internal backend network, non-root users, healthchecks, migration entrypoint. Static contract validated; no docker/podman on this host, so compose config and image build are unverified here (documented in docs/CONTAINERS.md)."
 }
