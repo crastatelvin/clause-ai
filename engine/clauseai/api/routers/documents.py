@@ -42,6 +42,7 @@ _PARSE_CODES = {
     "document_corrupt": "VALIDATION_ERROR",
     "document_empty": "VALIDATION_ERROR",
     "document_too_many_pages": "VALIDATION_ERROR",
+    "document_timeout": "VALIDATION_ERROR",
 }
 
 

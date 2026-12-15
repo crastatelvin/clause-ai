@@ -21,6 +21,12 @@ class DocumentTooLarge(DocumentParseError):
     http_status = 413
 
 
+class DocumentTimeout(DocumentParseError):
+    """Extraction exceeded its wall-clock budget."""
+
+    code = "document_timeout"
+
+
 class DocumentEncrypted(DocumentParseError):
     """Password-protected files are rejected, not guessed at."""
 
@@ -44,6 +50,7 @@ __all__ = [
     "DocumentEmpty",
     "DocumentEncrypted",
     "DocumentParseError",
+    "DocumentTimeout",
     "DocumentTooLarge",
     "TooManyPages",
     "UnsupportedDocumentType",

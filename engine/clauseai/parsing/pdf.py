@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -9,6 +10,7 @@ from .errors import (
     DocumentCorrupt,
     DocumentEncrypted,
     DocumentParseError,
+    DocumentTimeout,
     TooManyPages,
 )
 
@@ -20,7 +22,8 @@ class PdfText:
     pages_without_text: int
 
 
-def extract_pdf(data: bytes, *, max_pages: int) -> PdfText:
+def extract_pdf(data: bytes, *, max_pages: int, timeout_s: float = 30.0) -> PdfText:
+    deadline = time.monotonic() + max(timeout_s, 0.0)
     pymupdf = _import_pymupdf()
     try:
         document = pymupdf.open(stream=data, filetype="pdf")
@@ -39,6 +42,11 @@ def extract_pdf(data: bytes, *, max_pages: int) -> PdfText:
         pages: list[str] = []
         empty_pages = 0
         for page in document:
+            if time.monotonic() > deadline:
+                raise DocumentTimeout(
+                    f"PDF extraction exceeded {timeout_s:g}s; the document is too "
+                    "complex to read safely"
+                )
             try:
                 text = page.get_text("text")
             except Exception as exc:  # noqa: BLE001 - one bad page must not lose the file

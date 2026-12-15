@@ -834,7 +834,7 @@ make dev
    Verify: `pytest tests/security -q`
    Commit: `M6-01: harden and test authentication`
 
-- [ ] **M6-02 — Upload and parser security**
+- [x] **M6-02 — Upload and parser security**
    Files: `security/scan.py`, `parsing/*`, tests.
    Do: MIME sniff, size/page caps, zip-bomb ratio, PDF timeout, traversal.
    Verify: malicious fixtures rejected with typed errors.

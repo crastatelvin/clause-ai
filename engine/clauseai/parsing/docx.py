@@ -17,6 +17,11 @@ _W_T = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t"
 _W_TAB = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}tab"
 _W_BR = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}br"
 
+#: A legitimate DOCX rarely expands past 100x. Anything above this is treated as
+#: an archive bomb before python-docx reads a single part.
+MAX_COMPRESSION_RATIO = 200
+MAX_ARCHIVE_ENTRIES = 10_000
+
 
 @dataclass(frozen=True, slots=True)
 class DocxText:
@@ -45,20 +50,50 @@ def extract_docx(data: bytes, *, max_uncompressed_bytes: int) -> DocxText:
 def _check_archive(data: bytes, *, max_uncompressed_bytes: int) -> None:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            infos = archive.infolist()
+            if len(infos) > MAX_ARCHIVE_ENTRIES:
+                raise DocumentTooLarge(
+                    "DOCX has too many archive entries; refusing to unpack it",
+                    detail=f"{len(infos)} entries exceeds {MAX_ARCHIVE_ENTRIES}",
+                )
             total = 0
-            for info in archive.infolist():
+            compressed = 0
+            for info in infos:
+                _check_entry_name(info.filename)
                 total += info.file_size
+                compressed += max(info.compress_size, 1)
                 if total > max_uncompressed_bytes:
                     raise DocumentTooLarge(
                         "DOCX expands past the configured limit; refusing to unpack it",
                         detail=f"declared uncompressed size exceeds {max_uncompressed_bytes} bytes",
                     )
+                if info.file_size > 1024 * 1024 and info.file_size / max(info.compress_size, 1) > 500:
+                    raise DocumentTooLarge(
+                        "DOCX entry compresses too far; refusing to unpack it",
+                        detail=f"{info.filename} declares a {info.file_size}-byte entry",
+                    )
+            if total / compressed > MAX_COMPRESSION_RATIO:
+                raise DocumentTooLarge(
+                    "DOCX compression ratio is implausible; refusing to unpack it",
+                    detail=(
+                        f"{total} declared bytes from {compressed} compressed bytes "
+                        f"(ratio {total / compressed:.0f}, limit {MAX_COMPRESSION_RATIO})"
+                    ),
+                )
             names = set(archive.namelist())
     except zipfile.BadZipFile as exc:
         raise DocumentCorrupt("DOCX is not a valid ZIP archive", detail=str(exc)) from exc
 
     if "word/document.xml" not in names:
         raise DocumentCorrupt("DOCX archive has no word/document.xml")
+
+
+def _check_entry_name(name: str) -> None:
+    path = name.replace("\\", "/")
+    if path.startswith("/") or ".." in path.split("/"):
+        raise DocumentCorrupt(
+            "DOCX archive contains an unsafe path", detail=f"rejected entry {name!r}"
+        )
 
 
 def _open_document(data: bytes) -> Any:

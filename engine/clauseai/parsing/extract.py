@@ -15,8 +15,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import AnalysisSection
+from ..security.scan import sniff
 from .docx import extract_docx
 from .errors import (
+    DocumentCorrupt,
     DocumentEmpty,
     DocumentTooLarge,
     UnsupportedDocumentType,
@@ -59,6 +61,7 @@ class ParseLimits:
     max_bytes: int = 25 * 1024 * 1024
     max_pages: int = 400
     max_uncompressed_bytes: int = 256 * 1024 * 1024
+    timeout_s: float = 30.0
 
     @classmethod
     def from_analysis(cls, analysis: AnalysisSection) -> ParseLimits:
@@ -69,14 +72,36 @@ class ParseLimits:
 
 
 def detect_file_type(filename: str, data: bytes) -> FileType:
-    """Extension first, then magic bytes, then plain text as the fallback."""
+    """Classify by content, then reject a suffix that contradicts it.
+
+    A ``.pdf`` name over text used to reach the PDF reader and fail there with a
+    generic corruption error. The scan makes the reason explicit, and an
+    arbitrary ZIP is no longer treated as a DOCX.
+    """
     suffix = Path(filename).suffix.lower()
-    if suffix in SUPPORTED_EXTENSIONS:
-        return SUPPORTED_EXTENSIONS[suffix]
-    if data.startswith(b"%PDF-"):
+    sniffed = sniff(data)
+    if sniffed.kind == "pdf":
         return "pdf"
-    if data.startswith(b"PK\x03\x04") and b"word/" in data[:4096]:
+    if sniffed.kind == "docx":
         return "docx"
+    if sniffed.kind == "zip":
+        if suffix == ".docx":
+            return "docx"
+        raise UnsupportedDocumentType(
+            "ZIP archives are only supported as DOCX; this one has no Word document part"
+        )
+    if sniffed.kind == "binary":
+        if suffix == ".pdf":
+            raise DocumentCorrupt("file is named .pdf but does not contain a PDF")
+        if suffix == ".docx":
+            raise DocumentCorrupt("file is named .docx but is not a Word document")
+        if suffix in {".txt", ".md"}:
+            raise DocumentCorrupt("file appears to be binary, not text")
+        raise UnsupportedDocumentType("file is binary, not PDF, DOCX, or text")
+    if suffix == ".pdf":
+        raise DocumentCorrupt("file is named .pdf but does not contain a PDF")
+    if suffix == ".docx":
+        raise DocumentCorrupt("file is named .docx but is not a Word document")
     return "text"
 
 
@@ -103,7 +128,7 @@ def parse_document(
     warnings: list[str] = []
 
     if file_type == "pdf":
-        pdf = extract_pdf(data, max_pages=active.max_pages)
+        pdf = extract_pdf(data, max_pages=active.max_pages, timeout_s=active.timeout_s)
         text = pdf.text
         page_count = pdf.page_count
         pages_without_text = pdf.pages_without_text
@@ -158,7 +183,9 @@ def _human_size(size: int) -> str:
 
 
 def _safe_filename(filename: str) -> str:
-    name = Path(filename or "document").name.strip() or "document"
+    raw = Path(filename or "document").name.strip() or "document"
+    # Control characters and path separators never reach storage or a header.
+    name = "".join(char for char in raw if char.isprintable() and char not in "/\\")
     if len(name) > MAX_FILENAME_CHARS:
         suffix = Path(name).suffix
         name = name[: MAX_FILENAME_CHARS - len(suffix)] + suffix
