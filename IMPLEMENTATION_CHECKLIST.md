@@ -864,7 +864,7 @@ make dev
    Verify: `make offline-check` exits 0; a deliberate external call fails the test.
    Commit: `M6-06: add strict offline verification`
 
-- [ ] **M6-07 — Dependency and license audit**
+- [x] **M6-07 — Dependency and license audit**
    Files: `scripts/isolated/audit.sh`, `docs/THIRD_PARTY.md`.
    Do: `pip-audit`, `npm audit --omit=dev`, license inventory.
    Verify: report generated; no critical known issues.

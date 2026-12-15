@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-06",
+  "item": "M6-07",
   "status": "done",
-  "last_commit": "f46bb61",
-  "updated_at": "2026-12-15T08:21:53Z",
+  "last_commit": "84517b9",
+  "updated_at": "2026-12-15T09:12:16Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -138,8 +138,9 @@
     "M6-03",
     "M6-04",
     "M6-05",
-    "M6-06"
+    "M6-06",
+    "M6-07"
   ],
   "blocked": [],
-  "notes": "scripts/isolated/offline_check.sh: static scan, deliberate external connection must fail under no_egress sitecustomize, rules CLI and tests/analysis run with egress blocked, optional unshare -n rerun when permitted (this host refuses). `make offline-check` exits 0; 3 tests prove external blocking, loopback allowance, and the static scan."
+  "notes": "scripts/isolated/audit.{sh,py}: pip-audit against frozen env (runtime vulns fail, dev-only warn), npm audit attempted and recorded as skipped by lockfile policy, generated docs/THIRD_PARTY.md; make audit. Only dev-only pytest advisory. Full gate at M6-07: 1079 pytest, 127 vitest, 18 e2e, offline scan 26 URLs; recorded in docs/VERIFICATION.md."
 }

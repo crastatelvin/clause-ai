@@ -17,7 +17,8 @@
     "language": "en",
     "use_llm": false,
     "model": null,
-    "include_clauses": true
+    "include_clauses": true,
+    "redact_pii": null
   },
   "risk_score": {
     "overall": 100,

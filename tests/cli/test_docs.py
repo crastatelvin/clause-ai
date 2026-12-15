@@ -21,6 +21,7 @@ SUBCOMMANDS = {
     "eval",
     "models",
     "doctor",
+    "encrypt-blobs",
     "status",
     "serve",
     "version",
@@ -41,7 +42,7 @@ def test_docs_exist_and_link_each_other() -> None:
 
 def test_documented_clause_commands_use_known_subcommands() -> None:
     text = "\n".join(path.read_text(encoding="utf-8") for path in DOCS)
-    found = re.findall(r"^clause ([a-z]+)", text, flags=re.MULTILINE)
+    found = re.findall(r"^clause ([a-z][a-z-]*)", text, flags=re.MULTILINE)
     assert found, "docs should show clause commands"
     unknown = sorted(set(found) - SUBCOMMANDS)
     assert unknown == []

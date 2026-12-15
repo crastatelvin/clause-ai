@@ -465,6 +465,12 @@ blocker active. When the kernel permits it, the run is repeated inside
 `unshare -n`; this host refuses that, so the script reports the skip and the
 Python-level blocker still covers the process.
 
+`make audit` runs `pip-audit` against the frozen engine environment, regenerates
+`docs/THIRD_PARTY.md`, and attempts `npm audit` for the web app. The web app
+keeps `pnpm-lock.yaml` only, so npm audit is reported as skipped by policy;
+Python runtime vulnerabilities fail the command, development-only advisories
+warn.
+
 ### 12.6 Host Ollama with containers
 
 On Linux, a bridged container cannot reach `127.0.0.1`. Use

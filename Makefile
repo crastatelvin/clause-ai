@@ -58,6 +58,9 @@ verify-full: ## Full acceptance checks (adds web build, integration, offline sca
 offline-check: ## Prove the system works with no network egress
 	@./scripts/isolated/offline_check.sh
 
+audit: ## Audit dependencies and regenerate the licence inventory
+	@./scripts/isolated/audit.sh
+
 isolation: ## Validate the project-local contract
 	@./scripts/isolated/verify_isolation.sh
 
