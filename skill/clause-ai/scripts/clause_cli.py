@@ -100,7 +100,7 @@ def emit_error(exc: WrapperError, *, json_mode: bool, command: str | None) -> in
             )
         )
     else:
-        print(f"clause: {exc.message}", file=sys.stderr)
+        print(f"{Path(sys.argv[0]).name}: {exc.message}", file=sys.stderr)
     return exc.exit_code
 
 

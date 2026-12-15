@@ -84,3 +84,24 @@ def test_mcp_docs_name_every_tool() -> None:
 
     for name in asyncio.run(names()):
         assert f"`{name}`" in text, name
+
+
+def test_docs_are_honest_about_citations_and_not_found() -> None:
+    cli = (ROOT / "docs" / "CLI.md").read_text(encoding="utf-8")
+    mcp = (ROOT / "docs" / "MCP.md").read_text(encoding="utf-8")
+    skill = (ROOT / "skill" / "clause-ai" / "SKILL.md").read_text(encoding="utf-8")
+    pack = (ROOT / "docs" / "tools" / "prompt_pack.md").read_text(encoding="utf-8")
+
+    assert "fabricated id is dropped" in cli
+    assert "not_found` is always false" in cli
+    assert "unknown ids are dropped" in mcp
+    assert "`not_found` stays" in mcp
+    assert "drops unknown ids" in skill
+    assert "never sets `not_found`" in skill
+    assert "unknown ids are dropped" in pack
+    assert "not_found=false" in pack
+
+
+def test_docs_name_the_migration_command() -> None:
+    mcp = (ROOT / "docs" / "MCP.md").read_text(encoding="utf-8")
+    assert "alembic -c engine/alembic.ini upgrade head" in mcp

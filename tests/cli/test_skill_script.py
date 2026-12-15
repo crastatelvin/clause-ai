@@ -186,3 +186,12 @@ def test_chat_resolves_citations_through_the_wrapper(
     assert wrapper.main(["chat", "--report", str(report), "which?", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["data"]["citations"] == [clause_id]
+
+
+def test_wrapper_errors_use_its_own_program_name() -> None:
+    code, payload, stderr = run("analyze", "/definitely/not/here.txt")
+
+    assert code == 2
+    assert payload == {}
+    assert "clause_cli.py:" in stderr
+    assert not stderr.startswith("clause:")

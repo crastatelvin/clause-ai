@@ -36,6 +36,13 @@ class DatabaseNotMigrated(ClauseAIError):
     http_status = 503
 
 
+class MissingExtra(ClauseAIError):
+    """An optional dependency group was not installed."""
+
+    code = "missing_extra"
+    http_status = 500
+
+
 class NotFoundError(ClauseAIError):
     """A requested resource does not exist."""
 
@@ -83,6 +90,7 @@ __all__ = [
     "ConfigError",
     "Conflict",
     "DatabaseNotMigrated",
+    "MissingExtra",
     "NotFoundError",
     "PermissionDenied",
     "RateLimited",

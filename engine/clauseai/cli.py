@@ -43,7 +43,7 @@ from pydantic import ValidationError
 from . import __version__
 from .analysis import load_jurisdiction
 from .config import ModelsConfig, Settings, SettingsLoader
-from .errors import ClauseAIError
+from .errors import ClauseAIError, MissingExtra
 from .eval.dataset import DATASET_ROOT, DatasetError, load_dataset
 from .llm.factory import build_providers
 from .llm.registry import ModelRegistry
@@ -108,6 +108,7 @@ class CommandResult:
     data: dict[str, Any]
     text: str
     exit_code: int = EXIT_OK
+    failure: tuple[str, str] | None = None
 
 
 Handler = Callable[[argparse.Namespace, CliContext], CommandResult]
@@ -539,6 +540,8 @@ def _cmd_eval(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
 
 
 def _cmd_analyze(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
+    if args.rules_only and args.model:
+        raise CliUsageError("--model cannot be combined with --rules-only")
     data, filename = _read_source(args.source)
     options = AnalysisOptions(
         depth=Depth(args.depth),
@@ -816,10 +819,14 @@ def _cmd_doctor(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
 def _doctor_result(checks: list[dict[str, Any]], *, strict: bool) -> CommandResult:
     ok = all(check["ok"] for check in checks)
     lines = [f"{'ok' if check['ok'] else 'FAIL'}  {check['name']}: {check['detail']}" for check in checks]
+    failed = sum(1 for check in checks if not check["ok"])
     return CommandResult(
         data={"ok": ok, "checks": checks},
         text="\n".join(lines),
         exit_code=EXIT_FAILURE if strict and not ok else EXIT_OK,
+        failure=(
+            ("doctor_failed", f"{failed} check(s) failed") if strict and not ok else None
+        ),
     )
 
 
@@ -845,9 +852,15 @@ def _cmd_status(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
 
 
 def _cmd_serve(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
-    import uvicorn
+    try:
+        import uvicorn
 
-    from .api.main import create_app
+        from .api.main import create_app
+    except ImportError as exc:
+        raise MissingExtra(
+            'clause serve needs the API extra; install it with '
+            'pip install -e "engine[api]"'
+        ) from exc
 
     settings = ctx.load_settings()
     host = args.host or settings.app.server.host
@@ -861,10 +874,16 @@ def _cmd_serve(args: argparse.Namespace, ctx: CliContext) -> CommandResult:
 def _emit(ctx: CliContext, result: CommandResult) -> None:
     if ctx.json:
         payload: dict[str, Any] = {
-            "ok": True,
+            "ok": result.failure is None,
             "data": result.data,
             "meta": {"command": ctx.command, "version": __version__},
         }
+        if result.failure is not None:
+            payload["error"] = {
+                "code": result.failure[0],
+                "message": result.failure[1],
+                "detail": None,
+            }
         print(json.dumps(payload, indent=2))
         return
     print(result.text)

@@ -529,6 +529,8 @@ def test_doctor_strict_exits_one_on_a_failed_check(
 
     assert main(["doctor", "--offline", "--strict", "--json"]) == 1
     payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "doctor_failed"
     assert payload["data"]["ok"] is False
     rule = next(check for check in payload["data"]["checks"] if check["name"] == "rules")
     assert rule["ok"] is False
@@ -702,3 +704,37 @@ def test_extract_pdf_on_stdin(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Ca
     payload = json.loads(capsys.readouterr().out)
     assert payload["data"]["document"]["filename"] == "stdin.pdf"
     assert payload["data"]["clauses"]
+
+
+def test_serve_without_uvicorn_reports_the_missing_extra(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "uvicorn", None)
+
+    assert main(["serve", "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "missing_extra"
+    assert 'engine[api]' in payload["error"]["message"]
+
+
+def test_rules_only_rejects_a_model_override(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        main(
+            [
+                "analyze",
+                str(SAMPLE_NDA),
+                "--rules-only",
+                "--model",
+                "qwen2.5:7b",
+                "--json",
+            ]
+        )
+        == 2
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "usage_error"
+    assert "--rules-only" in payload["error"]["message"]

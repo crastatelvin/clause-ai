@@ -452,3 +452,20 @@ async def test_unmigrated_database_is_a_typed_error(tmp_path: Path) -> None:
     assert "no such table" not in lowered
     assert "sqlite" not in lowered
     assert "select " not in lowered
+
+
+@pytest.mark.asyncio
+async def test_symlink_escape_is_rejected(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    outside = tmp_path / "outside.txt"
+    outside.write_text(CONTRACT, encoding="utf-8")
+    link = root / "linked.txt"
+    try:
+        link.symlink_to(outside)
+    except OSError as exc:  # pragma: no cover - filesystems without symlinks
+        pytest.skip(f"symlinks unavailable: {exc}")
+
+    escaped = await _call(root, "analyze", {"path": "linked.txt", "use_llm": False})
+    assert escaped["ok"] is False
+    assert escaped["error"]["code"] == "invalid_input"
+    assert "outside the project root" in escaped["error"]["message"]
