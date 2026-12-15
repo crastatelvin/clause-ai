@@ -50,8 +50,14 @@ SUSPECT="$(grep -RInE '(^|[^a-zA-Z])sudo |pip install (--user|-g)|npm install -g
   | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
 if [ -z "$SUSPECT" ]; then ok "no sudo/global installs in scripts"; else bad "forbidden install pattern:"$'\n'"$SUSPECT"; fi
 
-if grep -RIn 'kiri' "${ROOT}/scripts" 2>/dev/null \
-   | grep -v 'verify_isolation.sh' | grep -q 'share'; then
+KIRI_SCAN_ROOT="${CLAUSE_KIRI_SCAN_ROOT:-}"
+if [ -n "$KIRI_SCAN_ROOT" ]; then
+  KIRI_TARGETS=("$KIRI_SCAN_ROOT")
+else
+  KIRI_TARGETS=("${ROOT}/scripts" "${ROOT}/deploy")
+fi
+if grep -RInE 'kiri[[:space:]]+share' "${KIRI_TARGETS[@]}" 2>/dev/null \
+   | grep -v 'verify_isolation.sh' | grep -q .; then
   bad "kiri share must never be used (publishes to the internet)"
 else
   ok "kiri share not used"

@@ -42,8 +42,11 @@ application does not know which one is running.
 3. `kiri` binary that answers `kiri info`.
 4. `podman` binary that answers `podman info`.
 
-The chosen runtime and its version are written to `data/runtime.json` and shown
-in Settings → About. `make container-doctor` re-runs detection and health.
+`detect.sh --json` prints `{runtime, bin, version, compose, context}`; the
+container scripts source `--shell` output. Nothing is installed and no file is
+written by detection. If `CLAUSE_CONTAINER_RUNTIME` names a runtime that is
+missing, detection exits 1 with an install hint instead of silently falling
+back.
 
 ---
 
@@ -58,13 +61,17 @@ runtime written in Rust. On Linux it runs the daemon on the host kernel — no V
   a `kiri` docker context.
 - Dockerfiles, Compose files, OCI images, Docker Hub, `ghcr.io`.
 - Docker Engine API, so healthchecks and tooling behave normally.
-- `kiri run`, `kiri ps`, `kiri compose`, `kiri share` (share is **not** used by
-  ClauseAI; never expose contract data through it).
+- `kiri run`, `kiri ps`, `kiri compose`. ClauseAI never calls the sharing
+  command that publishes a container through the vendor cloud;
+  `scripts/isolated/verify_isolation.sh` fails if it appears in `scripts/` or
+  `deploy/`.
 
 ### 2.2 Install (explicit exception)
 
-Kiri is beta (0.3.x). Install it with the OS package manager — this is the one
-sanctioned system-wide install:
+Kiri is beta. Pin a known 0.3.x release for a deployment and do not update it
+mid-release; the compose file and detection are tested against that line.
+Installation uses the OS package manager — the one sanctioned system-wide
+install:
 
 ```bash
 # Debian/Ubuntu — download the .deb from runkiri.com/download, then:
@@ -101,8 +108,9 @@ docker context use kiri
 kiri compose -f deploy/compose.yaml up -d
 ```
 
-`scripts/container/*.sh` call `$CLAUSE_CONTAINER_BIN compose ...`, so they work
-with all three runtimes without changing the compose file.
+The scripts ask `scripts/container/detect.sh` for a runtime and then run
+`kiri compose` (or `docker compose` / `podman compose`) against the same
+`deploy/compose.yaml`; no file changes are needed per runtime.
 
 ### 2.4 Kiri caveats
 

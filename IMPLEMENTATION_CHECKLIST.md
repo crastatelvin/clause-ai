@@ -914,7 +914,7 @@ make dev
    Verify: `./scripts/verify.sh --full` green on both tiers.
    Commit: `M6-14: validate release candidate`
 
-- [ ] **M6-15 — Kiri runtime support**
+- [x] **M6-15 — Kiri runtime support**
    Files: `scripts/container/detect.sh`, `scripts/container/*.sh`, `docs/DEPLOYMENT.md`.
    Do: detect `kiri`, set context, run the same compose file, document beta/pin
    and the `kiri share` prohibition; never call share.

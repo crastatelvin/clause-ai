@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-14",
+  "item": "M6-15",
   "status": "done",
-  "last_commit": "68dbdc7",
-  "updated_at": "2026-12-15T10:18:03Z",
+  "last_commit": "69fe032",
+  "updated_at": "2026-12-15T10:19:41Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -146,8 +146,9 @@
     "M6-11",
     "M6-12",
     "M6-13",
-    "M6-14"
+    "M6-14",
+    "M6-15"
   ],
   "blocked": [],
-  "notes": "Release 2.0.0: VERSION, pyproject, __version__, web package aligned; CHANGELOG with added/changed/security/known limitations; release tests cover version, changelog, schema 2, single Alembic head 0002. readyz reports 2.0.0/0002. Full Tier 1 gate: 1101 pytest, 127 vitest, 18 e2e, offline 36 URLs. Tier 2 is static-only (no container runtime on host), recorded honestly."
+  "notes": "scripts/container/detect.sh detects docker/kiri/podman with JSON and shell output, explicit install hints, and DOCKER_CONTEXT=kiri; runtime.sh sources it. Kiri documented as beta, pinned 0.3.x, share prohibited; verify_isolation scans scripts/deploy and fails on a deliberate share file. Forced-kiri and unknown-runtime tests pass. Kiri itself is not installed on this host, so `make up` under Kiri remains unverified."
 }
