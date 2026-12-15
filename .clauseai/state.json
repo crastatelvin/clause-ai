@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-13",
+  "item": "M6-14",
   "status": "done",
-  "last_commit": "1999f99",
-  "updated_at": "2026-12-15T09:56:16Z",
+  "last_commit": "68dbdc7",
+  "updated_at": "2026-12-15T10:18:03Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -145,8 +145,9 @@
     "M6-10",
     "M6-11",
     "M6-12",
-    "M6-13"
+    "M6-13",
+    "M6-14"
   ],
   "blocked": [],
-  "notes": "Clean-state validation: bootstrap, fresh onboard (Ollama 0.40.19, 7B), rules+LLM analyze (4m16), grounded chat with citations (1m18), md/pdf/docx exports, offline-check, and 1097 pytest pass. Fixed offline scan to allow compose service hostnames (api/web/ollama) and skip tool caches. Recorded in docs/VERIFICATION.md; full web gate remains for M6-14."
+  "notes": "Release 2.0.0: VERSION, pyproject, __version__, web package aligned; CHANGELOG with added/changed/security/known limitations; release tests cover version, changelog, schema 2, single Alembic head 0002. readyz reports 2.0.0/0002. Full Tier 1 gate: 1101 pytest, 127 vitest, 18 e2e, offline 36 URLs. Tier 2 is static-only (no container runtime on host), recorded honestly."
 }

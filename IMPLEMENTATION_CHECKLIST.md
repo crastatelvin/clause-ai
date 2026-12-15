@@ -907,7 +907,7 @@ make dev
    Verify: all green from a clean state.
    Commit: `M6-13: validate clean-machine release`
 
-- [ ] **M6-14 — Release candidate validation**
+- [x] **M6-14 — Release candidate validation**
    Files: `CHANGELOG.md`, `VERSION`.
    Do: changelog draft; confirm version endpoint, schema versions, migration
    head; run full verification on Tier 1 and Tier 2.

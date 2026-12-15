@@ -277,3 +277,47 @@ Docker-network names, not egress, so the scan now allows `api`, `web`, and
 URLs as the container files entered the tree.
 
 The full gate (web build, vitest, Playwright) runs in M6-14.
+
+## M6-14 release candidate: 2.0.0
+
+`VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`, and
+`web/package.json` all report **2.0.0**. The running API confirms it:
+
+```json
+{"status":"ready","version":"2.0.0",
+ "checks":{"database":{"ok":true},
+           "migrations":{"ok":true,"detail":"0002"},
+           "data_dirs":{"ok":true}}}
+```
+
+Report schema version is `2`, and Alembic has a single head at revision
+`0002`. `CHANGELOG.md` records the release, its security work, and known
+limitations. Golden report snapshots were regenerated for the final version
+string.
+
+### Tier 1 gate
+
+| Check | Result |
+| --- | --- |
+| ruff | clean |
+| mypy | clean (96 modules) |
+| pytest | **1101 passed** in 8:54 |
+| web build | clean |
+| vitest | **127 passed** (21 files) |
+| Playwright | **18 passed** in 22.9 s |
+| offline scan | 36 URLs, all loopback, compose-internal, or bootstrap-only |
+| `make verify-containers` | static contract pass |
+
+One flaky test was fixed rather than muted: `doctor` trusted a live PID file
+for any port, so a deliberately occupied random port was reported as healthy
+while an unrelated API process was running. The pid branch now probes the
+service over HTTP before claiming the port.
+
+### Tier 2
+
+This host has no Docker, Podman, or Kiri, so the compose build and `make up`
+were not executed. `make verify-containers` validated the static contract:
+read-only root filesystems, `cap_drop: ALL`, `no-new-privileges`, non-root
+users, loopback-only published ports, and an internal backend network.
+`docker compose config -q` and the image build remain unverified here; this is
+the same gap recorded at M6-09 and is called out in `docs/CONTAINERS.md`.

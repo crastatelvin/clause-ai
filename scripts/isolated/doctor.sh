@@ -85,7 +85,9 @@ finally:
 PY
   then
     check "$name" ok "port $port free"
-  elif [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null || echo 0)" 2>/dev/null; then
+  elif [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null || echo 0)" 2>/dev/null \
+       && { [ "$name" = "api" ] && curl -fsS --max-time 1 "http://${host}:${port}/api/v1/healthz" >/dev/null 2>&1 \
+            || [ "$name" = "web" ] && curl -fsS --max-time 1 "http://${host}:${port}/" >/dev/null 2>&1; }; then
     check "$name" ok "port $port owned by pid $(cat "$pidf")"
   else
     check "$name" warn "port $port in use; stop the process or change the port in config/app.yaml"

@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to ClauseAI. The format follows Keep a Changelog and the
+project uses semantic versioning.
+
+## [2.0.0] - 2026-12-15
+
+The first release where the whole product runs on local models, from one
+project folder, with no cloud dependency.
+
+### Added
+
+- **Analysis engine**: PDF/DOCX/TXT/MD parsing with page, size, archive, and
+  timeout guards; clause and section extraction with source offsets; versioned
+  jurisdiction rule packs; weighted 0–100 scoring; missing-protection detection;
+  single-pass and map-reduce LLM analysis; grounded chat with hybrid retrieval
+  (FTS5 + embeddings) and citations; report comparison.
+- **Web app**: React/Vite interface with upload, analysis dashboard, findings,
+  document viewer, chat, comparison heatmap, exports, library, settings,
+  onboarding, and full account management. Self-hosted fonts and a cream/
+  espresso design system with light and dark themes.
+- **API**: FastAPI under `/api/v1` with documents, analyses, jobs, streaming
+  chat over SSE, settings, rules, audit, users, data, and readiness probes.
+- **Accounts**: Argon2 passwords, username or email sign-in, sessions with idle
+  and absolute expiry, CSRF double-submit protection, scoped API tokens,
+  invites, recovery codes, lockout throttling, and first-run admin bootstrap.
+- **CLI**: `analyze`, `extract`, `chat`, `compare`, `export`, `eval`, `models`,
+  `doctor`, `status`, `serve`, `encrypt-blobs`, and `version`, all with a
+  `{ok,data}` JSON envelope and stable exit codes.
+- **Automation surfaces**: MCP server (eight tools, resources, prompts), a
+  portable agent skill with an API-first wrapper, and OpenAI/Anthropic/LangChain
+  schemas plus a prompt pack.
+- **Security**: optional PII redaction before model calls, optional AES-256-GCM
+  encryption at rest for blobs, prompt-injection detection, upload content
+  sniffing, and strict path confinement for MCP file access.
+- **Isolation and operations**: project-local toolchain, resumable onboarding,
+  corrected doctor diagnostics, hardened Docker/Podman/Kiri compose topology,
+  optional systemd user units, static offline scanning, blocked-egress runs,
+  dependency/licence audit, and a latency/memory benchmark.
+
+### Changed
+
+- Models are local only. Runtime providers are Ollama, llama.cpp, or the
+  in-process mock; there is no cloud provider path.
+- Runtime settings live in the local SQLite database; configuration files stay
+  in `config/`.
+- `make onboard` is resumable, supports `--json` and `--offline`, and never
+  requires sudo or system-wide packages.
+
+### Security
+
+- Uploads are classified by content, not extension; arbitrary ZIPs, mismatched
+  suffixes, encrypted PDFs, archive traversal, and compression bombs are
+  rejected.
+- Full-context chat resolves citations and never reports a fabricated clause id.
+- Sessions, recovery codes, and API tokens are stored hashed; tokens are shown
+  once.
+- MCP file reads and writes are confined to the project root; an unmigrated
+  database produces a typed error instead of a SQL stack trace.
+
+### Known limitations
+
+- Model pull is available from onboarding and the CLI, not from the settings
+  API.
+- The web bundle is a single chunk; no route-level code splitting yet.
+- Container images are validated statically on hosts without Docker/Podman;
+  the compose build and `readyz` check were not executed on such a host.
+- The agent skill has not been loaded into a third-party agent host; the wrapper
+  and frontmatter are validated, not a specific host integration.
+
+[2.0.0]: https://github.com/crastatelvin/clause-ai/releases/tag/v2.0.0

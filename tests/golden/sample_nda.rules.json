@@ -340,7 +340,7 @@
     "strategy": "rules_only"
   },
   "provenance": {
-    "app_version": "2.0.0.dev0",
+    "app_version": "2.0.0",
     "report_schema": 2,
     "rules_version": "core_v1+a3431409da69",
     "prompt_version": "none",
