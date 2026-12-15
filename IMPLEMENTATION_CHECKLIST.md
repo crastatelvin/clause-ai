@@ -884,7 +884,7 @@ make dev
    `readyz` green.
    Commit: `M6-09: add hardened container images and compose`
 
-- [ ] **M6-10 — systemd user unit (optional, not installed)**
+- [x] **M6-10 — systemd user unit (optional, not installed)**
    Files: `deploy/clauseai.service`, docs.
    Do: user unit template; no installer.
    Verify: `systemd-analyze verify deploy/clauseai.service` if available.

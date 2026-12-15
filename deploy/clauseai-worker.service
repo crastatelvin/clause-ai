@@ -1,0 +1,36 @@
+# Optional systemd user unit for the analysis worker. Not installed automatically.
+# It shares the repository, database, and blob store with clauseai.service.
+[Unit]
+Description=ClauseAI analysis worker
+Documentation=file:%h/Projects/clause-ai/docs/ISOLATED_SETUP.md
+After=network.target clauseai.service
+Wants=clauseai.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/clause-ai
+Environment=CLAUSE_HOME=%h/Projects/clause-ai
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/Projects/clause-ai/.venv/bin/python -m clauseai.worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/Projects/clause-ai/data %h/Projects/clause-ai/backups %h/Projects/clause-ai/.local
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=default.target

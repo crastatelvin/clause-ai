@@ -464,3 +464,35 @@ PY
 - [ ] Kiri is selectable by environment variable and documented as beta.
 - [ ] Tier 1 still works with no container runtime installed.
 - [ ] Switching runtimes requires no application code change.
+
+---
+
+## 12. systemd user units (no container runtime)
+
+Two optional templates live in `deploy/` and are never installed automatically:
+
+- `clauseai.service` — FastAPI on `127.0.0.1:8000`, runs migrations first.
+- `clauseai-worker.service` — the analysis worker sharing the same data.
+
+They assume the repository is at `~/Projects/clause-ai`; change
+`WorkingDirectory` and every `%h/Projects/clause-ai` path if yours differs.
+Both units run as the user, set `UMask=0077`, `NoNewPrivileges`,
+`ProtectSystem=strict`, `ProtectHome=read-only`, and write only to `data/`,
+`backups/`, and `.local/`.
+
+```bash
+cp deploy/clauseai.service deploy/clauseai-worker.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now clauseai clauseai-worker
+systemctl --user status clauseai
+```
+
+Verify the templates with:
+
+```bash
+systemd-analyze verify deploy/clauseai.service deploy/clauseai-worker.service
+```
+
+This is Tier 1 behaviour: no sudo, no system unit, no installer. The units are
+for users who want the API to survive logout (`loginctl enable-linger <user>`)
+without running containers.

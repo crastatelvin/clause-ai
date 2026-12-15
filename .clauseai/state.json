@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-09",
+  "item": "M6-10",
   "status": "done",
-  "last_commit": "3fa36a3",
-  "updated_at": "2026-12-15T09:24:48Z",
+  "last_commit": "8aaddd6",
+  "updated_at": "2026-12-15T09:25:40Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -141,8 +141,9 @@
     "M6-06",
     "M6-07",
     "M6-08",
-    "M6-09"
+    "M6-09",
+    "M6-10"
   ],
   "blocked": [],
-  "notes": "deploy/{Dockerfile.api,Dockerfile.web,Dockerfile.ollama,compose.yaml,nginx.conf} plus scripts/container/{runtime,up,down,build,verify}.sh and validate.py. Read-only rootfs, cap_drop ALL, no-new-privileges, loopback-only ports, internal backend network, non-root users, healthchecks, migration entrypoint. Static contract validated; no docker/podman on this host, so compose config and image build are unverified here (documented in docs/CONTAINERS.md)."
+  "notes": "deploy/clauseai.service and clauseai-worker.service user-unit templates (no installer): loopback API, migrations ExecStartPre, Restart=on-failure, ProtectSystem=strict, ProtectHome=read-only, ReadWritePaths limited to data/backups/.local, UMask 0077. systemd-analyze verify passes; docs/DEPLOYMENT.md section 12."
 }
