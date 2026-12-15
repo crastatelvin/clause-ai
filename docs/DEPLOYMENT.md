@@ -472,6 +472,34 @@ PY
 
 ---
 
+## 9.1 Runtime matrix
+
+The same `deploy/compose.yaml` is used for every runtime; only the CLI prefix
+changes (`docker compose`, `kiri compose`, `podman compose`). This matrix records
+what was executed for release 2.0.0 and on which host.
+
+| Runtime | Install | Compose | Verified here |
+|---|---|---|---|
+| Docker Engine | distro package or rootless Docker | `docker compose` | detection + dry-run parity; live build/up **not** run (no Docker on the release host) |
+| Podman | distro package + `podman-compose` | `podman compose` | detection (rootless/rootful stubs) + dry-run parity; live build/up **not** run |
+| Kiri (beta) | vendor 0.3.x package | `kiri compose` | detection + dry-run parity; live build/up **not** run |
+
+The parity test starts `up.sh --dry-run` under stub binaries for all three and
+asserts identical compose arguments apart from the binary path. A real matrix
+run requires installing a runtime; record the output here when one is available.
+
+### Upgrades
+
+1. `make container-backup` (database, blobs, config).
+2. `git pull` and pin the new image tag or digest.
+3. `make down`, `make build-containers`, `make up`.
+4. The API entrypoint runs `alembic upgrade head` before serving; check
+   `curl 127.0.0.1:8000/api/v1/readyz` for the migration revision.
+
+GPU passthrough is covered in §4.2; backups in §7; troubleshooting in §9.
+
+---
+
 ## 10. Tier comparison
 
 | | Tier 1 (project-local) | Tier 2 (containers) |

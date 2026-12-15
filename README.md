@@ -81,6 +81,9 @@ make onboard
 
 # 5. API + web
 make dev
+
+# Optional Tier 2: harden with containers (Docker, Podman, or Kiri)
+make verify-containers && make up
 # API  http://127.0.0.1:8000/api/v1/readyz
 # Web  http://127.0.0.1:5173
 ```

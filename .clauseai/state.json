@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-19",
+  "item": "M6-20",
   "status": "done",
-  "last_commit": "eca3595",
-  "updated_at": "2026-12-15T10:26:07Z",
+  "last_commit": "e894a10",
+  "updated_at": "2026-12-15T10:26:57Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -151,8 +151,9 @@
     "M6-16",
     "M6-17",
     "M6-18",
-    "M6-19"
+    "M6-19",
+    "M6-20"
   ],
   "blocked": [],
-  "notes": "Container contract now rejects privileged mode, host pid/ipc/uts/cgroup, host network, devices, docker/podman sockets, mounts outside the repository, non-loopback ports, missing cap_drop/read_only/no-new-privileges/noexec, worker/ollama published ports. offline_check runs the contract. Nine deliberate-break tests prove each assertion fails; offline-check still passes. install runtime hints no longer contain URLs, keeping the static scan clean."
+  "notes": "Runtime parity test runs up.sh --dry-run under stub docker/podman/kiri and asserts identical compose arguments apart from the binary; docs/DEPLOYMENT 9.1 records the matrix honestly (detection + dry-run parity, no live build/up on a host without a runtime) plus upgrade steps. README shows the optional Tier 2 path. 34 container/docs tests pass."
 }

@@ -954,7 +954,7 @@ make dev
    broken.
    Commit: `M6-19: verify container isolation and offline mode`
 
-- [ ] **M6-20 — Container runtime matrix tests and docs**
+- [x] **M6-20 — Container runtime matrix tests and docs**
    Files: `tests/container/*`, `docs/DEPLOYMENT.md`, `README.md`.
    Do: parity test that the same compose config runs on Docker/Kiri/Podman;
    document install, GPU, backups, upgrades, troubleshooting.

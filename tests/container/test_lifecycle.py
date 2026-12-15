@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -94,3 +95,52 @@ def test_install_runtime_only_prints_without_execute() -> None:
     assert result.returncode == 0
     assert "podman" in result.stdout
     assert "not executing" in result.stdout
+
+
+def _fake_named_runtime(tmp_path: Path, name: str) -> Path:
+    bin_dir = Path(tempfile.mkdtemp(dir=tmp_path, prefix=f"bin-{name}-"))
+    binary = bin_dir / name
+    binary.write_text(
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  info) [ \"$2\" = \"--format\" ] && echo true; exit 0 ;;\n"
+        "  version) echo "
+        f"'{name} version 5.0.0'; exit 0 ;;\n"
+        "esac\n"
+        "exit 0\n"
+    )
+    binary.chmod(0o755)
+    return bin_dir
+
+
+def test_same_compose_file_runs_on_all_three_runtimes(tmp_path: Path) -> None:
+    outputs = {}
+    for runtime in ("docker", "podman", "kiri"):
+        bin_dir = _fake_named_runtime(tmp_path, runtime)
+        env = dict(os.environ)
+        env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+        env["CLAUSE_CONTAINER_RUNTIME"] = runtime
+        result = subprocess.run(
+            [str(SCRIPTS / "up.sh"), "--dry-run"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=60,
+        )
+        assert result.returncode == 0, (runtime, result.stderr)
+        assert str(ROOT / "deploy" / "compose.yaml") in result.stdout
+        assert "up -d --build" in result.stdout
+        outputs[runtime] = re.sub(
+            r"^\+ \S+ compose", "+ compose", result.stdout, flags=re.MULTILINE
+        )
+
+    # Apart from the binary prefix, the compose invocation is identical.
+    assert outputs["docker"] == outputs["podman"] == outputs["kiri"]
+
+
+def test_matrix_is_recorded_in_the_deployment_docs() -> None:
+    docs = (ROOT / "docs" / "DEPLOYMENT.md").read_text()
+
+    for runtime in ("Docker", "Kiri", "Podman"):
+        assert runtime in docs
+    assert "matrix" in docs.lower()
