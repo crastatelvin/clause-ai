@@ -180,3 +180,45 @@ def test_smoke_test_returns_rules_report_without_a_model(client: TestClient) -> 
     status = client.get("/api/v1/onboarding/status").json()
     assert status["state"]["checks"]["smoke_rules"] is True
     assert "smoke" in {item["id"] for item in status["steps"] if item["complete"]}
+
+
+def test_container_detection_explains_a_missing_runtime(client: TestClient) -> None:
+    response = client.get("/api/v1/onboarding/containers")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert isinstance(body["available"], bool)
+    if not body["available"]:
+        assert body["install_command"]
+        assert body["error"]
+
+
+def test_container_detection_rejects_an_unknown_runtime(client: TestClient) -> None:
+    response = client.get("/api/v1/onboarding/containers?runtime=lxc")
+
+    assert response.status_code == 422
+
+
+def test_container_execution_reaches_the_same_state(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/onboarding/step",
+        json={
+            "step": "runtime",
+            "values": {
+                "kind": "ollama",
+                "base_url": "http://127.0.0.1:11435",
+                "execution": "containers",
+                "container": {
+                    "runtime": "podman",
+                    "available": True,
+                    "rootless": True,
+                },
+            },
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    state = client.get("/api/v1/onboarding/status").json()["state"]
+    assert state["runtime"]["execution"] == "containers"
+    assert state["runtime"]["container"]["runtime"] == "podman"
+    assert state["runtime"]["container"]["rootless"] is True

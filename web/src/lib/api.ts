@@ -15,6 +15,7 @@
  */
 
 import type {
+  ContainerInfo,
   AnalysisAccepted,
   AnalysisCreate,
   AnalysisDetail,
@@ -563,6 +564,10 @@ export const usersApi = {
 export const onboardingApi = {
   status: () => request<OnboardingState>('/onboarding/status'),
   detect: () => request<OnboardingState>('/onboarding/detect', { method: 'POST' }),
+  containers: (runtime?: string) =>
+    request<ContainerInfo>(
+      `/onboarding/containers${runtime ? `?runtime=${encodeURIComponent(runtime)}` : ''}`,
+    ),
   step: (step: string, values: Record<string, unknown> = {}) =>
     request<OnboardingState>('/onboarding/step', { method: 'POST', body: { step, values } }),
   complete: () =>

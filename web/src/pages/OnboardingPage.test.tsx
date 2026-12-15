@@ -65,6 +65,17 @@ function installFetch() {
       calls.push({ url, method, body });
 
       if (url.includes('/onboarding/status')) return json(server);
+      if (url.includes('/onboarding/containers')) {
+        return json({
+          runtime: null,
+          available: false,
+          version: null,
+          rootless: null,
+          compose: null,
+          install_command: 'scripts/container/install_runtime.sh --runtime docker --execute',
+          error: 'Docker is not installed or the daemon is not running.',
+        });
+      }
       if (url.includes('/onboarding/detect')) {
         for (const id of ['environment', 'isolation', 'toolchain']) {
           const step = server.steps.find((item) => item.id === id);
@@ -218,6 +229,45 @@ describe('OnboardingPage', () => {
     );
     expect((defaultsStep?.body as { values?: { depth?: string } }).values?.depth).toBe('fast');
     expect(calls.some((call) => call.url.includes('/onboarding/complete'))).toBe(true);
+  });
+
+  it('offers containers and falls back when the runtime is missing', async () => {
+    const el = render();
+    await waitFor(() => cardTitle(el) === 'Runtime');
+
+    const execution = el.querySelector<HTMLSelectElement>('#onb-execution');
+    expect(execution).not.toBeNull();
+    await act(async () => {
+      if (execution) {
+        execution.value = 'containers';
+        execution.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+
+    const check = Array.from(el.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Check availability',
+    );
+    await click(check);
+    await waitFor(() => (el.textContent ?? '').includes('Docker is not installed'));
+    expect(el.textContent).toContain('this app does not run the installer');
+    expect(calls.some((call) => call.url.includes('/onboarding/containers'))).toBe(true);
+
+    const fallback = Array.from(el.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Use project-local instead',
+    );
+    await click(fallback);
+    await click(continueButton(el));
+    await waitFor(() => cardTitle(el) === 'Models');
+
+    const runtimeStep = calls.find(
+      (call) =>
+        call.method === 'POST' &&
+        call.url.includes('/onboarding/step') &&
+        (call.body as { step?: string }).step === 'runtime',
+    );
+    expect((runtimeStep?.body as { values?: { execution?: string } }).values?.execution).toBe(
+      'project-local',
+    );
   });
 
   it('skips to a rules-only configuration', async () => {

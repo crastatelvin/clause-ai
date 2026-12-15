@@ -152,7 +152,7 @@ Route: `/onboarding`. Full-screen layout (no sidebar) with a stepper.
 |---|---|---|
 | 1 | **Welcome** | “100% local. Your contracts never leave this machine.” Start / Skip |
 | 2 | **Environment** | Show detected OS/CPU/RAM/GPU/disk; provider status; “Retry” |
-| 3 | **Runtime** | Execution: project-local or containers (Docker / Kiri / Podman); then Ollama / llama.cpp / external / rules-only; start command; test connection |
+| 3 | **Runtime** | Execution: project-local or containers (Docker / Kiri / Podman); then Ollama / llama.cpp / external / rules-only; start command; test connection. Container detection never installs anything: an unavailable runtime shows the manual command and a “Use project-local instead” fallback. |
 | 4 | **Model** | Installed models, recommended for hardware, size/license, Pull button with progress |
 | 5 | **Defaults** | Depth, jurisdiction, language; explain each |
 | 6 | **Access & account** | Loopback no-login / loopback + login / LAN + TLS; create the first admin (username, display name, optional email, password + strength, confirm); registration policy; recovery codes shown once |

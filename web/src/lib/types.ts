@@ -523,6 +523,16 @@ export interface OnboardingStep {
   complete: boolean;
 }
 
+export interface ContainerInfo {
+  runtime: 'docker' | 'kiri' | 'podman' | null;
+  available: boolean;
+  version: string | null;
+  rootless: boolean | null;
+  compose: string | null;
+  install_command: string | null;
+  error: string | null;
+}
+
 export interface OnboardingState {
   status: OnboardingStatus | string;
   steps: OnboardingStep[];

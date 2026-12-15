@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-17",
+  "item": "M6-18",
   "status": "done",
-  "last_commit": "19faa0d",
-  "updated_at": "2026-12-15T10:22:04Z",
+  "last_commit": "c2e44e5",
+  "updated_at": "2026-12-15T10:25:26Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -149,8 +149,9 @@
     "M6-14",
     "M6-15",
     "M6-16",
-    "M6-17"
+    "M6-17",
+    "M6-18"
   ],
   "blocked": [],
-  "notes": "Lifecycle tooling: install_runtime (print-only unless --execute), build/up (wait readyz)/down/ps/logs/shell/backup/doctor scripts, all with --dry-run and actionable no-runtime errors, shared CLAUSE_CONTAINER_BIN; Makefile up/down/ps/logs/shell/container-doctor/container-backup/install-runtime. Verified with a stub Podman for every dry-run and doctor JSON; live Docker/Kiri runs unavailable on this host."
+  "notes": "Onboarding execution choice: RuntimeInfo gains execution/container, ContainerInfo and detect_container_runtime parse detect.sh; GET /onboarding/containers?runtime= returns availability, rootless, and a manual install command, never installing. Web Runtime step offers project-local vs containers with runtime chooser, availability check, install instructions, and a project-local fallback. Engine/API/web tests cover the container path and decline fallback."
 }

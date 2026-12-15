@@ -33,6 +33,12 @@ export function useDetect() {
   });
 }
 
+export function useContainerDetection() {
+  return useMutation({
+    mutationFn: (runtime?: string) => onboardingApi.containers(runtime),
+  });
+}
+
 export function useSaveStep() {
   return useOnboardingMutation(
     (args: { step: string; values?: Record<string, unknown> }) =>

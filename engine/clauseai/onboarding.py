@@ -7,6 +7,7 @@ are atomic (temp file + rename) and the file is private (0600).
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import shutil
@@ -106,6 +107,20 @@ class ToolchainInfo(BaseModel):
     uv: str | None = None
 
 
+class ContainerInfo(BaseModel):
+    """Detected container runtime for the onboarding execution choice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    runtime: Literal["docker", "kiri", "podman"] | None = None
+    available: bool = False
+    version: str | None = None
+    rootless: bool | None = None
+    compose: str | None = None
+    install_command: str | None = None
+    error: str | None = None
+
+
 class RuntimeInfo(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -116,6 +131,8 @@ class RuntimeInfo(BaseModel):
     managed_by_clauseai: bool = True
     reachable: bool | None = None
     error: str | None = None
+    execution: Literal["project-local", "containers"] = "project-local"
+    container: ContainerInfo | None = None
 
 
 class ModelsInfo(BaseModel):
@@ -393,6 +410,50 @@ def detect_environment(settings: Settings) -> tuple[EnvironmentInfo, IsolationIn
     return environment, isolation, toolchain
 
 
+def detect_container_runtime(
+    root: Path | None = None,
+    requested: str | None = None,
+) -> ContainerInfo:
+    """Run scripts/container/detect.sh and never install anything."""
+    script = (root or Path(__file__).resolve().parents[2]) / "scripts" / "container" / "detect.sh"
+    install = {
+        "docker": "scripts/container/install_runtime.sh --runtime docker --execute",
+        "podman": "scripts/container/install_runtime.sh --runtime podman --execute",
+        "kiri": "scripts/container/install_runtime.sh --runtime kiri --execute",
+    }
+    env = dict(os.environ)
+    if requested:
+        env["CLAUSE_CONTAINER_RUNTIME"] = requested
+    try:
+        completed = subprocess.run(
+            [str(script), "--json"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return ContainerInfo(error=f"container detection failed: {exc}")
+    try:
+        payload = json.loads(completed.stdout)
+    except json.JSONDecodeError:
+        return ContainerInfo(error=completed.stderr.strip() or "container detection returned no data")
+    runtime = payload.get("runtime")
+    info = ContainerInfo(
+        runtime=runtime,
+        available=bool(runtime),
+        version=payload.get("version"),
+        rootless=payload.get("rootless"),
+        compose=payload.get("compose"),
+        error=payload.get("error"),
+    )
+    if runtime is None:
+        name = requested or "docker"
+        info.install_command = install.get(name, install["docker"])
+    return info
+
+
 def detect_runtime(settings: Settings) -> RuntimeInfo:
     """Probe the configured analysis provider without leaving the machine."""
     try:
@@ -488,6 +549,7 @@ def run_smoke_test(
 
 __all__ = [
     "AccessInfo",
+    "ContainerInfo",
     "DefaultsInfo",
     "EnvironmentInfo",
     "IncompleteOnboarding",
@@ -508,6 +570,7 @@ __all__ = [
     "ToolchainInfo",
     "apply_step",
     "complete",
+    "detect_container_runtime",
     "detect_environment",
     "detect_runtime",
     "reset",

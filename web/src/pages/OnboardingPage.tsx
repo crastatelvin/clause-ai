@@ -6,6 +6,7 @@ import {
   firstIncomplete,
   section,
   useCompleteOnboarding,
+  useContainerDetection,
   useDetect,
   useOnboarding,
   useResetOnboarding,
@@ -112,10 +113,50 @@ function RuntimePanel({
 }) {
   const [kind, setKind] = useState(value(state, 'kind', 'ollama'));
   const [baseUrl, setBaseUrl] = useState(value(state, 'base_url', 'http://127.0.0.1:11435'));
+  const [execution, setExecution] = useState(
+    value(state, 'execution', 'project-local') as string,
+  );
+  const [containerRuntime, setContainerRuntime] = useState('docker');
+  const detection = useContainerDetection();
+  const container = detection.data;
+
   return (
     <div>
       <div className="form-grid">
-        <Field id="onb-runtime-kind" label="Runtime" hint="Ollama or an OpenAI-compatible server.">
+        <Field
+          id="onb-execution"
+          label="Where should the app run?"
+          hint="Project-local uses this machine directly. Containers add OS-level isolation."
+        >
+          <select
+            id="onb-execution"
+            className="input"
+            value={execution}
+            onChange={(event) => setExecution(event.target.value)}
+          >
+            <option value="project-local">Project-local (Tier 1)</option>
+            <option value="containers">Containers (Tier 2)</option>
+          </select>
+        </Field>
+        {execution === 'containers' ? (
+          <Field
+            id="onb-container-runtime"
+            label="Container runtime"
+            hint="ClauseAI never installs a runtime without your confirmation."
+          >
+            <select
+              id="onb-container-runtime"
+              className="input"
+              value={containerRuntime}
+              onChange={(event) => setContainerRuntime(event.target.value)}
+            >
+              <option value="docker">Docker</option>
+              <option value="podman">Podman (rootless)</option>
+              <option value="kiri">Kiri (beta)</option>
+            </select>
+          </Field>
+        ) : null}
+        <Field id="onb-runtime-kind" label="Model runtime" hint="Ollama on the loopback interface.">
           <input
             id="onb-runtime-kind"
             className="input"
@@ -132,8 +173,63 @@ function RuntimePanel({
           />
         </Field>
       </div>
+
+      {execution === 'containers' ? (
+        <div className="onboarding-container">
+          <Button
+            variant="secondary"
+            loading={detection.isPending}
+            onClick={() => detection.mutate(containerRuntime)}
+          >
+            Check availability
+          </Button>
+          {container ? (
+            container.available ? (
+              <p className="field__hint" role="status">
+                {container.runtime} {container.version} detected
+                {container.rootless ? ' (rootless)' : ''}. No runtime install is
+                needed.
+              </p>
+            ) : (
+              <div role="alert" className="onboarding-container__missing">
+                <p>
+                  {container.error ?? `${containerRuntime} was not detected.`}
+                </p>
+                {container.install_command ? (
+                  <>
+                    <p className="field__hint">
+                      Install it yourself when you are ready; this app does not run
+                      the installer.
+                    </p>
+                    <code className="auth-token-path">{container.install_command}</code>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setExecution('project-local')}
+                    >
+                      Use project-local instead
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            )
+          ) : (
+            <p className="field__hint">
+              Choose a runtime and check availability before continuing.
+            </p>
+          )}
+        </div>
+      ) : null}
+
       <Continue
-        onClick={() => onContinue({ kind, base_url: baseUrl, managed_by_clauseai: true })}
+        onClick={() =>
+          onContinue({
+            kind,
+            base_url: baseUrl,
+            managed_by_clauseai: true,
+            execution,
+            container: container ?? null,
+          })
+        }
         loading={loading}
       />
     </div>

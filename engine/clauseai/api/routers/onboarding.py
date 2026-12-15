@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import text
 
 from ...onboarding import (
+    ContainerInfo,
     IncompleteOnboarding,
     InvalidStepError,
     InvalidStepValues,
@@ -15,6 +16,7 @@ from ...onboarding import (
     SmokeResult,
     apply_step,
     complete,
+    detect_container_runtime,
     detect_environment,
     detect_runtime,
     reset,
@@ -88,6 +90,18 @@ def onboarding_detect(
     state.checks["provider_health"] = bool(runtime.reachable)
     store.save(state)
     return _status(state)
+
+
+@router.get("/containers", response_model=ContainerInfo)
+def onboarding_containers(
+    settings: SettingsDep,
+    _: AdminOrLoopbackDep,
+    runtime: str | None = Query(default=None),
+) -> ContainerInfo:
+    """Detect Docker, Kiri, or Podman without installing anything."""
+    if runtime not in (None, "docker", "kiri", "podman"):
+        raise ApiError(422, "VALIDATION_ERROR", f"unknown container runtime: {runtime}")
+    return detect_container_runtime(None, runtime)
 
 
 @router.post("/step", response_model=OnboardingStatusOut)

@@ -938,7 +938,7 @@ make dev
    `make down` all work on Docker and Kiri.
    Commit: `M6-17: add container lifecycle tooling`
 
-- [ ] **M6-18 — Container onboarding integration**
+- [x] **M6-18 — Container onboarding integration**
    Files: `engine/clauseai/onboarding.py`, `api/routers/onboarding.py`, `web/src/features/onboarding/*`.
    Do: execution choice project-local vs containers; runtime chooser
    Docker/Kiri/Podman; permission prompt before install; health/model checks.
