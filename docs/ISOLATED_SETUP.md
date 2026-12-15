@@ -456,8 +456,14 @@ make backup
 
 `scripts/container/verify.sh` checks: no privileged containers, no Docker socket
 mount, no host networking, only loopback-published ports, non-root UID, data dir
-inside the project, and no egress from the worker. `make offline-check` runs it
-alongside the Tier 1 checks.
+inside the project, and no egress from the worker. `make isolation` runs it.
+
+`make offline-check` is stricter about egress: it scans runtime code for
+non-loopback URLs, requires a deliberate external connection to fail under a
+socket blocker, then runs the rules engine and a focused unit subset with that
+blocker active. When the kernel permits it, the run is repeated inside
+`unshare -n`; this host refuses that, so the script reports the skip and the
+Python-level blocker still covers the process.
 
 ### 12.6 Host Ollama with containers
 

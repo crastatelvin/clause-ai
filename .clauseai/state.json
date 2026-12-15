@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-05",
+  "item": "M6-06",
   "status": "done",
-  "last_commit": "5d9c282",
-  "updated_at": "2026-12-15T08:19:59Z",
+  "last_commit": "f46bb61",
+  "updated_at": "2026-12-15T08:21:53Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -137,8 +137,9 @@
     "M6-02",
     "M6-03",
     "M6-04",
-    "M6-05"
+    "M6-05",
+    "M6-06"
   ],
   "blocked": [],
-  "notes": "Optional AES-256-GCM blob encryption (storage/crypto.py, envelope CLB1+nonce+tag, key file 0600 or CLAUSE_BLOB_KEY, opt-in storage.encrypt_at_rest). BlobStore encrypts on put and decrypts on get, dedupes by plaintext digest, and raises BlobCorrupt without the key; `clause encrypt-blobs` migrates existing plaintext blobs. 140 scoped tests pass."
+  "notes": "scripts/isolated/offline_check.sh: static scan, deliberate external connection must fail under no_egress sitecustomize, rules CLI and tests/analysis run with egress blocked, optional unshare -n rerun when permitted (this host refuses). `make offline-check` exits 0; 3 tests prove external blocking, loopback allowance, and the static scan."
 }

@@ -858,7 +858,7 @@ make dev
    Verify: encrypted blob unreadable without key; read path works with key.
    Commit: `M6-05: add optional encryption at rest`
 
-- [ ] **M6-06 — Strict offline verification**
+- [x] **M6-06 — Strict offline verification**
    Files: `scripts/isolated/offline_check.sh`.
    Do: static scan + mock run with blocked egress + optional `unshare` run.
    Verify: `make offline-check` exits 0; a deliberate external call fails the test.
