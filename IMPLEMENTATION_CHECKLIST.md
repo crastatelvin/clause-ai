@@ -1006,7 +1006,7 @@ make dev
    Verify: compose env loads settings against a temp root.
    Commit: `R2: load container settings under the internal-network contract`
 
-- [ ] **R3 — Exclude host artifacts from the container build context**
+- [x] **R3 — Exclude host artifacts from the container build context**
    Files: `.dockerignore`, `deploy/Dockerfile.web`, `deploy/Dockerfile.api`.
    Do: root `.dockerignore`; copy only build inputs into the web build stage.
    Verify: context size plausible; `build.sh --dry-run` unchanged.

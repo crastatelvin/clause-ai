@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R2",
+  "item": "R3",
   "status": "done",
-  "last_commit": "5e9defe",
-  "updated_at": "2026-12-16T08:15:43Z",
+  "last_commit": "5ba7c05",
+  "updated_at": "2026-12-16T08:25:07Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -155,8 +155,9 @@
     "M6-20",
     "M6-21",
     "R1",
-    "R2"
+    "R2",
+    "R3"
   ],
   "blocked": [],
-  "notes": "deploy/compose.yaml sets CLAUSE_OFFLINE=0 only on api and worker, with comments noting backend is internal:true so egress is structurally blocked. Added tests/container/test_compose_env.py asserting worker has only the internal network and no ports, loopback-only published ports, and that settings load with the exact compose env against a temp root while offline mode still rejects the service host without the override. alembic upgrade head/current verified under the compose env."
+  "notes": "Added root .dockerignore (.venv, node_modules, dist, .git, caches, data, backups, .local, __pycache__, pyc). Dockerfile.web now copies only build inputs (package.json, lockfile, index.html, vite.config.ts, tsconfig.json, src) instead of overwriting Alpine modules with host node_modules; Dockerfile.api copies only engine/config/sample_docs/entrypoint. Would-be context is 3.4 MB / 492 files. Tests assert ignored/kept paths and COPY sources exist."
 }

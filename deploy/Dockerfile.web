@@ -8,7 +8,10 @@ RUN npm install --global pnpm@10.15.0
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-COPY web/ ./
+# Copy only the files the build reads; never the host's node_modules, which
+# would overwrite Alpine's musl packages with glibc ones.
+COPY web/index.html web/vite.config.ts web/tsconfig.json ./
+COPY web/src ./src
 RUN pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine

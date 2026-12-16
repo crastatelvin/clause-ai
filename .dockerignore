@@ -1,0 +1,17 @@
+# Host artifacts must never enter the image build context (context: ..).
+.venv/
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/e2e/
+.git/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+data/
+backups/
+.local/
+**/__pycache__/
+*.pyc
+*.pyo
