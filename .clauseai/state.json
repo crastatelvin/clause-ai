@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "M6-21",
+  "item": "R1",
   "status": "done",
-  "last_commit": "8c5777f",
-  "updated_at": "2026-12-15T10:47:18Z",
+  "last_commit": "6e51bfd",
+  "updated_at": "2026-12-16T07:57:33Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -153,8 +153,9 @@
     "M6-18",
     "M6-19",
     "M6-20",
-    "M6-21"
+    "M6-21",
+    "R1"
   ],
   "blocked": [],
-  "notes": "Release v2.0.0 tagged after the final gate: 1130 pytest, 128 vitest, 18 e2e, offline 37 URLs, isolation check, readyz 2.0.0/0002. Fixed CLAUSE_CONTAINER_RUNTIME=auto handling and install_runtime flag parsing. CHANGELOG and VERIFICATION finalised. Tier 2 live container runs remain unrecorded (no runtime installed)."
+  "notes": "Container API entrypoint now starts through `uvicorn --factory clauseai.api.main:create_app`; removed --forwarded-allow-ips wildcard so only loopback proxy peers can set X-Forwarded-* at the ASGI layer (app honors them when trust_proxy is on). Added tests/container/test_entrypoint.py; uvicorn boot verified in venv on port 8123. Post-release R1-R7 section added to the checklist."
 }

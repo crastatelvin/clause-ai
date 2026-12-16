@@ -13,11 +13,14 @@ alembic -c engine/alembic.ini upgrade head
 
 case "${1:-api}" in
   api)
-    exec uvicorn clauseai.api.main:app \
+    # The module exposes a factory, not a module-level app. Only the loopback
+    # proxy (uvicorn's default trusted peer) may set X-Forwarded-* at the ASGI
+    # layer; the app honors forwarded headers itself when access.trust_proxy is
+    # enabled, so do not trust forwarded headers from arbitrary peers.
+    exec uvicorn --factory clauseai.api.main:create_app \
       --host 0.0.0.0 \
       --port "${CLAUSE_PORT:-8000}" \
-      --proxy-headers \
-      --forwarded-allow-ips "*"
+      --proxy-headers
     ;;
   worker)
     exec python -m clauseai.worker

@@ -987,3 +987,58 @@ make dev
 - [ ] README commands all work.
 - [ ] License consistent (MIT).
 - [ ] `.clauseai/state.json` says `done`.
+
+---
+
+## Post-release (v2.0.1)
+
+- [x] **R1 — Fix the container API entrypoint**
+   Files: `deploy/container/api-entrypoint.sh`, `tests/container/*`.
+   Do: start the API with `uvicorn --factory clauseai.api.main:create_app`; keep
+   proxy handling without a trusted-any forwarded-ips wildcard.
+   Verify: entrypoint target resolves and uvicorn boots.
+   Commit: `R1: start the container API through the create_app factory`
+
+- [ ] **R2 — Make the compose environment loadable**
+   Files: `deploy/compose.yaml`, `engine/clauseai/config.py` (tests only).
+   Do: set `CLAUSE_OFFLINE=0` on api/worker only because `backend` is internal;
+   assert the internal-network contract and load settings with the compose env.
+   Verify: compose env loads settings against a temp root.
+   Commit: `R2: load container settings under the internal-network contract`
+
+- [ ] **R3 — Exclude host artifacts from the container build context**
+   Files: `.dockerignore`, `deploy/Dockerfile.web`, `deploy/Dockerfile.api`.
+   Do: root `.dockerignore`; copy only build inputs into the web build stage.
+   Verify: context size plausible; `build.sh --dry-run` unchanged.
+   Commit: `R3: exclude host artifacts from the container build context`
+
+- [ ] **R4 — Fail the container contract on entrypoint and settings drift**
+   Files: `scripts/container/validate.py`, `tests/container/*`.
+   Do: check the entrypoint target resolves and compose settings load; keep
+   existing hardening assertions.
+   Verify: mutated entrypoint and non-internal network fail.
+   Commit: `R4: fail the container contract on entrypoint and settings drift`
+
+- [ ] **R5 — Run Tier 2 on a real runtime, once**
+   Files: `docs/VERIFICATION.md`, `docs/CONTAINERS.md`.
+   Do: install one runtime the sanctioned way, build/up, readyz, verify, backup,
+   down; record actual output or the exact blocker.
+   Verify: live Tier 2 evidence recorded, or unchecked with reason.
+   Commit: `R5: record a live Tier 2 run on <runtime>` (or `R5: leave Tier 2 unexecuted and state why`)
+
+- [ ] **R6 — Reconcile the deployment docs with the shipped files**
+   Files: `docs/DEPLOYMENT.md`, `README.md`, `scripts/container/install_runtime.sh`,
+   `docs/VERIFICATION.md`.
+   Do: rewrite §3/§4/§8 from actual files; fix onboard ARGS, dry-run claim, sudo
+   hints, and the "One two" typo.
+   Verify: docs match shipped files and commands.
+   Commit: `R6: align deployment docs with the shipped container files`
+
+- [ ] **R7 — Resolve the release bookkeeping honestly**
+   Files: `VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`,
+   `web/package.json`, `tests/test_release.py`, `CHANGELOG.md`,
+   `IMPLEMENTATION_CHECKLIST.md`, `docs/VERIFICATION.md`.
+   Do: ship v2.0.1, annotate final-gate lines with evidence or reason, run the
+   full gate once plus isolation/offline/skill checks, tag `v2.0.1`.
+   Verify: final gate green; tag and version endpoint match 2.0.1.
+   Commit: `R7: release v2.0.1 with a working container path`
