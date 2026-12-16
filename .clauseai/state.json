@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R5",
-  "status": "blocked",
-  "last_commit": "aeb5771",
-  "updated_at": "2026-12-16T08:35:10Z",
+  "item": "R6",
+  "status": "done",
+  "last_commit": "1065941",
+  "updated_at": "2026-12-16T09:04:33Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -157,8 +157,9 @@
     "R1",
     "R2",
     "R3",
-    "R4"
+    "R4",
+    "R6"
   ],
   "blocked": [],
-  "notes": "Tier 2 live run attempted: install_runtime.sh now detects apt-get/dnf/pacman and ran `sudo pacman -S --needed --noconfirm podman podman-compose`; transaction failed with HTTP 404 from stale mirror (192 pending updates). No runtime installed; R5 left unchecked and the exact output is in docs/VERIFICATION.md and docs/CONTAINERS.md."
+  "notes": "Rewrote docs/DEPLOYMENT sections 3 (real images/extras/entrypoint/healthchecks), 4 (real compose topology: backend internal + edge, bind mounts, 11435, CLAUSE_OFFLINE only on api/worker, no CLAUSE_DATA_DIR/CONFIG_DIR), 8 (static contract + optional config -q; live checks are R5, unrun), fixed health table, dry-run claim, README make onboard ARGS, installer sudo wording, and the 'One two' typo. Fast gate green (1144 pytest)."
 }

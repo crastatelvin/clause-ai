@@ -150,177 +150,168 @@ The scripts ask `scripts/container/detect.sh` for a runtime and then run
 
 ### 3.1 `deploy/Dockerfile.api`
 
-Multi-stage, distroless-ish runtime:
+Single-stage Debian slim image used for both `api` and `worker`:
 
-```dockerfile
-# syntax=docker/dockerfile:1.7
-FROM python:3.12-slim AS build
-WORKDIR /app
-COPY engine/pyproject.toml engine/
-COPY engine/ engine/
-RUN pip install --no-cache-dir --prefix=/install "engine[api]"
+- Base: `python:3.12-slim-bookworm` (build stage alias `base`).
+- User: `clause`, uid/gid `10001`; `CLAUSE_HOME=/app`, `PYTHONDONTWRITEBYTECODE=1`,
+  `PYTHONUNBUFFERED=1`, `PIP_NO_CACHE_DIR=1`.
+- Copies only `engine/`, `config/`, `sample_docs/`, and
+  `deploy/container/api-entrypoint.sh` (to `/usr/local/bin/clause-entrypoint`).
+- Installs the engine with the runtime extras:
+  `python -m pip install "/app/engine[api,parsing,exports,mcp,crypto]"`.
+- Creates `/app/data` and `/app/backups` owned by `10001:10001`.
+- `EXPOSE 8000`; healthcheck calls `GET /api/v1/readyz` with Python `urllib`
+  (interval 30 s, start period 20 s).
+- `ENTRYPOINT ["/usr/local/bin/clause-entrypoint"]`, `CMD ["api"]`.
 
-FROM python:3.12-slim
-RUN useradd -r -u 10001 -g nogroup clauseai
-COPY --from=build /install /usr/local
-COPY engine/ /app/engine/
-COPY api/ /app/api/
-COPY rules/ /app/rules/
-COPY prompts/ /app/prompts/
-WORKDIR /app
-ENV PYTHONUNBUFFERED=1 CLAUSE_DATA_DIR=/data CLAUSE_CONFIG_DIR=/config
-USER 10001
-EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz')"
-ENTRYPOINT ["python","-m","uvicorn","api.main:app","--host","0.0.0.0","--port","8000"]
-```
+The entrypoint requires `/app/data` to be writable, runs
+`alembic -c engine/alembic.ini upgrade head`, then:
+
+- `api` → `uvicorn --factory clauseai.api.main:create_app --host 0.0.0.0
+  --port ${CLAUSE_PORT:-8000} --proxy-headers`. The module has no module-level
+  `app`; `create_app` is the factory. Uvicorn trusts forwarded headers only from
+  loopback; the application itself honors `X-Forwarded-*` when
+  `access.trust_proxy` is enabled.
+- `worker` → `python -m clauseai.worker`.
+- anything else → `exec "$@"`.
 
 ### 3.2 `deploy/Dockerfile.web`
 
-```dockerfile
-FROM node:22-slim AS build
-WORKDIR /app
-COPY web/package.json web/pnpm-lock.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
-COPY web/ ./
-RUN pnpm build
+Two stages:
 
-FROM nginx:1.27-alpine
-COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 8080
-HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
-```
+- Build: `node:22-alpine`, `pnpm@10.15.0` installed globally, copies
+  `web/package.json` and `web/pnpm-lock.yaml`, runs `pnpm install
+  --frozen-lockfile`, then copies only `index.html`, `vite.config.ts`,
+  `tsconfig.json`, and `src/`, and runs `pnpm build`.
+- Runtime: `nginxinc/nginx-unprivileged:1.27-alpine`, `USER 101:101`, copies
+  `deploy/nginx.conf` and the built `dist/` to `/usr/share/nginx/html`.
+- `EXPOSE 8080`; healthcheck uses `wget --spider http://127.0.0.1:8080/`
+  (interval 30 s, start period 10 s).
 
-The web image serves static files and proxies `/api` and `/ws` to `api:8000`, so
-the browser sees one origin and no CORS is needed.
+`deploy/nginx.conf` listens on 8080 (unprivileged), serves the SPA with
+`try_files`, caches `/assets/` immutably, sends security headers including a
+self-only CSP, and proxies `/api/` to `http://api:8000` with buffering and
+caching off for SSE chat. There is no `/healthz` route in the image.
 
 ### 3.3 `deploy/Dockerfile.ollama`
 
-Optional. Use the official `ollama/ollama` image and mount the model volume;
-build a thin wrapper only to pin the digest:
-
-```dockerfile
-FROM ollama/ollama:0.5.4
-ENV OLLAMA_HOST=0.0.0.0:11434 OLLAMA_MODELS=/models
-VOLUME ["/models"]
-```
+`FROM ollama/ollama:0.5.13` with `OLLAMA_MODELS=/models` and
+`OLLAMA_HOST=0.0.0.0:11435`, `EXPOSE 11435`, and an `ollama list` healthcheck.
+Compose runs it as the invoking UID/GID so the project-local model bind mount
+is writable; it is never published on the host.
 
 ---
 
 ## 4. Compose topology
 
-`deploy/compose.yaml`:
+`deploy/compose.yaml` (build context `..`, the repository root, filtered by
+`.dockerignore`):
 
 ```yaml
 name: clauseai
-
 x-hardening: &hardening
-  security_opt: ["no-new-privileges:true"]
+  read_only: true
   cap_drop: ["ALL"]
-  restart: unless-stopped
-  logging:
-    driver: json-file
-    options: { max-size: "10m", max-file: "3" }
+  security_opt: ["no-new-privileges:true"]
 
 services:
   ollama:
-    build: { context: ., dockerfile: deploy/Dockerfile.ollama }
-    image: clauseai/ollama:${CLAUSE_VERSION:-dev}
-    volumes:
-      - models:/models
-    networks: [internal]
-    ports: ["127.0.0.1:11435:11434"]   # loopback only
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
     <<: *hardening
+    build: { context: .., dockerfile: deploy/Dockerfile.ollama }
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    environment: { HOME: /tmp }
+    volumes: ["../data/ollama:/models${CLAUSE_VOLUME_SUFFIX:-}"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=256m"]
+    networks: [backend]                       # no ports
+    healthcheck: ["CMD-SHELL", "ollama list >/dev/null || exit 1"]
 
   api:
-    build: { context: ., dockerfile: deploy/Dockerfile.api }
-    image: clauseai/api:${CLAUSE_VERSION:-dev}
-    depends_on:
-      ollama: { condition: service_healthy }
-    environment:
-      CLAUSE_OFFLINE: "1"
-      CLAUSE_DATA_DIR: /data
-      CLAUSE_CONFIG_DIR: /config
-      CLAUSE_OLLAMA_URL: http://ollama:11434
-      CLAUSE_API_HOST: 0.0.0.0
-      CLAUSE_TRUST_PROXY: "1"
-    volumes:
-      - ./data:/data
-      - ./config:/config:ro
-    networks: [internal, edge]
-    ports: ["127.0.0.1:8000:8000"]
-    read_only: true
-    tmpfs: ["/tmp"]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
     <<: *hardening
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    command: ["api"]
+    environment:
+      CLAUSE_HOME: /app
+      CLAUSE_OLLAMA_URL: http://ollama:11435
+      CLAUSE_OFFLINE: "0"      # egress is blocked by backend: internal: true
+      CLAUSE_BOOTSTRAP_TOKEN: "${CLAUSE_BOOTSTRAP_TOKEN:-}"
+    volumes:
+      - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
+      - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [backend, edge]
+    depends_on: { ollama: { condition: service_healthy } }
+    healthcheck: GET http://127.0.0.1:8000/api/v1/readyz
 
   worker:
-    image: clauseai/api:${CLAUSE_VERSION:-dev}
-    command: ["python", "-m", "clauseai.worker"]
-    depends_on:
-      api: { condition: service_healthy }
-    environment:
-      CLAUSE_OFFLINE: "1"
-      CLAUSE_DATA_DIR: /data
-      CLAUSE_OLLAMA_URL: http://ollama:11434
-    volumes:
-      - ./data:/data
-      - ./config:/config:ro
-    networks: [internal]
-    read_only: true
-    tmpfs: ["/tmp"]
     <<: *hardening
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    user: "${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}"
+    command: ["worker"]
+    environment:
+      CLAUSE_HOME: /app
+      CLAUSE_OLLAMA_URL: http://ollama:11435
+      CLAUSE_OFFLINE: "0"      # worker has only the internal backend network
+    volumes:
+      - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
+      - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    networks: [backend]        # no ports
+    depends_on: { ollama: { condition: service_healthy } }
 
   web:
-    build: { context: ., dockerfile: deploy/Dockerfile.web }
-    image: clauseai/web:${CLAUSE_VERSION:-dev}
-    depends_on:
-      api: { condition: service_healthy }
-    networks: [edge]
-    ports: ["127.0.0.1:8080:8080"]
+    build: { context: .., dockerfile: deploy/Dockerfile.web }
+    user: "101:101"
     read_only: true
-    tmpfs: ["/tmp", "/var/cache/nginx", "/var/run"]
-    <<: *hardening
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8080:8080"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /var/cache/nginx:rw,noexec,nosuid,size=32m
+      - /var/run:rw,noexec,nosuid,size=8m
+    networks: [backend, edge]
+    depends_on: { api: { condition: service_healthy } }
 
 networks:
-  internal: { internal: true }     # ollama/worker: no egress
-  edge: {}                         # api/web: loopback-published only
-
-volumes:
-  models: {}
+  edge: {}                    # published ports are 127.0.0.1 only
+  backend: { internal: true } # no route off the host
 ```
 
 Notes:
 
-- `internal: true` means the worker cannot reach the internet at all; only the
-  web/api edge is published, and only on `127.0.0.1`.
-- `./data` and `./config` are bind mounts so backups and inspection stay simple.
-  On SELinux hosts add `:Z`.
-- The model volume is a named volume by default. To reuse the Tier-1 model cache,
-  bind-mount `./.local/models/ollama:/models` instead.
-- No container runs as root; `read_only: true` except for declared tmpfs.
-- No `privileged`, no host network, no Docker socket mount.
+- `backend` is `internal: true`. `ollama` and `worker` attach only to it and
+  publish no ports. The API joins `backend` to reach Ollama and `edge` so its
+  loopback-published port exists; `web` joins both to proxy `/api`.
+- Because the model URL is the compose service name `http://ollama:11435`
+  (not a loopback address), `api` and `worker` set `CLAUSE_OFFLINE: "0"`.
+  `offline: true` remains the default in `config/app.yaml`; the guarantee here
+  is structural (`internal: true`) and enforced by
+  `scripts/container/validate.py`.
+- State lives on bind mounts inside the repository: `../data:/app/data` and
+  `../backups:/app/backups` (plus `../data/ollama:/models`). On SELinux hosts
+  `scripts/container/runtime.sh` exports `CLAUSE_VOLUME_SUFFIX=:Z` when
+  `getenforce` reports `Enforcing`.
+- The API uses the pre-baked config in the image; runtime settings overrides
+  live in the SQLite database under `data/`. `CLAUSE_DATA_DIR` and
+  `CLAUSE_CONFIG_DIR` are not used by the engine (`load_settings` ignores
+  them); the entrypoint and compose do not set them.
+- Read-only root filesystems, dropped capabilities, `no-new-privileges`, and
+  `noexec` tmpfs apply to every service. No service is privileged, uses host
+  networking, or mounts the container socket.
+- `CLAUSE_UID`/`CLAUSE_GID` default to the invoking user (compose passes them
+  through `user:`), so files in `data/` stay owned by that user.
 
 ### 4.1 Host-provider variant
 
-If Ollama runs on the host (Tier 1), remove the `ollama` service and set:
+If Ollama runs on the host (Tier 1), remove the `ollama` service, set
+`CLAUSE_OLLAMA_URL=http://host.docker.internal:11435` (and keep
+`CLAUSE_OFFLINE: "0"`, since that hostname is not loopback), and add to `api`
+and `worker`:
 
 ```yaml
     extra_hosts: ["host.docker.internal:host-gateway"]
-    environment:
-      CLAUSE_OLLAMA_URL: http://host.docker.internal:11435
 ```
 
 On Linux `network_mode: host` also works but removes network isolation; prefer
@@ -371,10 +362,12 @@ make container-backup   # data/ + config/ -> backups/clauseai-<ts>.tar.gz
 make restore FILE=backups/clauseai-....tar.gz
 ```
 
-Every script takes `--dry-run` and prints the compose command it would run.
-Without a runtime, the scripts exit 1 with an install hint instead of falling
-back silently. On first launch the web UI asks for the admin account at
-`/first-run`.
+`build.sh`, `up.sh`, `down.sh`, `ps.sh`, `logs.sh`, `shell.sh`, `backup.sh`,
+and `install_runtime.sh` accept `--dry-run` and print the command they would
+run. `verify.sh`, `doctor.sh`, `status.sh`, and `verify_isolation.sh` do not;
+they only inspect or validate. Without a runtime, the lifecycle scripts exit 1
+with an install hint instead of falling back silently. On first launch the web
+UI asks for the admin account at `/first-run`.
 
 ### 5.1 Reverse proxy / TLS
 
@@ -395,10 +388,10 @@ The API only trusts `X-Forwarded-*` when `CLAUSE_TRUST_PROXY=1`. Cookies get
 
 | Service | Endpoint | Meaning |
 |---|---|---|
-| web | `GET /healthz` | static server up |
+| web | `GET /` | unprivileged nginx serves the SPA |
 | api | `GET /api/v1/healthz` | process up |
-| api | `GET /api/v1/readyz` | DB migrated, data writable, provider reachable |
-| ollama | `ollama list` | daemon up |
+| api | `GET /api/v1/readyz` | DB reachable and migrated, data dirs writable (provider is reported in `healthz`, not required) |
+| ollama | `ollama list` | daemon up (port 11435 inside `backend`) |
 
 Startup order is enforced by `depends_on: condition: service_healthy`. The API
 still starts if the provider is down (readiness reports `degraded`) so the UI can
@@ -424,32 +417,51 @@ manifest and checksums, replaces, and runs migrations.
 
 ## 8. Isolation verification (Tier 2)
 
-`scripts/container/verify.sh` asserts:
+`scripts/container/verify.sh` does not need a running stack. It runs two
+layers:
+
+1. **Static contract** — `scripts/container/validate.py` parses
+   `deploy/compose.yaml`, the Dockerfiles, the nginx config, and the API
+   entrypoint, and fails when any of these drift:
+   - every service has a non-root `user:`, `read_only: true`, `cap_drop:
+     ["ALL"]`, `no-new-privileges`, and `noexec` tmpfs;
+   - no service is `privileged`, uses host networking, host pid/ipc/uts/cgroup
+     namespaces, or declares devices;
+   - no mount references a container socket or escapes the repository;
+   - published ports start with `127.0.0.1:`; `worker` and `ollama` publish
+     none; `backend` is `internal: true` and `worker` attaches only to it;
+   - each Dockerfile declares a healthcheck and a non-root user (the API
+     image's `USER 10001`, the web image's `USER 101:101`);
+   - the API entrypoint's uvicorn target is `--factory` with an importable
+     callable `clauseai.api.main:create_app`;
+   - `SettingsLoader` loads successfully for `api` and `worker` using each
+     service's exact compose environment against a temporary config root.
+2. **Compose syntax** — when a runtime is available,
+   `detect.sh` selects `docker compose`, `podman compose`, or `kiri compose`
+   and `verify.sh` also runs `config -q`. Without a runtime it prints
+   `[skip] no container runtime; static contract only`.
+
+No live container assertions are scripted in `verify.sh`. The live checks
+listed below are what a Tier 2 run must execute (R5 in
+`IMPLEMENTATION_CHECKLIST.md`); they have not been run on a host without a
+runtime:
 
 ```bash
-# no privileged containers, no docker socket, no host network
-docker compose -f deploy/compose.yaml config \
-  | grep -E 'privileged: true|/var/run/docker.sock|network_mode: host' && exit 1
+# published ports are loopback only
+docker compose -f deploy/compose.yaml ps --format json
 
-# only loopback-published ports
-docker compose -f deploy/compose.yaml ps --format json \
-  | jq -e '.[] | select(.Publishers[]?.URL != "127.0.0.1") | empty'
+# api runs as uid 10001, not root
+docker compose -f deploy/compose.yaml exec -T api id -u
 
-# api is not root
-[ "$(docker compose exec -T api id -u)" != "0" ]
+# data resolves inside the repository on the host
+docker compose -f deploy/compose.yaml exec -T api python -c \
+  "import os; print(os.path.realpath('/app/data'))"
+realpath data
 
-# data dir stays inside the project
-docker compose exec -T api python -c "import os;print(os.path.realpath('/data'))"
-
-# worker has no egress
-docker compose exec -T worker python - <<'PY'
-import socket
-try:
-    socket.create_connection(("1.1.1.1", 443), timeout=2)
-    raise SystemExit("worker reached the internet")
-except OSError:
-    pass
-PY
+# worker has no egress off the internal network
+docker compose -f deploy/compose.yaml exec -T worker python -c \
+  "import socket; socket.create_connection(('1.1.1.1', 443), timeout=2)"
+# expected: OSError / network unreachable
 ```
 
 ---

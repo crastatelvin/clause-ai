@@ -333,7 +333,7 @@ The release candidate was re-checked after the container work:
 | `verify_isolation.sh` | pass |
 | `readyz` | `2.0.0`, migrations `0002` |
 
-One two defects surfaced in this gate and were fixed: runtime detection treated
+Two defects surfaced in this gate and were fixed: runtime detection treated
 the documented `CLAUSE_CONTAINER_RUNTIME=auto` default as an unknown runtime,
 and `install_runtime.sh` consumed its own flag value twice. Both have tests.
 Tier 2 remains statically validated only; no container runtime exists on this

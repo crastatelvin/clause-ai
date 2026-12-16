@@ -1029,7 +1029,7 @@ make dev
    hit 192 pending updates and HTTP 404s from a stale package mirror; a full system
    upgrade was not performed. Exact output recorded in `docs/VERIFICATION.md`.
 
-- [ ] **R6 — Reconcile the deployment docs with the shipped files**
+- [x] **R6 — Reconcile the deployment docs with the shipped files**
    Files: `docs/DEPLOYMENT.md`, `README.md`, `scripts/container/install_runtime.sh`,
    `docs/VERIFICATION.md`.
    Do: rewrite §3/§4/§8 from actual files; fix onboard ARGS, dry-run claim, sudo

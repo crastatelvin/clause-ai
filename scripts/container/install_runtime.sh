@@ -62,5 +62,5 @@ if [ "$EXECUTE" -eq 0 ] || [ "$DRY_RUN" -eq 1 ]; then
   printf '[dry] not executing; rerun with --execute to invoke the package manager (may prompt for sudo)\n'
   exit 0
 fi
-printf '[warn] this may use sudo; ClauseAI itself never does\n' >&2
+printf '[warn] running the package manager with sudo (the only sanctioned system install)\n' >&2
 exec "${commands[@]}"

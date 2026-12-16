@@ -144,7 +144,7 @@ separate. Chat adds ~20–45 s per answer on the 7B CPU model.
 - **Offline proof.** `make offline-check` blocks sockets, requires a deliberate
   external connection to fail, then runs the engine with the blocker active.
 - **Network use is limited to setup:** downloading Python/Ollama and pulling a
-  model once. `make onboard --offline` skips the pull.
+  model once. `make onboard ARGS=--offline` skips the pull.
 
 ## Surfaces
 
