@@ -999,7 +999,7 @@ make dev
    Verify: entrypoint target resolves and uvicorn boots.
    Commit: `R1: start the container API through the create_app factory`
 
-- [ ] **R2 — Make the compose environment loadable**
+- [x] **R2 — Make the compose environment loadable**
    Files: `deploy/compose.yaml`, `engine/clauseai/config.py` (tests only).
    Do: set `CLAUSE_OFFLINE=0` on api/worker only because `backend` is internal;
    assert the internal-network contract and load settings with the compose env.

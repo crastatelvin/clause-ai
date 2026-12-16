@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R1",
+  "item": "R2",
   "status": "done",
-  "last_commit": "6e51bfd",
-  "updated_at": "2026-12-16T07:57:33Z",
+  "last_commit": "5e9defe",
+  "updated_at": "2026-12-16T08:15:43Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -154,8 +154,9 @@
     "M6-19",
     "M6-20",
     "M6-21",
-    "R1"
+    "R1",
+    "R2"
   ],
   "blocked": [],
-  "notes": "Container API entrypoint now starts through `uvicorn --factory clauseai.api.main:create_app`; removed --forwarded-allow-ips wildcard so only loopback proxy peers can set X-Forwarded-* at the ASGI layer (app honors them when trust_proxy is on). Added tests/container/test_entrypoint.py; uvicorn boot verified in venv on port 8123. Post-release R1-R7 section added to the checklist."
+  "notes": "deploy/compose.yaml sets CLAUSE_OFFLINE=0 only on api and worker, with comments noting backend is internal:true so egress is structurally blocked. Added tests/container/test_compose_env.py asserting worker has only the internal network and no ports, loopback-only published ports, and that settings load with the exact compose env against a temp root while offline mode still rejects the service host without the override. alembic upgrade head/current verified under the compose env."
 }

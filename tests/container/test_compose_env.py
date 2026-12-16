@@ -1,0 +1,87 @@
+"""The compose environment must load settings and keep services off egress."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from clauseai.config import ConfigError, SettingsLoader
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ROOT / "deploy" / "compose.yaml"
+
+
+def _compose() -> dict:
+    return yaml.safe_load(COMPOSE.read_text())
+
+
+def test_compose_sets_offline_only_where_egress_is_structurally_blocked() -> None:
+    compose = _compose()
+    services = compose["services"]
+    networks = compose["networks"]
+
+    assert services["api"]["environment"]["CLAUSE_OFFLINE"] == "0"
+    assert services["worker"]["environment"]["CLAUSE_OFFLINE"] == "0"
+    assert networks["backend"]["internal"] is True
+
+    worker_networks = services["worker"]["networks"]
+    assert worker_networks == ["backend"]
+    assert all(networks[name].get("internal") is True for name in worker_networks)
+    assert "ports" not in services["worker"]
+
+
+def test_api_keeps_only_loopback_ports_and_reaches_ollama_internally() -> None:
+    compose = _compose()
+    services = compose["services"]
+
+    assert services["api"]["environment"]["CLAUSE_OLLAMA_URL"] == "http://ollama:11435"
+    for name in ("api", "web"):
+        for port in services[name].get("ports", []):
+            assert str(port).startswith("127.0.0.1:")
+    for name in ("ollama", "worker"):
+        assert "ports" not in services[name]
+    assert "backend" in services["api"]["networks"]
+
+
+def _temp_root(tmp_path: Path) -> Path:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("app.yaml", "models.yaml"):
+        shutil.copy(ROOT / "config" / name, config / name)
+    return tmp_path
+
+
+def _compose_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in ("CLAUSE_CONFIG_DIR", "CLAUSE_LOCAL", "CLAUSE_ACCESS_MODE"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("CLAUSE_HOME", "/app")
+    monkeypatch.setenv("CLAUSE_OLLAMA_URL", "http://ollama:11435")
+    monkeypatch.setenv("CLAUSE_OFFLINE", "0")
+
+
+def test_compose_environment_loads_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _compose_env(monkeypatch)
+    root = _temp_root(tmp_path)
+
+    settings = SettingsLoader(root).load()
+
+    assert settings.app.app.offline is False
+    assert settings.provider("ollama").base_url == "http://ollama:11435"
+    assert settings.root == root
+
+
+def test_without_the_override_offline_mode_would_reject_the_service_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _temp_root(tmp_path)
+    monkeypatch.delenv("CLAUSE_OFFLINE", raising=False)
+    monkeypatch.setenv("CLAUSE_HOME", "/app")
+    monkeypatch.setenv("CLAUSE_OLLAMA_URL", "http://ollama:11435")
+
+    with pytest.raises(ConfigError, match="non-loopback host 'ollama'"):
+        SettingsLoader(root).load()
