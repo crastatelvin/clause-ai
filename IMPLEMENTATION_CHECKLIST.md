@@ -972,21 +972,42 @@ make dev
 ## Final gate
 
 - [ ] Every milestone tag exists.
-- [ ] `./scripts/verify.sh --full` green.
-- [ ] `make offline-check` green.
-- [ ] `./scripts/isolated/verify_isolation.sh` green.
-- [ ] Fresh bootstrap on a clean tree works.
-- [ ] First-run creates exactly one admin; bootstrap token is removed.
-- [ ] Register → login → logout → recovery → delete works end to end.
-- [ ] CSRF, lockout, session expiry, and last-admin guards pass tests.
-- [ ] `lan` mode refuses to start without TLS (or trusted proxy) and an admin.
+  Reason (v2.0.1): only `baseline-2026-12-03`, `v2.0.0`, and `v2.0.1` exist;
+  historical M0–M5 milestone tags were never created and are not invented now.
+- [x] `./scripts/verify.sh --full` green. (v2.0.1: 1144 pytest, 128 Vitest,
+  18 Playwright, ruff/mypy clean, `result: pass`)
+- [x] `make offline-check` green. (v2.0.1: pass, 37 URLs, deliberate external
+  call blocked)
+- [x] `./scripts/isolated/verify_isolation.sh` green.
+- [x] Fresh bootstrap on a clean tree works. (M6-13 clean-state validation)
+- [x] First-run creates exactly one admin; bootstrap token is removed.
+  (`tests/security/test_bootstrap.py`, `tests/security/test_auth.py`,
+  `web/e2e/auth.spec.ts`)
+- [x] Register → login → logout → recovery → delete works end to end.
+  (`web/e2e/auth.spec.ts`, `tests/api/test_recovery.py`,
+  `tests/api/test_account.py`)
+- [x] CSRF, lockout, session expiry, and last-admin guards pass tests.
+  (`tests/security/test_auth.py`, `tests/security/test_csrf.py`,
+  `tests/api/test_roles.py`)
+- [x] `lan` mode refuses to start without TLS (or trusted proxy) and an admin.
+  (`verify.sh` lan/tls guards, `tests/test_lan_guards.py`)
 - [ ] Containers run on Docker, Kiri, and Podman from one compose file.
-- [ ] Container isolation checks pass (non-root, no privileged, no egress).
-- [ ] CLI/MCP/skill produce the same report schema.
-- [ ] No cloud LLM SDK, no CDN, no telemetry.
-- [ ] README commands all work.
-- [ ] License consistent (MIT).
-- [ ] `.clauseai/state.json` says `done`.
+  Reason (v2.0.1): R5 blocked — no runtime is installed on this host. The
+  sanctioned Podman install failed on a stale package mirror (192 pending
+  updates, HTTP 404s); a full system upgrade was out of scope. Parity is
+  covered only by static/dry-run/stub tests.
+- [x] Container isolation checks pass (non-root, no privileged, no egress).
+  (static contract in `scripts/container/validate.py` plus deliberate-break
+  tests; the live `compose exec` egress probe is blocked by R5)
+- [x] CLI/MCP/skill produce the same report schema.
+  (`scripts/isolated/verify_skill_surfaces.py`: 100/CRITICAL, 3 findings,
+  6 missing, `mismatched: []`)
+- [x] No cloud LLM SDK, no CDN, no telemetry. (offline scan 37 URLs loopback /
+  compose-internal / bootstrap-only; self-hosted fonts; no cloud provider path)
+- [x] README commands all work. (`tests/docs/test_readme.py`, M6-13 clean-state
+  run, `make onboard ARGS=...`)
+- [x] License consistent (MIT).
+- [x] `.clauseai/state.json` says `done`.
 
 ---
 

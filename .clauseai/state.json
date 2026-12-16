@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R6",
+  "item": "R7",
   "status": "done",
-  "last_commit": "1065941",
-  "updated_at": "2026-12-16T09:04:33Z",
+  "last_commit": "af189b5",
+  "updated_at": "2026-12-16T09:17:20Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -158,8 +158,9 @@
     "R2",
     "R3",
     "R4",
-    "R6"
+    "R6",
+    "R7"
   ],
   "blocked": [],
-  "notes": "Rewrote docs/DEPLOYMENT sections 3 (real images/extras/entrypoint/healthchecks), 4 (real compose topology: backend internal + edge, bind mounts, 11435, CLAUSE_OFFLINE only on api/worker, no CLAUSE_DATA_DIR/CONFIG_DIR), 8 (static contract + optional config -q; live checks are R5, unrun), fixed health table, dry-run claim, README make onboard ARGS, installer sudo wording, and the 'One two' typo. Fast gate green (1144 pytest)."
+  "notes": "Released v2.0.1 without moving v2.0.0: version aligned across VERSION/pyproject/__version__/web/tests, goldens regenerated for 2.0.1, changelog entry states v2.0.0 container path was non-functional and fixed here, final-gate lines checked only with evidence and the two unevidenced lines annotated. Full gate pass (1144 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.1/0002. R5 remains blocked/unchecked (no runtime)."
 }

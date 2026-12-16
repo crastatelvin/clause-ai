@@ -3,6 +3,43 @@
 All notable changes to ClauseAI. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
+## [2.0.1] - 2026-12-15
+
+v2.0.0 shipped with a non-functional container path: the API entrypoint pointed
+uvicorn at a module-level `app` that does not exist, and the compose
+environment could not load settings because offline mode rejected the internal
+service hostname `ollama`. This release fixes Tier 2 and records the deployment
+state honestly; Tier 1 behaviour is unchanged.
+
+### Fixed
+
+- **Container API entrypoint**: starts `uvicorn --factory
+  clauseai.api.main:create_app` and no longer trusts forwarded headers from any
+  peer; the app honors them only when `access.trust_proxy` is enabled.
+- **Compose environment**: `CLAUSE_OFFLINE=0` is set only on `api` and
+  `worker`, whose egress is structurally blocked by the internal `backend`
+  network. Tests now load settings with the exact compose environment and fail
+  if the network or the override drifts.
+- **Build context**: a root `.dockerignore` excludes `.venv`, `web/node_modules`,
+  `.git`, caches, data, backups, and models; the web image copies only build
+  inputs instead of overwriting Alpine packages with the host's
+  `node_modules`.
+- **Static contract**: `scripts/container/validate.py` now verifies the
+  entrypoint target and that settings load under each engine service's compose
+  environment, in addition to the existing hardening checks.
+- **Installer**: `install_runtime.sh` detects `apt-get`, `dnf`, or `pacman`
+  and runs the package manager with sudo only with `--execute`.
+- **Docs**: deployment images, compose topology, verification, and commands
+  now match the shipped files; README's offline onboarding command and the
+  `dry-run` wording were corrected.
+
+### Known limitations
+
+- No live container run was possible on the release host: the sanctioned
+  Podman install failed on a stale package mirror (192 pending system updates;
+  HTTP 404s), and a full system upgrade was out of scope. `make up` remains
+  verified by the static contract, dry-run tests, and runtime-parity stubs.
+
 ## [2.0.0] - 2026-12-15
 
 The first release where the whole product runs on local models, from one
@@ -78,3 +115,8 @@ project folder, with no cloud dependency.
 - Tier 2: compose and Dockerfile contract verified statically; live Docker,
   Kiri, and Podman runs are not recorded because none is installed on the
   release host.
+
+v2.0.1 re-check: 1144 pytest, 128 Vitest, 18 Playwright, offline scan 37 URLs,
+`make offline-check`, `verify_isolation.sh`, and `verify_skill_surfaces.py`
+passed; `readyz` reports 2.0.1 with migration `0002`. Tier 2 live runs remain
+unrecorded (see "Known limitations" under 2.0.1).

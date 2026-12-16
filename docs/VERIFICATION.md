@@ -367,3 +367,17 @@ Because no runtime (Docker, Podman, or Kiri) is installed, `make build-container
 and `make down` could not run. The checklist line R5 stays unchecked. The
 reproducible evidence remains the static contract (`make verify-containers`, now
 including entrypoint and compose-settings checks) and the dry-run/parity tests.
+
+## R7: v2.0.1 final gate
+
+| Check | Result |
+| --- | --- |
+| `./scripts/verify.sh --full` | **pass**; 1144 pytest in 9:54, 128 Vitest, 18 Playwright |
+| `make offline-check` | pass; 37 URLs, deliberate external call blocked |
+| `verify_isolation.sh` | pass |
+| `verify_skill_surfaces.py` | pass; `mismatched: []` |
+| `readyz` | `2.0.1`, migration `0002` |
+
+v2.0.0 remains untouched; v2.0.1 carries the container fixes (R1–R4), the
+documentation reconciliation (R6), and the honest record of the blocked live
+Tier 2 run (R5).

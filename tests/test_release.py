@@ -21,7 +21,7 @@ def test_version_is_repeated_everywhere() -> None:
     pyproject = tomllib.loads((ROOT / "engine" / "pyproject.toml").read_text())
     web = json.loads((ROOT / "web" / "package.json").read_text())
 
-    assert version == "2.0.0"
+    assert version == "2.0.1"
     assert clauseai.__version__ == version
     assert pyproject["project"]["version"] == version
     assert web["version"] == version
