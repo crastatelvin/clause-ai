@@ -6,7 +6,7 @@
   "item": "R7",
   "status": "done",
   "last_commit": "af189b5",
-  "updated_at": "2026-12-16T09:17:20Z",
+  "updated_at": "2026-12-16T09:17:51Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -162,5 +162,5 @@
     "R7"
   ],
   "blocked": [],
-  "notes": "Released v2.0.1 without moving v2.0.0: version aligned across VERSION/pyproject/__version__/web/tests, goldens regenerated for 2.0.1, changelog entry states v2.0.0 container path was non-functional and fixed here, final-gate lines checked only with evidence and the two unevidenced lines annotated. Full gate pass (1144 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.1/0002. R5 remains blocked/unchecked (no runtime)."
+  "notes": "Released v2.0.1 without moving v2.0.0: version aligned across VERSION/pyproject/__version__/web/tests, goldens regenerated for 2.0.1, changelog entry states v2.0.0 container path was non-functional and fixed here, final-gate lines checked only with evidence and the two unevidenced lines annotated. Full gate pass (1144 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.1/0002. R5 remains blocked/unchecked (no runtime); R7 checkbox marked done in a docs-only follow-up after the v2.0.1 tag."
 }

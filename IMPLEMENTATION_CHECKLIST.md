@@ -1058,7 +1058,7 @@ make dev
    Verify: docs match shipped files and commands.
    Commit: `R6: align deployment docs with the shipped container files`
 
-- [ ] **R7 — Resolve the release bookkeeping honestly**
+- [x] **R7 — Resolve the release bookkeeping honestly**
    Files: `VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`,
    `web/package.json`, `tests/test_release.py`, `CHANGELOG.md`,
    `IMPLEMENTATION_CHECKLIST.md`, `docs/VERIFICATION.md`.
