@@ -1025,6 +1025,9 @@ make dev
    down; record actual output or the exact blocker.
    Verify: live Tier 2 evidence recorded, or unchecked with reason.
    Commit: `R5: record a live Tier 2 run on <runtime>` (or `R5: leave Tier 2 unexecuted and state why`)
+   Status: **unchecked** — no runtime installed. `install_runtime.sh --runtime podman --execute`
+   hit 192 pending updates and HTTP 404s from a stale package mirror; a full system
+   upgrade was not performed. Exact output recorded in `docs/VERIFICATION.md`.
 
 - [ ] **R6 — Reconcile the deployment docs with the shipped files**
    Files: `docs/DEPLOYMENT.md`, `README.md`, `scripts/container/install_runtime.sh`,

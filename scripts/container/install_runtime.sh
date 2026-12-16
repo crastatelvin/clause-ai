@@ -19,29 +19,48 @@ while [ "$#" -gt 0 ]; do
 done
 
 case "$RUNTIME" in
-  docker)
-    hint="docs.docker.com/engine/install"
-    commands=("docker" "apt-get install -y docker.io docker-compose-plugin")
-    ;;
-  podman)
-    hint="podman.io/docs/installation"
-    commands=("podman" "apt-get install -y podman podman-compose")
-    ;;
-  kiri)
-    hint="runkiri.com/download"
-    commands=("kiri" "apt install ./kiri_<version>_amd64.deb")
-    ;;
+  docker) hint="docs.docker.com/engine/install" ;;
+  podman) hint="podman.io/docs/installation" ;;
+  kiri) hint="runkiri.com/download" ;;
   *)
     printf 'usage: install_runtime.sh --runtime docker|podman|kiri [--execute] [--dry-run]\n' >&2
     exit 2
     ;;
 esac
 
+# Pick the host package manager. Kiri ships vendor packages; the others use
+# distro packages. `sudo` is only invoked with --execute and never by the app.
+commands=()
+if [ "$RUNTIME" = "kiri" ]; then
+  commands=("sudo apt install ./kiri_<version>_amd64.deb")
+elif command -v apt-get >/dev/null 2>&1; then
+  if [ "$RUNTIME" = "docker" ]; then
+    commands=(sudo apt-get install -y docker.io docker-compose-plugin)
+  else
+    commands=(sudo apt-get install -y podman podman-compose)
+  fi
+elif command -v dnf >/dev/null 2>&1; then
+  if [ "$RUNTIME" = "docker" ]; then
+    commands=(sudo dnf install -y docker docker-compose-plugin)
+  else
+    commands=(sudo dnf install -y podman podman-compose)
+  fi
+elif command -v pacman >/dev/null 2>&1; then
+  if [ "$RUNTIME" = "docker" ]; then
+    commands=(sudo pacman -S --needed --noconfirm docker docker-compose)
+  else
+    commands=(sudo pacman -S --needed --noconfirm podman podman-compose)
+  fi
+else
+  printf '[fail] no supported package manager (apt-get, dnf, pacman) found; see %s\n' "$hint" >&2
+  exit 2
+fi
+
 printf '[info] %s is system software; %s\n' "$RUNTIME" "$hint"
-printf '[info] suggested: %s\n' "${commands[1]}"
+printf '[info] suggested: %s\n' "${commands[*]}"
 if [ "$EXECUTE" -eq 0 ] || [ "$DRY_RUN" -eq 1 ]; then
   printf '[dry] not executing; rerun with --execute to invoke the package manager (may prompt for sudo)\n'
   exit 0
 fi
 printf '[warn] this may use sudo; ClauseAI itself never does\n' >&2
-exec ${commands[1]}
+exec "${commands[@]}"

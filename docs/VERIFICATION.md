@@ -338,3 +338,32 @@ the documented `CLAUSE_CONTAINER_RUNTIME=auto` default as an unknown runtime,
 and `install_runtime.sh` consumed its own flag value twice. Both have tests.
 Tier 2 remains statically validated only; no container runtime exists on this
 host.
+
+## R5: live Tier 2 attempt (left unexecuted)
+
+R1–R4 fixed the container entrypoint, compose environment, build context, and
+static contract, so the remaining unknown is a live runtime. On this host:
+
+```bash
+./scripts/container/install_runtime.sh --runtime podman --execute
+# [info] podman is system software; podman.io/docs/installation
+# [info] suggested: sudo pacman -S --needed --noconfirm podman podman-compose
+# ...
+# error: failed retrieving file 'python-protobuf-...' from mirror6.krfoss.org : HTTP 404
+# error: failed retrieving file 'passt-...' from mirror6.krfoss.org : HTTP 404
+# error: failed to commit transaction (failed to retrieve some files)
+```
+
+The sanctioned installer detected the host package manager (CachyOS/Arch,
+`pacman`) and ran the install transaction. It failed because the local sync
+database is stale: the host has **192 pending updates**, and the configured
+mirror no longer serves the older package versions the database points at
+(HTTP 404 for `python-protobuf` and `passt`). Completing the install would
+require a full `pacman -Syu` system upgrade, which is outside the sanctioned
+"install exactly one runtime" step and was not performed.
+
+Because no runtime (Docker, Podman, or Kiri) is installed, `make build-containers`,
+`make up`, the live branch of `scripts/container/verify.sh`, `make container-backup`,
+and `make down` could not run. The checklist line R5 stays unchecked. The
+reproducible evidence remains the static contract (`make verify-containers`, now
+including entrypoint and compose-settings checks) and the dry-run/parity tests.

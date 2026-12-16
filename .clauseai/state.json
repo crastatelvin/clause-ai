@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R4",
-  "status": "done",
-  "last_commit": "1aece1b",
-  "updated_at": "2026-12-16T08:33:49Z",
+  "item": "R5",
+  "status": "blocked",
+  "last_commit": "aeb5771",
+  "updated_at": "2026-12-16T08:35:10Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -160,5 +160,5 @@
     "R4"
   ],
   "blocked": [],
-  "notes": "scripts/container/validate.py now parses the entrypoint's uvicorn target, requires --factory and a callable importable target, and loads SettingsLoader for api and worker with each service's compose environment against a temp config root. Mutation tests cover missing :app, removed CLAUSE_OFFLINE, and non-internal backend. Real files pass; 43 container tests green."
+  "notes": "Tier 2 live run attempted: install_runtime.sh now detects apt-get/dnf/pacman and ran `sudo pacman -S --needed --noconfirm podman podman-compose`; transaction failed with HTTP 404 from stale mirror (192 pending updates). No runtime installed; R5 left unchecked and the exact output is in docs/VERIFICATION.md and docs/CONTAINERS.md."
 }

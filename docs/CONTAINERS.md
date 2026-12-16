@@ -35,3 +35,14 @@ make down                # stop; data stays in data/
 (`docker compose`, `podman compose`, or `kiri compose`) it also validates the
 file with `config -q`. On hosts without any runtime the static check is the
 reproducible evidence; the image build itself was not executed there.
+
+## Live Tier 2 status (v2.0.1)
+
+No live container run has been recorded. The release host has no container
+runtime; the sanctioned `install_runtime.sh --runtime podman --execute` resolved
+to `sudo pacman -S --needed --noconfirm podman podman-compose` and failed
+because the host's package database is stale (192 pending updates; the mirror
+returns HTTP 404 for `python-protobuf` and `passt`). A full system upgrade was
+not performed. See `docs/VERIFICATION.md` ("R5") for the exact output. Until a
+runtime is available, `make up` is verified only through dry-run/parity tests
+and the static contract.

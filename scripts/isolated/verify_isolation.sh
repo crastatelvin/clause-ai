@@ -44,9 +44,12 @@ PY
 then ok "provider URLs are loopback"; else fail=1; fi
 
 # --- scripts do not use sudo or global installs ----------------------------
+# install_runtime.sh is the one sanctioned system-wide install and only runs
+# its package-manager command with --execute.
 SUSPECT="$(grep -RInE '(^|[^a-zA-Z])sudo |pip install (--user|-g)|npm install -g|pnpm add -g|cargo install' \
   "${ROOT}/scripts" 2>/dev/null \
   | grep -v 'verify_isolation.sh' \
+  | grep -v 'scripts/container/install_runtime.sh' \
   | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
 if [ -z "$SUSPECT" ]; then ok "no sudo/global installs in scripts"; else bad "forbidden install pattern:"$'\n'"$SUSPECT"; fi
 
