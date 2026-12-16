@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R3",
+  "item": "R4",
   "status": "done",
-  "last_commit": "5ba7c05",
-  "updated_at": "2026-12-16T08:25:07Z",
+  "last_commit": "1aece1b",
+  "updated_at": "2026-12-16T08:33:49Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -156,8 +156,9 @@
     "M6-21",
     "R1",
     "R2",
-    "R3"
+    "R3",
+    "R4"
   ],
   "blocked": [],
-  "notes": "Added root .dockerignore (.venv, node_modules, dist, .git, caches, data, backups, .local, __pycache__, pyc). Dockerfile.web now copies only build inputs (package.json, lockfile, index.html, vite.config.ts, tsconfig.json, src) instead of overwriting Alpine modules with host node_modules; Dockerfile.api copies only engine/config/sample_docs/entrypoint. Would-be context is 3.4 MB / 492 files. Tests assert ignored/kept paths and COPY sources exist."
+  "notes": "scripts/container/validate.py now parses the entrypoint's uvicorn target, requires --factory and a callable importable target, and loads SettingsLoader for api and worker with each service's compose environment against a temp config root. Mutation tests cover missing :app, removed CLAUSE_OFFLINE, and non-internal backend. Real files pass; 43 container tests green."
 }

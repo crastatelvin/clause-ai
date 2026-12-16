@@ -1012,7 +1012,7 @@ make dev
    Verify: context size plausible; `build.sh --dry-run` unchanged.
    Commit: `R3: exclude host artifacts from the container build context`
 
-- [ ] **R4 — Fail the container contract on entrypoint and settings drift**
+- [x] **R4 — Fail the container contract on entrypoint and settings drift**
    Files: `scripts/container/validate.py`, `tests/container/*`.
    Do: check the entrypoint target resolves and compose settings load; keep
    existing hardening assertions.
