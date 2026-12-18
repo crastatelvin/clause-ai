@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R10",
+  "item": "R11",
   "status": "done",
-  "last_commit": "c4691aa",
-  "updated_at": "2026-12-18T11:21:46Z",
+  "last_commit": "8d5eb9e",
+  "updated_at": "2026-12-18T12:12:52Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -162,10 +162,10 @@
     "R7",
     "R8",
     "R9",
-    "R10"
+    "R10",
+    "R5",
+    "R11"
   ],
-  "blocked": [
-    "R5"
-  ],
-  "notes": "Released v2.0.2 without moving v2.0.0/v2.0.1: install_runtime no longer executes the Kiri placeholder (prints download instructions, supports --package PATH), version aligned across VERSION/pyproject/__version__/web/tests, goldens at 2.0.2, changelog adds v2.0.2 and fixes 2.0.1 to 2026-12-16, blocked records R5. Full gate pass (1147 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.2/0002. R11 left unchecked (no runtime)."
+  "blocked": [],
+  "notes": "Live Tier 2 on Kiri 0.3.0 (provided runtime): fixed read-only log dir by mounting data/logs at /app/.local/logs and creating it in the image; Kiri compose build export fails on 0.3.x so build.sh/up.sh use kiri build + up --no-build. make build-containers/up passed, readyz 2.0.2/0002, web 200 on 127.0.0.1:8080, internal network, api/worker egress ENETUNREACH, non-root uid 1000 (image default 10001), live verify, backup, down all pass. Docker/Podman live unrecorded."
 }

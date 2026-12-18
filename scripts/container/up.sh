@@ -21,17 +21,35 @@ prepare_dirs
 export CLAUSE_UID="${CLAUSE_UID:-$(id -u)}"
 export CLAUSE_GID="${CLAUSE_GID:-$(id -g)}"
 
-build_flag="--build"
-[ "$NO_BUILD" -eq 1 ] && build_flag=""
-if [ "$DRY_RUN" -eq 1 ]; then
-  printf '+ %s -f %s config -q\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE"
-  printf '+ %s -f %s up -d %s\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE" "$build_flag"
-  printf '# then wait up to %ss for http://127.0.0.1:8000/api/v1/readyz\n' "$WAIT_SECONDS"
-  exit 0
+if [ "${CLAUSE_RUNTIME:-}" = "kiri" ]; then
+  # Compose `--build` on Kiri 0.3.x fails during buildx image export; build
+  # with `kiri build` first and let Compose only create/start containers.
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '+ %s -f %s config -q\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE"
+    if [ "$NO_BUILD" -eq 0 ]; then
+      "${ROOT}/scripts/container/build.sh" --dry-run
+    fi
+    printf '+ %s -f %s up -d --no-build\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE"
+    printf '# then wait up to %ss for http://127.0.0.1:8000/api/v1/readyz\n' "$WAIT_SECONDS"
+    exit 0
+  fi
+  "${COMPOSE[@]}" -f "$COMPOSE_FILE" config -q
+  if [ "$NO_BUILD" -eq 0 ]; then
+    "${ROOT}/scripts/container/build.sh"
+  fi
+  "${COMPOSE[@]}" -f "$COMPOSE_FILE" up -d --no-build
+else
+  build_flag="--build"
+  [ "$NO_BUILD" -eq 1 ] && build_flag=""
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf '+ %s -f %s config -q\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE"
+    printf '+ %s -f %s up -d %s\n' "$CLAUSE_CONTAINER_BIN compose" "$COMPOSE_FILE" "$build_flag"
+    printf '# then wait up to %ss for http://127.0.0.1:8000/api/v1/readyz\n' "$WAIT_SECONDS"
+    exit 0
+  fi
+  "${COMPOSE[@]}" -f "$COMPOSE_FILE" config -q
+  "${COMPOSE[@]}" -f "$COMPOSE_FILE" up -d $build_flag
 fi
-
-"${COMPOSE[@]}" -f "$COMPOSE_FILE" config -q
-"${COMPOSE[@]}" -f "$COMPOSE_FILE" up -d $build_flag
 
 printf 'waiting for API readiness'
 deadline=$((SECONDS + WAIT_SECONDS))

@@ -992,13 +992,15 @@ make dev
 - [x] `lan` mode refuses to start without TLS (or trusted proxy) and an admin.
   (`verify.sh` lan/tls guards, `tests/test_lan_guards.py`)
 - [ ] Containers run on Docker, Kiri, and Podman from one compose file.
-  Reason (v2.0.1): R5 blocked — no runtime is installed on this host. The
-  sanctioned Podman install failed on a stale package mirror (192 pending
-  updates, HTTP 404s); a full system upgrade was out of scope. Parity is
-  covered only by static/dry-run/stub tests.
+  Reason (v2.0.2, updated in R11): a live run on **Kiri 0.3.0** succeeded
+  (`make up`, readyz 2.0.2/0002, internal network, egress blocked, backup,
+  down). Docker and Podman live runs are still unrecorded — neither is
+  installed here, and the sanctioned Podman install failed on a stale package
+  mirror (192 pending updates, HTTP 404s).
 - [x] Container isolation checks pass (non-root, no privileged, no egress).
-  (static contract: all networks internal, loopback-only ports, no
-  privileged/host modes, plus deliberate-break tests; live probe pending R5)
+  (static contract plus live Kiri proof: all networks internal, loopback ports
+  work, api/worker egress `OSError: Network is unreachable`; api uid 1000
+  host-mapped, image default 10001, non-root)
 - [x] CLI/MCP/skill produce the same report schema.
   (`scripts/isolated/verify_skill_surfaces.py`: 100/CRITICAL, 3 findings,
   6 missing, `mismatched: []`)
@@ -1040,15 +1042,15 @@ make dev
    Verify: mutated entrypoint and non-internal network fail.
    Commit: `R4: fail the container contract on entrypoint and settings drift`
 
-- [ ] **R5 — Run Tier 2 on a real runtime, once**
+- [x] **R5 — Run Tier 2 on a real runtime, once**
    Files: `docs/VERIFICATION.md`, `docs/CONTAINERS.md`.
    Do: install one runtime the sanctioned way, build/up, readyz, verify, backup,
    down; record actual output or the exact blocker.
    Verify: live Tier 2 evidence recorded, or unchecked with reason.
    Commit: `R5: record a live Tier 2 run on <runtime>` (or `R5: leave Tier 2 unexecuted and state why`)
-   Status: **unchecked** — no runtime installed. `install_runtime.sh --runtime podman --execute`
-   hit 192 pending updates and HTTP 404s from a stale package mirror; a full system
-   upgrade was not performed. Exact output recorded in `docs/VERIFICATION.md`.
+   Status: **completed in R11 on Kiri 0.3.0** (a real runtime already available
+   on the host). The earlier sanctioned Podman install attempt is still recorded
+   in `docs/VERIFICATION.md` ("R5").
 
 - [x] **R6 — Reconcile the deployment docs with the shipped files**
    Files: `docs/DEPLOYMENT.md`, `README.md`, `scripts/container/install_runtime.sh`,
@@ -1096,13 +1098,15 @@ make dev
    Verify: full gate pass; readyz 2.0.2/0002; tag on final commit.
    Commit: `R10: release v2.0.2 with internal-only container networking`
 
-- [ ] **R11 — Live Tier 2 (only if a runtime exists)**
+- [x] **R11 — Live Tier 2 (only if a runtime exists)**
    Files: `docs/VERIFICATION.md`, `docs/CONTAINERS.md`.
    Do: if a runtime exists, build/up, confirm 2.0.2/0002, loopback ports, uid
    10001, worker egress probe, live verify, backup, down; otherwise leave
    unchecked with the existing blocked record.
    Verify: live output recorded, or unchanged honest blocker.
    Commit: none unless live run happens
-   Status: **unchecked** — no runtime installed; the sanctioned Podman install
-   still fails on the stale package mirror (192 pending updates, HTTP 404). See
-   `docs/VERIFICATION.md` "R5".
+   Status: **done on Kiri 0.3.0** — `make up` served readyz 2.0.2/0002 and web
+   200 on loopback ports from an internal network, worker/API egress failed with
+   ENETUNREACH, uid 1000 non-root, live `verify.sh`, backup, and down passed.
+   Fixed the read-only `/app/.local/logs` mount and Kiri build path found live.
+   Docker/Podman live runs remain unrecorded (see final-gate line).

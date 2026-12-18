@@ -46,6 +46,7 @@ services:
     volumes:
       - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
       - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+      - ../data/logs:/app/.local/logs${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
     ports:
@@ -82,6 +83,7 @@ services:
     volumes:
       - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
       - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+      - ../data/logs:/app/.local/logs${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m
     networks: [backend]

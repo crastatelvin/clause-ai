@@ -29,6 +29,6 @@ detect_compose() {
 }
 
 prepare_dirs() {
-  mkdir -p "${ROOT}/data/ollama" "${ROOT}/backups"
+  mkdir -p "${ROOT}/data/ollama" "${ROOT}/data/logs" "${ROOT}/backups"
   chmod 0700 "${ROOT}/data" "${ROOT}/data/ollama" "${ROOT}/backups" 2>/dev/null || true
 }

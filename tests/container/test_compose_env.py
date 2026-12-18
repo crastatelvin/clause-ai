@@ -50,6 +50,17 @@ def test_api_keeps_only_loopback_ports_and_reaches_ollama_internally() -> None:
     assert "backend" in services["api"]["networks"]
 
 
+def test_engine_services_mount_a_writable_log_dir() -> None:
+    compose = _compose()
+    services = compose["services"]
+    for name in ("api", "worker"):
+        assert any(
+            str(volume).startswith("../data/logs:/app/.local/logs")
+            for volume in services[name]["volumes"]
+        ), name
+    assert "/app/.local/logs" in (ROOT / "deploy" / "Dockerfile.api").read_text()
+
+
 def _temp_root(tmp_path: Path) -> Path:
     config = tmp_path / "config"
     config.mkdir()

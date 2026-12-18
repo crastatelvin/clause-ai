@@ -19,7 +19,7 @@ COPY deploy/container/api-entrypoint.sh /usr/local/bin/clause-entrypoint
 RUN python -m pip install --upgrade pip && \
     python -m pip install "/app/engine[api,parsing,exports,mcp,crypto]" && \
     chmod 0755 /usr/local/bin/clause-entrypoint && \
-    mkdir -p /app/data /app/backups && \
+    mkdir -p /app/data /app/backups /app/.local/logs && \
     chown -R 10001:10001 /app
 
 USER 10001:10001

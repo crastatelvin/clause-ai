@@ -129,13 +129,17 @@ def test_same_compose_file_runs_on_all_three_runtimes(tmp_path: Path) -> None:
         )
         assert result.returncode == 0, (runtime, result.stderr)
         assert str(ROOT / "deploy" / "compose.yaml") in result.stdout
-        assert "up -d --build" in result.stdout
-        outputs[runtime] = re.sub(
-            r"^\+ \S+ compose", "+ compose", result.stdout, flags=re.MULTILINE
-        )
+        if runtime == "kiri":
+            # Kiri builds with `kiri build`, then Compose starts without --build.
+            assert "up -d --no-build" in result.stdout
+            assert "build -f deploy/Dockerfile.api" in result.stdout
+        else:
+            assert "up -d --build" in result.stdout
+            outputs[runtime] = re.sub(
+                r"^\+ \S+ compose", "+ compose", result.stdout, flags=re.MULTILINE
+            )
 
-    # Apart from the binary prefix, the compose invocation is identical.
-    assert outputs["docker"] == outputs["podman"] == outputs["kiri"]
+    assert outputs["docker"] == outputs["podman"]
 
 
 def test_matrix_is_recorded_in_the_deployment_docs() -> None:
@@ -175,3 +179,33 @@ def test_kiri_package_mode_requires_an_existing_file(tmp_path: Path) -> None:
 
     assert result.returncode == 2
     assert "package not found" in result.stderr
+
+
+def test_kiri_build_and_up_dry_run_use_the_kiri_build_path(tmp_path: Path) -> None:
+    bin_dir = _fake_named_runtime(tmp_path, "kiri")
+    env = dict(os.environ)
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    env["CLAUSE_CONTAINER_RUNTIME"] = "kiri"
+
+    build = subprocess.run(
+        [str(SCRIPTS / "build.sh"), "--dry-run"],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=60,
+    )
+    assert build.returncode == 0, build.stderr
+    assert "build -f deploy/Dockerfile.api -t clauseai-api ." in build.stdout
+    assert "build -f deploy/Dockerfile.web -t clauseai-web ." in build.stdout
+    assert "compose" not in build.stdout
+
+    up = subprocess.run(
+        [str(SCRIPTS / "up.sh"), "--dry-run"],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=60,
+    )
+    assert up.returncode == 0, up.stderr
+    assert "up -d --no-build" in up.stdout
+    assert "clauseai-ollama" in up.stdout

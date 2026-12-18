@@ -396,3 +396,40 @@ R8 moved `api` and `web` onto the internal `backend` network only (no `edge`);
 R9 corrected the remaining deployment claims. R11 (live Tier 2) remains
 unexecuted: no container runtime exists on this host and the sanctioned Podman
 install still fails on a stale mirror.
+
+## R11: live Tier 2 on Kiri 0.3.0
+
+A real Kiri runtime was available on the host (engine 0.3.0, Docker API 1.47,
+bundled Docker CLI 29.9.2, Compose v5.8.0). It was used directly; the
+sanctioned install script was not needed because the engine was already
+running.
+
+Live run:
+
+| Step | Result |
+| --- | --- |
+| `make build-containers` | pass; API/worker/web/ollama images built with `kiri build` (web pnpm build succeeded on Alpine) |
+| `make up` | pass; four containers started, API and web healthy |
+| `readyz` | `{"status":"ready","version":"2.0.2","checks":{"database":{"ok":true},"migrations":{"ok":true,"detail":"0002"},"data_dirs":{"ok":true}}}` |
+| host -> `127.0.0.1:8000` / `:8080` | reachable; web returned HTTP 200 (R8 loopback-on-internal proof) |
+| network | `clauseai_backend internal=true`; no other network |
+| api uid | `1000` (host UID from compose `user:`; image default 10001), non-root |
+| data path | container `/app/data` -> host `/home/devi/Projects/clause-ai/data` |
+| worker egress `1.1.1.1:443` | `OSError: [Errno 101] Network is unreachable` |
+| api egress `1.1.1.1:443` | `OSError: [Errno 101] Network is unreachable` |
+| `scripts/container/verify.sh` | `[ok] compose config validated by kiri` (live branch) |
+| `make container-backup` | archive `clauseai-20261218T121137Z.tar.gz`, schema `0002`, 5 entries |
+| `make down` | containers and `clauseai_backend` removed |
+
+Two defects were found and fixed during the live run:
+
+1. The API/worker containers exited because `alembic` calls `paths.ensure()`,
+   which creates `/app/.local/logs` on a read-only rootfs. The API image now
+   creates `/app/.local/logs`, compose bind-mounts `../data/logs` there for
+   `api` and `worker`, and `prepare_dirs` creates it.
+2. Kiri 0.3.x `kiri compose build` fails exporting BuildKit images back to the
+   daemon (`dial tcp 172.17.0.1:... i/o timeout`). `build.sh`/`up.sh` now use
+   `kiri build` for Kiri and start Compose with `up -d --no-build`.
+
+Docker and Podman live runs are still unrecorded; the matrix row stays
+"partially verified".

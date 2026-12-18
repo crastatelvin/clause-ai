@@ -238,6 +238,7 @@ services:
     volumes:
       - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
       - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+      - ../data/logs:/app/.local/logs${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     ports: ["127.0.0.1:8000:8000"]
     networks: [backend]
@@ -256,6 +257,7 @@ services:
     volumes:
       - ../data:/app/data${CLAUSE_VOLUME_SUFFIX:-}
       - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
+      - ../data/logs:/app/.local/logs${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     networks: [backend]        # no ports
     depends_on: { ollama: { condition: service_healthy } }
@@ -289,8 +291,10 @@ Notes:
   `offline: true` remains the default in `config/app.yaml`; here egress is
   blocked by the internal network and the override is allowed only on services
   whose networks are all internal, enforced by `scripts/container/validate.py`.
-- State lives on bind mounts inside the repository: `../data:/app/data` and
-  `../backups:/app/backups` (plus `../data/ollama:/models`, no named volume).
+- State lives on bind mounts inside the repository: `../data:/app/data`,
+  `../backups:/app/backups`, `../data/logs:/app/.local/logs` (the engine's
+  `.local/logs` directory, needed on a read-only rootfs), and
+  `../data/ollama:/models` (no named volume).
   On SELinux hosts `scripts/container/runtime.sh` exports
   `CLAUSE_VOLUME_SUFFIX=:Z` when `getenforce` reports `Enforcing`.
 - The API uses the pre-baked config in the image; runtime settings overrides
@@ -511,11 +515,13 @@ pending system updates, HTTP 404); no live build/up was recorded.
 |---|---|---|---|
 | Docker Engine | distro package or rootless Docker | `docker compose` | detection + dry-run parity; live build/up **not** run (no runtime on the release host) |
 | Podman | distro package + `podman-compose` | `podman compose` | detection (rootless/rootful stubs) + dry-run parity; sanctioned install failed on stale mirror, live build/up **not** run |
-| Kiri (beta) | vendor 0.3.x package | `kiri compose` | detection + dry-run parity; live build/up **not** run |
+| Kiri (beta) | vendor 0.3.x package | `kiri compose` | **live build/up recorded** on Kiri 0.3.0 (R11): readyz 2.0.2/0002, web 200, internal network, egress blocked; Docker/Podman not live |
 
-The parity test starts `up.sh --dry-run` under stub binaries for all three and
-asserts identical compose arguments apart from the binary path. A real matrix
-run requires installing a runtime; record the output here when one is available.
+The parity test starts `up.sh --dry-run` under stub binaries for Docker,
+Podman, and Kiri. Docker/Podman share one compose invocation; Kiri builds with
+`kiri build` and starts Compose with `up -d --no-build` (Kiri 0.3.x's Compose
+build cannot export images back to the daemon). The Kiri live run is recorded
+in `docs/VERIFICATION.md` ("R11") and `docs/CONTAINERS.md`.
 
 ### Upgrades
 
