@@ -126,6 +126,32 @@ for (const width of [360, 768, 1024, 1440]) {
   });
 }
 
+test.describe('collapsible sidebar', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('collapses to a rail and remembers the preference', async ({ page }) => {
+    await stubApi(page);
+    await page.goto('/library');
+    const nav = page.locator('.app-shell__nav');
+    const toggle = page.getByRole('button', { name: 'Collapse sidebar' });
+    await expect(toggle).toBeVisible();
+    const expandedWidth = (await nav.boundingBox())?.width ?? 0;
+
+    await toggle.click();
+    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+    await page.waitForTimeout(450);
+    const collapsedWidth = (await nav.boundingBox())?.width ?? 0;
+    expect(collapsedWidth).toBeLessThan(100);
+    expect(expandedWidth).toBeGreaterThan(200);
+    await assertNoHorizontalOverflow(page);
+
+    await page.reload();
+    await expect(page.locator('.app-shell')).toHaveClass(/app-shell--collapsed/);
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await expect(page.locator('.app-shell')).not.toHaveClass(/app-shell--collapsed/);
+  });
+});
+
 test.describe('accessibility', () => {
   test('has no serious axe violations on the design-system page', async ({ page }) => {
     await stubApi(page);

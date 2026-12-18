@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from '../components/ui';
 import { Icon, type IconName } from '../components/ui/Icon';
+import { useOptionalAuth } from '../features/auth/AuthProvider';
 import { useTheme } from './ThemeProvider';
 
 interface Command {
@@ -35,6 +36,7 @@ export interface CommandPaletteProps {
  */
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate();
+  const auth = useOptionalAuth();
   const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -48,8 +50,18 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       icon: theme === 'dark' ? 'sun' : 'moon',
       action: toggleTheme,
     };
-    return [...NAVIGATION, themeCommand];
-  }, [theme, toggleTheme]);
+    const items = [...NAVIGATION, themeCommand];
+    if (auth?.status === 'authenticated' && auth.me) {
+      items.push({
+        id: 'logout',
+        label: 'Sign out',
+        hint: auth.me.user.username,
+        icon: 'log-out',
+        action: () => void auth.logout(),
+      });
+    }
+    return items;
+  }, [auth, theme, toggleTheme]);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();

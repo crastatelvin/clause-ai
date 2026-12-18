@@ -1176,3 +1176,17 @@ make dev
    Verify: typecheck, AppShell Vitest tests, full Vitest suite (133), build and
    browser overflow checks.
    Commit: `R15: add a collapsible desktop sidebar`
+
+
+- [x] **R16 — Add logout controls to the shell and command palette**
+   Files: `web/src/app/{Sidebar,CommandPalette}.tsx`,
+   `web/src/features/auth/AuthProvider.tsx`, `web/src/styles/shell.css`,
+   `web/src/components/ui/Icon.tsx`, `web/src/app/SidebarAuth.test.tsx`,
+   `web/e2e/auth.spec.ts`.
+   Do: show the signed-in identity and a Sign out control in the sidebar footer
+   (including the collapsed rail), add Sign out to the command palette when
+   authenticated, and keep loopback installs without an account free of logout
+   chrome.
+   Verify: 135 Vitest, typecheck, production build, Playwright auth/responsive
+   17 tests including sidebar sign out and collapsed persistence.
+   Commit: `R16: add logout controls to the shell and command palette`

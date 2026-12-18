@@ -18,6 +18,9 @@ project uses semantic versioning.
 - **Collapsible sidebar**: the desktop Chambers rail collapses to a narrow icon
   rail with accessible labels/tooltips, a smooth width transition, mobile
   drawer compatibility, and a persisted local-storage preference.
+- **Sign out controls**: the sidebar footer shows the signed-in account and a
+  Sign out button (also available as an icon in the collapsed rail), and the
+  command palette exposes Sign out when an account session is active.
 
 ## [2.0.3] - 2026-12-18
 

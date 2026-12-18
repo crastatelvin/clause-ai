@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Icon, type IconName } from '../components/ui/Icon';
+import { useOptionalAuth } from '../features/auth/AuthProvider';
 
 export interface SidebarProps {
   /** Called after a navigation click so a mobile drawer can close. */
@@ -39,6 +40,18 @@ export function Sidebar({
   collapsed = false,
   onToggleCollapsed,
 }: SidebarProps) {
+  const auth = useOptionalAuth();
+  const account = auth?.status === 'authenticated' ? auth.me?.user : null;
+  const displayName = account?.display_name || account?.username || '';
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('') || 'U';
+  const roleLabel = account?.role === 'admin' ? 'Administrator' : 'Analyst';
+
   return (
     <nav
       className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`}
@@ -143,6 +156,27 @@ export function Sidebar({
       </div>
 
       <div className="app-sidebar__foot">
+        {account && auth ? (
+          <div className="app-sidebar__account">
+            <span className="app-sidebar__avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <span className="app-sidebar__account-copy">
+              <strong>{displayName}</strong>
+              <span>{roleLabel}</span>
+            </span>
+            <button
+              type="button"
+              className="app-sidebar__logout"
+              aria-label="Sign out"
+              title={`Sign out ${account.username}`}
+              onClick={() => void auth.logout()}
+            >
+              <Icon name="log-out" size={16} />
+              <span className="app-sidebar__logout-label">Sign out</span>
+            </button>
+          </div>
+        ) : null}
         <div
           className="app-sidebar__privacy"
           title={collapsed ? 'Nothing leaves this machine' : undefined}

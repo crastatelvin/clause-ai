@@ -92,6 +92,10 @@ async function stubApi(page: Page, options: Partial<AuthState> = {}): Promise<Au
         }),
       );
     }
+    if (url.includes('/auth/logout') && method === 'POST') {
+      state.user = false;
+      return route.fulfill({ status: 204 });
+    }
     if (url.includes('/auth/register') && method === 'POST') {
       state.user = false;
       // The first account clears bootstrap mode on the next status probe.
@@ -207,4 +211,19 @@ test('login and first-run pass axe with no serious issues', async ({ page }) => 
   await page.goto('/first-run');
   await expect(page.getByRole('heading', { name: 'Create the first administrator' })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+
+test('sidebar sign out ends the session and returns to login', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('/login?next=%2Flibrary');
+  await page.locator('#login-identifier').fill('ana');
+  await page.locator('input[name="password"]').fill('Correct-Horse-9-Battery');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
 });

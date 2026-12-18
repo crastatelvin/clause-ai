@@ -322,8 +322,89 @@
 }
 
 .app-sidebar__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   margin-top: auto;
   padding: 0 var(--space-2);
+}
+
+.app-sidebar__account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.6rem 0.65rem;
+  border: 1px solid var(--nav-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+}
+
+.app-sidebar__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  border: 1px solid rgba(111, 201, 172, 0.22);
+  background: rgba(111, 201, 172, 0.12);
+  color: var(--nav-accent);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.app-sidebar__account-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.app-sidebar__account-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--nav-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.app-sidebar__account-copy span {
+  color: var(--nav-faint);
+  font-size: var(--text-2xs);
+}
+
+.app-sidebar__logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  min-height: 32px;
+  padding: 0 0.5rem;
+  flex: none;
+  border: 1px solid var(--nav-border);
+  border-radius: var(--radius-md);
+  color: var(--nav-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    border-color var(--duration-fast),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.app-sidebar__logout:hover {
+  background: rgba(255, 129, 116, 0.1);
+  border-color: rgba(255, 129, 116, 0.32);
+  color: #ffb4ac;
+}
+
+.app-sidebar__logout:active {
+  transform: scale(0.96);
 }
 
 .app-sidebar__privacy {
@@ -721,7 +802,9 @@
   .app-shell--collapsed .app-sidebar__workspace > span:last-child,
   .app-shell--collapsed .app-sidebar__section-label,
   .app-shell--collapsed .app-sidebar__label,
-  .app-shell--collapsed .app-sidebar__privacy > span:last-child {
+  .app-shell--collapsed .app-sidebar__privacy > span:last-child,
+  .app-shell--collapsed .app-sidebar__account-copy,
+  .app-shell--collapsed .app-sidebar__logout-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -750,6 +833,18 @@
   }
 
   .app-shell--collapsed .app-sidebar__foot {
+    padding: 0;
+  }
+
+  .app-shell--collapsed .app-sidebar__account {
+    flex-direction: column;
+    gap: 6px;
+    padding: 0.4rem;
+  }
+
+  .app-shell--collapsed .app-sidebar__logout {
+    width: 34px;
+    height: 34px;
     padding: 0;
   }
 

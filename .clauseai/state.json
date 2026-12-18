@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R15",
+  "item": "R16",
   "status": "done",
-  "last_commit": "2c62482",
-  "updated_at": "2026-12-18T15:17:48Z",
+  "last_commit": "37cdd96",
+  "updated_at": "2026-12-18T15:23:30Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -168,8 +168,9 @@
     "R12",
     "R13",
     "R14",
-    "R15"
+    "R15",
+    "R16"
   ],
   "blocked": [],
-  "notes": "Collapsible desktop sidebar: accessible collapse/expand button, icon rail with sr-only labels and tooltips, persisted localStorage preference, mobile drawer unchanged. Verification: typecheck, 133 Vitest, AppShell collapse/persistence tests, ruff/mypy, offline scan."
+  "notes": "Logout controls: signed-in account card and Sign out button in the sidebar footer (collapsed rail compatible), Sign out command in the command palette, optional auth hook for shell tests, loopback remains without logout chrome. Verification: 135 Vitest, typecheck, build, 17 Playwright auth/responsive tests, ruff/mypy, offline scan."
 }
