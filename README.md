@@ -4,27 +4,27 @@
 
 ### Local-first contract risk analysis — your documents stay on your machine
 
-[![Release](https://img.shields.io/badge/release-2.0.3-145c49?style=for-the-badge)](./CHANGELOG.md)
-[![Python](https://img.shields.io/badge/Python-3.12_%7C_3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Pydantic](https://img.shields.io/badge/Pydantic-2.14.4-E92063?style=for-the-badge)](https://docs.pydantic.dev/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1.10-D71F00?style=for-the-badge)](https://www.sqlalchemy.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+[![Release](https://img.badges.sh/badge?label=Release&message=2.0.3&color=145c49&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ATag&logoColor=ffffff&logoSize=14)](./CHANGELOG.md)
+[![Python](https://img.badges.sh/badge?label=Python&message=3.12%20%7C%203.13&color=1f5f99&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=python&logoColor=ffffff&logoSize=14)](https://www.python.org/)
+[![FastAPI](https://img.badges.sh/badge?label=FastAPI&message=0.165.0&color=006b5f&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=fastapi&logoColor=ffffff&logoSize=14)](https://fastapi.tiangolo.com/)
+[![Pydantic](https://img.badges.sh/badge?label=Pydantic&message=2.14.4&color=b01e4e&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=pydantic&logoColor=ffffff&logoSize=14)](https://docs.pydantic.dev/)
+[![SQLAlchemy](https://img.badges.sh/badge?label=SQLAlchemy&message=2.1.10&color=a33a12&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=sqlalchemy&logoColor=ffffff&logoSize=14)](https://www.sqlalchemy.org/)
+[![License: MIT](https://img.badges.sh/badge?label=License&message=MIT&color=2f855a&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3AScale&logoColor=ffffff&logoSize=14)](LICENSE)
 
-[![React](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7.3.8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
-[![Node](https://img.shields.io/badge/Node-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Playwright](https://img.shields.io/badge/Playwright-1.65.1-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
+[![React](https://img.badges.sh/badge?label=React&message=18.3.1&color=0b6a85&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=react&logoColor=ffffff&logoSize=14)](https://react.dev/)
+[![TypeScript](https://img.badges.sh/badge?label=TypeScript&message=5.9.3&color=1d5fa8&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=typescript&logoColor=ffffff&logoSize=14)](https://www.typescriptlang.org/)
+[![Vite](https://img.badges.sh/badge?label=Vite&message=7.3.8&color=4b4bd6&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=vite&logoColor=ffffff&logoSize=14)](https://vite.dev/)
+[![Node](https://img.badges.sh/badge?label=Node&message=22&color=2f7a2f&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=nodedotjs&logoColor=ffffff&logoSize=14)](https://nodejs.org/)
+[![Playwright](https://img.badges.sh/badge?label=Playwright&message=1.65.1&color=1f7a3a&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3APlay&logoColor=ffffff&logoSize=14)](https://playwright.dev/)
 
-[![Runtime](https://img.shields.io/badge/runtime-offline_by_default-c0392b?style=for-the-badge)](#privacy)
-[![Providers](https://img.shields.io/badge/providers-local_%2B_BYOK-1e8449?style=for-the-badge)](./docs/PROVIDERS.md)
-[![Containers](https://img.shields.io/badge/containers-Docker_%7C_Kiri_%7C_Podman-2496ED?style=for-the-badge)](./docs/DEPLOYMENT.md)
-[![UI](https://img.shields.io/badge/UI-Chambers-11161d?style=for-the-badge)](./docs/UX_REDESIGN.md)
+[![Runtime](https://img.badges.sh/badge?label=Runtime&message=Offline%20by%20default&color=a61b1b&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ALock&logoColor=ffffff&logoSize=14)](#privacy)
+[![Providers](https://img.badges.sh/badge?label=Providers&message=Local%20%2B%20BYOK&color=1e8449&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ACloud&logoColor=ffffff&logoSize=14)](./docs/PROVIDERS.md)
+[![Containers](https://img.badges.sh/badge?label=Containers&message=Docker%20%7C%20Kiri%20%7C%20Podman&color=1f66b5&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=docker&logoColor=ffffff&logoSize=14)](./docs/DEPLOYMENT.md)
+[![UI](https://img.badges.sh/badge?label=UI&message=Chambers&color=8a5d1f&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ALayoutDashboard&logoColor=ffffff&logoSize=14)](./docs/UX_REDESIGN.md)
 
-[![Tests](https://img.shields.io/badge/tests-1167_pytest_%C2%B7_135_vitest_%C2%B7_20_e2e-2f855a?style=for-the-badge)](./docs/VERIFICATION.md)
-[![Auth](https://img.shields.io/badge/auth-Argon2_%C2%B7_CSRF_%C2%B7_RBAC-6b4fbb?style=for-the-badge)](./docs/AUTH.md)
-[![Surfaces](https://img.shields.io/badge/surfaces-API_%C2%B7_CLI_%C2%B7_MCP_%C2%B7_Skill-9a6b24?style=for-the-badge)](./docs/SKILL.md)
+[![Tests](https://img.badges.sh/badge?label=Tests&message=1167%20pytest%20%C2%B7%20135%20Vitest%20%C2%B7%2020%20e2e&color=2f6f4e&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ABadgeCheck&logoColor=ffffff&logoSize=14)](./docs/VERIFICATION.md)
+[![Auth](https://img.badges.sh/badge?label=Auth&message=Argon2%20%C2%B7%20CSRF%20%C2%B7%20RBAC&color=5b3fa8&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3AShieldCheck&logoColor=ffffff&logoSize=14)](./docs/AUTH.md)
+[![Surfaces](https://img.badges.sh/badge?label=Surfaces&message=API%20%C2%B7%20CLI%20%C2%B7%20MCP%20%C2%B7%20Skill&color=8a5d1f&labelColor=11161d&labelTextColor=ffffff&messageTextColor=ffffff&style=flat&font=Space+Grotesk&fontWeight=600&logo=lucide%3ATerminal&logoColor=ffffff&logoSize=14)](./docs/SKILL.md)
 
 <br/>
 
