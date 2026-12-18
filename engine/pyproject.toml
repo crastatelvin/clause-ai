@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "clauseai"
-version = "2.0.2"
+version = "2.0.3"
 description = "Local-first contract risk analysis engine"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

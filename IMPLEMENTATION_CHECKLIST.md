@@ -1110,3 +1110,18 @@ make dev
    ENETUNREACH, uid 1000 non-root, live `verify.sh`, backup, and down passed.
    Fixed the read-only `/app/.local/logs` mount and Kiri build path found live.
    Docker/Podman live runs remain unrecorded (see final-gate line).
+
+---
+
+## Post-release (v2.0.3)
+
+- [x] **R12 — Release v2.0.3 with the live Kiri fixes**
+   Files: `VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`,
+   `web/package.json`, `tests/test_release.py`, golden snapshots,
+   `CHANGELOG.md`, `docs/VERIFICATION.md`, `.clauseai/state.json`,
+   checklist.
+   Do: ship the R11 container log-dir mount and Kiri build path, record the
+   post-R11 full gate, tag v2.0.3 without moving v2.0.0–v2.0.2.
+   Verify: full gate + offline-check + isolation + skill surfaces pass;
+   readyz reports 2.0.3/0002.
+   Commit: `R12: release v2.0.3 with the live Kiri container fixes`

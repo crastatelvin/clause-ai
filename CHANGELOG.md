@@ -3,6 +3,32 @@
 All notable changes to ClauseAI. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
+## [2.0.3] - 2026-12-18
+
+Follow-up to the first live Tier 2 run on Kiri 0.3.0. v2.0.2's container stack
+could start only after two runtime fixes; both are included here. Tier 1
+behaviour is unchanged.
+
+### Fixed
+
+- **Container log directory on a read-only rootfs**: Alembic calls
+  `paths.ensure()`, which creates `.local/logs`; the API image now creates
+  `/app/.local/logs` and compose bind-mounts `../data/logs` there for `api` and
+  `worker` (and `prepare_dirs` creates it).
+- **Kiri container builds**: Kiri 0.3.x Compose build cannot export BuildKit
+  images back to its daemon; `build.sh` and `up.sh` now use `kiri build` and
+  start Compose with `up -d --no-build` when the runtime is Kiri. Docker and
+  Podman keep the Compose build path.
+- **Live evidence**: documented the Kiri 0.3.0 run in `docs/VERIFICATION.md`
+  and `docs/CONTAINERS.md` (readyz 2.0.2/0002, loopback ports reachable from
+  the host on the internal network, API/worker egress `ENETUNREACH`, non-root
+  uid, live `verify.sh`, backup, and down).
+
+### Known limitations
+
+- Docker and Podman live runs are still unrecorded; both are verified through
+  the static contract, dry-run tests, and runtime-parity stubs.
+
 ## [2.0.2] - 2026-12-18
 
 Tier 1 behaviour is unchanged. This release closes the API egress/offline
@@ -155,3 +181,7 @@ unrecorded (see "Known limitations" under 2.0.1).
 v2.0.2 re-check: 1147 pytest, 128 Vitest, 18 Playwright, offline scan 37 URLs,
 the same isolation/offline/skill checks passed, and `readyz` reports 2.0.2 with
 migration `0002`. Tier 2 live runs remain unrecorded (R11).
+
+v2.0.3 re-check: 1149 pytest, 128 Vitest, 18 Playwright, offline scan 38 URLs,
+the same isolation/offline/skill checks passed, and `readyz` reports 2.0.3 with
+migration `0002`. The live Kiri 0.3.0 Tier 2 run is recorded under R11.

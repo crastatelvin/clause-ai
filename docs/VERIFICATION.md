@@ -433,3 +433,16 @@ Two defects were found and fixed during the live run:
 
 Docker and Podman live runs are still unrecorded; the matrix row stays
 "partially verified".
+
+## R12: v2.0.3 final gate
+
+| Check | Result |
+| --- | --- |
+| `./scripts/verify.sh --full` | **pass**; 1149 pytest in 7:11, 128 Vitest, 18 Playwright |
+| `make offline-check` | pass; 38 URLs, deliberate external call blocked |
+| `verify_isolation.sh` | pass |
+| `verify_skill_surfaces.py` | pass; `mismatched: []` |
+| `readyz` | `2.0.3`, migration `0002` |
+
+v2.0.3 carries the R11 live Kiri fixes (writable `/app/.local/logs` mount and
+the Kiri build path). v2.0.0, v2.0.1, and v2.0.2 tags are unchanged.
