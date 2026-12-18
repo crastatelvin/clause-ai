@@ -1164,3 +1164,15 @@ make dev
    Verify: provider adapter/API/worker tests, ruff, mypy, 131 Vitest, typecheck,
    production build, offline scan 60 approved URLs.
    Commit: `R14: add BYOK online provider management`
+
+
+- [x] **R15 — Collapsible desktop sidebar**
+   Files: `web/src/app/{AppShell,Sidebar}.tsx`, `web/src/styles/{shell,tokens}.css`,
+   `web/src/components/ui/Icon.tsx`, `web/src/app/AppShell.test.tsx`.
+   Do: add an accessible desktop collapse/expand control that shrinks the
+   Chambers rail to an icon rail, keeps labels available to screen readers and
+   tooltips, respects the mobile drawer breakpoint, animates the width
+   transition, and persists the preference in local storage.
+   Verify: typecheck, AppShell Vitest tests, full Vitest suite (133), build and
+   browser overflow checks.
+   Commit: `R15: add a collapsible desktop sidebar`

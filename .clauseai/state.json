@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R14",
+  "item": "R15",
   "status": "done",
-  "last_commit": "5a61283",
-  "updated_at": "2026-12-18T15:12:16Z",
+  "last_commit": "2c62482",
+  "updated_at": "2026-12-18T15:17:48Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -167,8 +167,9 @@
     "R11",
     "R12",
     "R13",
-    "R14"
+    "R14",
+    "R15"
   ],
   "blocked": [],
-  "notes": "BYOK online provider management: 23-preset catalogue, native Anthropic/Gemini adapters, OpenAI-compatible custom endpoints, encrypted keys at rest, explicit online consent with offline default restored, provider CRUD/routing/test APIs, runtime API/worker refresh, Settings Providers UI. Verification: 89 backend targeted tests, 131 Vitest, typecheck, build, offline scan 60 approved URLs."
+  "notes": "Collapsible desktop sidebar: accessible collapse/expand button, icon rail with sr-only labels and tooltips, persisted localStorage preference, mobile drawer unchanged. Verification: typecheck, 133 Vitest, AppShell collapse/persistence tests, ruff/mypy, offline scan."
 }

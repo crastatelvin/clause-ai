@@ -60,7 +60,28 @@ function click(element: Element | null) {
   });
 }
 
+const memoryStorage = new Map<string, string>();
+const storageStub: Storage = {
+  get length() {
+    return memoryStorage.size;
+  },
+  clear: () => memoryStorage.clear(),
+  getItem: (key) => memoryStorage.get(key) ?? null,
+  key: (index) => Array.from(memoryStorage.keys())[index] ?? null,
+  removeItem: (key) => {
+    memoryStorage.delete(key);
+  },
+  setItem: (key, value) => {
+    memoryStorage.set(key, value);
+  },
+};
+
 beforeEach(() => {
+  memoryStorage.clear();
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: storageStub,
+  });
   // The topbar readiness query must not hit the network in a unit test.
   vi.stubGlobal(
     'fetch',
@@ -93,11 +114,34 @@ describe('AppShell', () => {
 
   it('toggles the mobile drawer from the menu button', () => {
     const el = render();
-    const toggle = el.querySelector('button[aria-controls="app-sidebar"]');
+    const toggle = el.querySelector('button.app-topbar__menu');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     click(toggle);
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
     expect(el.querySelector('.app-shell__nav.is-open')).not.toBeNull();
+  });
+
+  it('collapses the desktop sidebar and remembers the preference', () => {
+    const el = render();
+    const shell = el.querySelector('.app-shell');
+    const toggle = el.querySelector('button.app-sidebar__collapse');
+    expect(shell?.classList.contains('app-shell--collapsed')).toBe(false);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+
+    click(toggle);
+    expect(shell?.classList.contains('app-shell--collapsed')).toBe(true);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle?.getAttribute('aria-label')).toBe('Expand sidebar');
+    expect(window.localStorage.getItem('clauseai:sidebar-collapsed')).toBe('true');
+  });
+
+  it('starts collapsed when the stored preference is set', () => {
+    window.localStorage.setItem('clauseai:sidebar-collapsed', 'true');
+    const el = render();
+    expect(el.querySelector('.app-shell')?.classList.contains('app-shell--collapsed')).toBe(true);
+    expect(el.querySelector('button.app-sidebar__collapse')?.getAttribute('aria-label')).toBe(
+      'Expand sidebar',
+    );
   });
 
   it('opens the command palette with Ctrl+K and closes on Escape', () => {

@@ -33,6 +33,9 @@
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  transition:
+    flex-basis var(--duration-slow) var(--ease-out),
+    width var(--duration-slow) var(--ease-out);
   background:
     radial-gradient(ellipse 80% 40% at 0% 0%, rgba(111, 201, 172, 0.09), transparent 65%),
     radial-gradient(ellipse 70% 35% at 100% 100%, rgba(216, 171, 98, 0.07), transparent 60%),
@@ -108,6 +111,33 @@
 .app-sidebar__close:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--nav-ink);
+}
+
+.app-sidebar__collapse {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  flex: none;
+  border: 1px solid var(--nav-border);
+  border-radius: var(--radius-md);
+  color: var(--nav-muted);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    border-color var(--duration-fast),
+    transform var(--duration-normal) var(--ease-spring);
+}
+
+.app-sidebar__collapse:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--nav-ink);
+}
+
+.app-sidebar__collapse:active {
+  transform: scale(0.92);
 }
 
 .app-sidebar__wordmark {
@@ -664,11 +694,80 @@
   color: var(--ink-faint);
 }
 
+/* ---------- Desktop collapsed rail ---------- */
+
+@media (min-width: 1025px) {
+  .app-shell--collapsed .app-shell__nav {
+    flex-basis: var(--sidebar-collapsed);
+    width: var(--sidebar-collapsed);
+  }
+
+  .app-shell--collapsed .app-sidebar {
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-2) var(--space-4);
+  }
+
+  .app-shell--collapsed .app-sidebar__brand {
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+  }
+
+  .app-shell--collapsed .app-sidebar__collapse {
+    margin-left: 0;
+  }
+
+  .app-shell--collapsed .app-sidebar__wordmark,
+  .app-shell--collapsed .app-sidebar__workspace > span:last-child,
+  .app-shell--collapsed .app-sidebar__section-label,
+  .app-shell--collapsed .app-sidebar__label,
+  .app-shell--collapsed .app-sidebar__privacy > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app-shell--collapsed .app-sidebar__workspace {
+    justify-content: center;
+    margin: 0;
+    padding: 0.32rem;
+  }
+
+  .app-shell--collapsed .app-sidebar__link {
+    justify-content: center;
+    padding: 0.55rem;
+  }
+
+  .app-shell--collapsed .app-sidebar__link.is-active::before {
+    top: 16%;
+    bottom: 16%;
+  }
+
+  .app-shell--collapsed .app-sidebar__foot {
+    padding: 0;
+  }
+
+  .app-shell--collapsed .app-sidebar__privacy {
+    justify-content: center;
+    padding: 0.55rem;
+  }
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1024px) {
   .app-sidebar__close {
     display: grid;
+  }
+
+  .app-sidebar__collapse {
+    display: none;
   }
 
   .app-topbar__menu {

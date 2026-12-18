@@ -64,6 +64,7 @@
 
   /* Layout */
   --sidebar-width: 264px;
+  --sidebar-collapsed: 78px;
   --topbar-height: 62px;
   --content-max: 1320px;
   --content-narrow: 920px;

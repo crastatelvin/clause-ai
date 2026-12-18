@@ -5,6 +5,9 @@ export interface SidebarProps {
   /** Called after a navigation click so a mobile drawer can close. */
   onNavigate?: () => void;
   id?: string;
+  /** Desktop rail state; ignored on narrow screens where the drawer is full width. */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 interface NavItem {
@@ -30,9 +33,18 @@ const SECONDARY_ITEMS: NavItem[] = [
  * Primary navigation. It is a plain list of links so it works without
  * JavaScript state, and `aria-current` marks the active page.
  */
-export function Sidebar({ onNavigate, id }: SidebarProps) {
+export function Sidebar({
+  onNavigate,
+  id,
+  collapsed = false,
+  onToggleCollapsed,
+}: SidebarProps) {
   return (
-    <nav className="app-sidebar" id={id} aria-label="Primary">
+    <nav
+      className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`}
+      id={id}
+      aria-label="Primary"
+    >
       <div className="app-sidebar__brand">
         <span className="app-sidebar__mark" aria-hidden="true">
           <span className="app-sidebar__mark-letter serif">C</span>
@@ -41,6 +53,19 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
           <span className="app-sidebar__name serif">ClauseAI</span>
           <span className="app-sidebar__tag mono">Chambers · local-first</span>
         </span>
+        {onToggleCollapsed ? (
+          <button
+            type="button"
+            className="app-sidebar__collapse"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            aria-controls={id ?? 'app-sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={onToggleCollapsed}
+          >
+            <Icon name={collapsed ? 'panel-left-open' : 'panel-left-close'} size={17} />
+          </button>
+        ) : null}
         <button
           type="button"
           className="app-sidebar__close"
@@ -51,7 +76,11 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
         </button>
       </div>
 
-      <div className="app-sidebar__workspace" aria-label="Workspace">
+      <div
+        className="app-sidebar__workspace"
+        aria-label="Workspace"
+        title={collapsed ? 'Private chambers' : undefined}
+      >
         <span className="app-sidebar__workspace-icon" aria-hidden="true">
           <Icon name="shield" size={15} />
         </span>
@@ -72,6 +101,7 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
                   `app-sidebar__link${isActive ? ' is-active' : ''}`
                 }
                 onClick={onNavigate}
+                title={collapsed ? `${item.label} — ${item.hint}` : undefined}
               >
                 <span className="app-sidebar__glyph" aria-hidden="true">
                   <Icon name={item.icon} size={18} />
@@ -97,6 +127,7 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
                   `app-sidebar__link${isActive ? ' is-active' : ''}`
                 }
                 onClick={onNavigate}
+                title={collapsed ? `${item.label} — ${item.hint}` : undefined}
               >
                 <span className="app-sidebar__glyph" aria-hidden="true">
                   <Icon name={item.icon} size={17} />
@@ -112,7 +143,10 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
       </div>
 
       <div className="app-sidebar__foot">
-        <div className="app-sidebar__privacy">
+        <div
+          className="app-sidebar__privacy"
+          title={collapsed ? 'Nothing leaves this machine' : undefined}
+        >
           <span className="app-sidebar__privacy-icon" aria-hidden="true">
             <Icon name="lock" size={14} />
           </span>

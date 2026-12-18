@@ -15,6 +15,9 @@ project uses semantic versioning.
   providers require explicit consent, switch the persisted offline override when
   approved, and store API keys encrypted at rest; keys are never returned by the
   API. Provider routing and connection tests take effect without a restart.
+- **Collapsible sidebar**: the desktop Chambers rail collapses to a narrow icon
+  rail with accessible labels/tooltips, a smooth width transition, mobile
+  drawer compatibility, and a persisted local-storage preference.
 
 ## [2.0.3] - 2026-12-18
 
