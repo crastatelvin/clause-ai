@@ -3,7 +3,38 @@
 All notable changes to ClauseAI. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
-## [2.0.1] - 2026-12-15
+## [2.0.2] - 2026-12-18
+
+Tier 1 behaviour is unchanged. This release closes the API egress/offline
+contradiction in the container topology and corrects the remaining deployment
+documentation.
+
+### Fixed
+
+- **Internal-only container networking**: dropped the `edge` bridge. `api`,
+  `web`, `worker`, and `ollama` now all attach only to `backend`
+  (`internal: true`) while `api` and `web` keep their `127.0.0.1` published
+  ports. `CLAUSE_OFFLINE: "0"` is allowed only on services whose networks are
+  all internal.
+- **Static contract**: `scripts/container/validate.py` requires every service
+  to have at least one network and every attached network to have
+  `internal: true`; mutation tests fail when an `edge` network is added.
+- **Installer**: `install_runtime.sh` no longer executes a literal placeholder
+  Kiri package path. It prints the vendor download instruction for the detected
+  package manager, exits 0 on `--execute` without `--package`, and installs a
+  downloaded package only with an existing `--package PATH`.
+- **Deployment docs**: corrected `CLAUSE_CONFIG_DIR` (read), `healthz` and
+  `readyz` payloads, rule-pack location, bind-mounted model directory,
+  container UID/GID, host-provider variant limitations, and the runtime matrix
+  wording.
+
+### Known limitations
+
+- No live container run is recorded: the release host still has no runtime and
+  the sanctioned Podman install failed on a stale package mirror. Static
+  contract, dry-run, and runtime-parity tests cover what can run here.
+
+## [2.0.1] - 2026-12-16
 
 v2.0.0 shipped with a non-functional container path: the API entrypoint pointed
 uvicorn at a module-level `app` that does not exist, and the compose
@@ -120,3 +151,7 @@ v2.0.1 re-check: 1144 pytest, 128 Vitest, 18 Playwright, offline scan 37 URLs,
 `make offline-check`, `verify_isolation.sh`, and `verify_skill_surfaces.py`
 passed; `readyz` reports 2.0.1 with migration `0002`. Tier 2 live runs remain
 unrecorded (see "Known limitations" under 2.0.1).
+
+v2.0.2 re-check: 1147 pytest, 128 Vitest, 18 Playwright, offline scan 37 URLs,
+the same isolation/offline/skill checks passed, and `readyz` reports 2.0.2 with
+migration `0002`. Tier 2 live runs remain unrecorded (R11).

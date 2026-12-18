@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R9",
+  "item": "R10",
   "status": "done",
-  "last_commit": "b89fa87",
-  "updated_at": "2026-12-18T11:09:46Z",
+  "last_commit": "c4691aa",
+  "updated_at": "2026-12-18T11:21:46Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -161,8 +161,11 @@
     "R6",
     "R7",
     "R8",
-    "R9"
+    "R9",
+    "R10"
   ],
-  "blocked": [],
-  "notes": "Corrected docs/DEPLOYMENT: CLAUSE_CONFIG_DIR is read (CLAUSE_DATA_DIR only ignored); healthz returns status/version only and models/providers are separate probes; readyz is ready/not_ready only; config/ holds app.yaml+models.yaml and rules live in engine/clauseai/rules; model weights are a bind mount not a named volume; container UID is invoking host uid/gid; host-provider variant documents the internal-only incompatibility and removes depends_on; matrix wording mentions blocked Podman install; section 4 excerpt updated for R8 internal-only network. Fast gate 1145 pytest."
+  "blocked": [
+    "R5"
+  ],
+  "notes": "Released v2.0.2 without moving v2.0.0/v2.0.1: install_runtime no longer executes the Kiri placeholder (prints download instructions, supports --package PATH), version aligned across VERSION/pyproject/__version__/web/tests, goldens at 2.0.2, changelog adds v2.0.2 and fixes 2.0.1 to 2026-12-16, blocked records R5. Full gate pass (1147 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.2/0002. R11 left unchecked (no runtime)."
 }

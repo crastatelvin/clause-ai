@@ -144,3 +144,34 @@ def test_matrix_is_recorded_in_the_deployment_docs() -> None:
     for runtime in ("Docker", "Kiri", "Podman"):
         assert runtime in docs
     assert "matrix" in docs.lower()
+
+
+def test_kiri_execute_without_package_prints_instructions_and_exits_zero() -> None:
+    result = _run(
+        [str(SCRIPTS / "install_runtime.sh"), "--runtime", "kiri", "--execute"],
+        with_runtime=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "runkiri.com/download" in result.stdout
+    assert "no download or install was executed" in result.stdout
+    assert "install with:" in result.stdout
+    assert "<version>" in result.stdout
+    assert "kiri_<version>" not in result.stdout
+
+
+def test_kiri_package_mode_requires_an_existing_file(tmp_path: Path) -> None:
+    result = _run(
+        [
+            str(SCRIPTS / "install_runtime.sh"),
+            "--runtime",
+            "kiri",
+            "--package",
+            str(tmp_path / "missing.deb"),
+            "--execute",
+        ],
+        with_runtime=False,
+    )
+
+    assert result.returncode == 2
+    assert "package not found" in result.stderr

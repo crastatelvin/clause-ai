@@ -1086,7 +1086,7 @@ make dev
    Verify: docs match engine and compose files.
    Commit: `R9: correct remaining deployment claims`
 
-- [ ] **R10 — Script fix, bookkeeping, tag v2.0.2**
+- [x] **R10 — Script fix, bookkeeping, tag v2.0.2**
    Files: `scripts/container/install_runtime.sh`, tests, `CHANGELOG.md`,
    `VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`,
    `web/package.json`, `tests/test_release.py`, golden snapshots,
@@ -1103,3 +1103,6 @@ make dev
    unchecked with the existing blocked record.
    Verify: live output recorded, or unchanged honest blocker.
    Commit: none unless live run happens
+   Status: **unchecked** — no runtime installed; the sanctioned Podman install
+   still fails on the stale package mirror (192 pending updates, HTTP 404). See
+   `docs/VERIFICATION.md` "R5".

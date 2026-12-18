@@ -381,3 +381,18 @@ including entrypoint and compose-settings checks) and the dry-run/parity tests.
 v2.0.0 remains untouched; v2.0.1 carries the container fixes (R1–R4), the
 documentation reconciliation (R6), and the honest record of the blocked live
 Tier 2 run (R5).
+
+## R10: v2.0.2 final gate
+
+| Check | Result |
+| --- | --- |
+| `./scripts/verify.sh --full` | **pass**; 1147 pytest in 8:11, 128 Vitest, 18 Playwright |
+| `make offline-check` | pass; 37 URLs, deliberate external call blocked |
+| `verify_isolation.sh` | pass |
+| `verify_skill_surfaces.py` | pass; `mismatched: []` |
+| `readyz` | `2.0.2`, migration `0002` |
+
+R8 moved `api` and `web` onto the internal `backend` network only (no `edge`);
+R9 corrected the remaining deployment claims. R11 (live Tier 2) remains
+unexecuted: no container runtime exists on this host and the sanctioned Podman
+install still fails on a stale mirror.
