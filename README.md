@@ -4,12 +4,18 @@
 
 ### Local-first contract risk analysis — your documents stay on your machine
 
-[![Version](https://img.shields.io/badge/version-2.0.3-145c49?style=for-the-badge)](./CHANGELOG.md)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Release](https://img.shields.io/badge/release-2.0.3-145c49?style=for-the-badge)](./CHANGELOG.md)
+[![Python](https://img.shields.io/badge/Python-3.12_%7C_3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.165.0-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Pydantic](https://img.shields.io/badge/Pydantic-2.14.4-E92063?style=for-the-badge)](https://docs.pydantic.dev/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.1.10-D71F00?style=for-the-badge)](https://www.sqlalchemy.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+
+[![React](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7.3.8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![Node](https://img.shields.io/badge/Node-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.65.1-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
 
 [![Runtime](https://img.shields.io/badge/runtime-offline_by_default-c0392b?style=for-the-badge)](#privacy)
 [![Providers](https://img.shields.io/badge/providers-local_%2B_BYOK-1e8449?style=for-the-badge)](./docs/PROVIDERS.md)
@@ -34,8 +40,26 @@
 
 ---
 
+## Screenshots
+
+Captured from the local v2.0.3 stack with the Chambers interface
+(light and dark, desktop and mobile).
+
+| | |
+|---|---|
+| ![Library](./docs/screenshots/library.png) | ![Upload contract](./docs/screenshots/upload.png) |
+| ![Analysis overview](./docs/screenshots/analysis-overview.png) | ![Findings](./docs/screenshots/findings.png) |
+| ![Document viewer](./docs/screenshots/document-viewer.png) | ![Grounded chat](./docs/screenshots/chat-panel.png) |
+| ![Compare versions](./docs/screenshots/compare.png) | ![Account and sessions](./docs/screenshots/account.png) |
+| ![Provider settings](./docs/screenshots/providers.png) | ![Add BYOK provider dialog](./docs/screenshots/provider-dialog.png) |
+| ![Sign in](./docs/screenshots/login.png) | ![Dark mode](./docs/screenshots/dark-mode.png) |
+| ![Collapsible sidebar](./docs/screenshots/sidebar-collapsed.png) | ![Mobile library](./docs/screenshots/mobile.png) |
+
+---
+
 ## Contents
 
+- [Screenshots](#screenshots)
 - [What's new](#whats-new)
 - [What it does](#what-it-does)
 - [Quick start](#quick-start)
@@ -43,7 +67,6 @@
 - [Privacy](#privacy)
 - [Providers and BYOK](#providers-and-byok)
 - [Web workspace](#web-workspace)
-- [Screenshots](#screenshots)
 - [Surfaces](#surfaces)
 - [Security and verification](#security-and-verification)
 - [Troubleshooting](#troubleshooting)
@@ -284,21 +307,6 @@ Routing: `/library`, `/upload`, `/analysis/:id/:tab`, `/compare`, `/settings`,
 an in-app 404. Motion is CSS-only and disabled under
 `prefers-reduced-motion: reduce`; focus rings, labels, roles, and contrast are
 verified with axe in both themes.
-
-## Screenshots
-
-Captured from the local v2.0.3 stack with the Chambers interface
-(light and dark, desktop and mobile).
-
-| | |
-|---|---|
-| ![Library](./docs/screenshots/library.png) | ![Upload contract](./docs/screenshots/upload.png) |
-| ![Analysis overview](./docs/screenshots/analysis-overview.png) | ![Findings](./docs/screenshots/findings.png) |
-| ![Document viewer](./docs/screenshots/document-viewer.png) | ![Grounded chat](./docs/screenshots/chat-panel.png) |
-| ![Compare versions](./docs/screenshots/compare.png) | ![Account and sessions](./docs/screenshots/account.png) |
-| ![Provider settings](./docs/screenshots/providers.png) | ![Add BYOK provider dialog](./docs/screenshots/provider-dialog.png) |
-| ![Sign in](./docs/screenshots/login.png) | ![Dark mode](./docs/screenshots/dark-mode.png) |
-| ![Collapsible sidebar](./docs/screenshots/sidebar-collapsed.png) | ![Mobile library](./docs/screenshots/mobile.png) |
 
 ## Surfaces
 
