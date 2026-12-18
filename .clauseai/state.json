@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R13",
+  "item": "R14",
   "status": "done",
-  "last_commit": "183bd01",
-  "updated_at": "2026-12-18T13:58:21Z",
+  "last_commit": "5a61283",
+  "updated_at": "2026-12-18T15:12:16Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -166,8 +166,9 @@
     "R5",
     "R11",
     "R12",
-    "R13"
+    "R13",
+    "R14"
   ],
   "blocked": [],
-  "notes": "Chambers UI/UX redesign: new theme/tokens/motion, SVG icon set, restyled shell/auth/onboarding/library/upload/analysis/compare/settings/account/dev-ui; CSS-only micro-animations with reduced-motion support; no new runtime deps. Verification: typecheck/build pass, 128 Vitest, 18 Playwright e2e, axe light/dark clean, desktop/mobile screenshots reviewed. Plan and verification notes in docs/UX_REDESIGN.md."
+  "notes": "BYOK online provider management: 23-preset catalogue, native Anthropic/Gemini adapters, OpenAI-compatible custom endpoints, encrypted keys at rest, explicit online consent with offline default restored, provider CRUD/routing/test APIs, runtime API/worker refresh, Settings Providers UI. Verification: 89 backend targeted tests, 131 Vitest, typecheck, build, offline scan 60 approved URLs."
 }

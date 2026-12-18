@@ -37,9 +37,16 @@ class OpenAICompatProvider:
             raise ValueError("OpenAICompatProvider requires base_url")
         self.base_url = config.base_url
         self._api_key = config.api_key
+        self._api_key_header = config.api_key_header
+        self._api_version = config.api_version
         self._client = client or make_client(self.base_url, timeout_s=300.0)
+        if self._api_version:
+            self._client.params = {"api-version": self._api_version}
         if self._api_key:
-            self._client.headers["authorization"] = f"Bearer {self._api_key}"
+            if self._api_key_header:
+                self._client.headers[self._api_key_header] = self._api_key
+            else:
+                self._client.headers["authorization"] = f"Bearer {self._api_key}"
         self._dimension_cache: dict[str, int] = {}
 
     # -- internals -----------------------------------------------------------
@@ -80,6 +87,16 @@ class OpenAICompatProvider:
                 response = self._client.post(
                     "/chat/completions",
                     json=self._chat_body(req, stream=stream, schema=False),
+                    timeout=self._timeout(req),
+                )
+        if response.status_code == 400 and "max_tokens" in response.text.lower():
+            # Newer OpenAI reasoning models require max_completion_tokens.
+            body = self._chat_body(req, stream=stream, schema=False)
+            body["max_completion_tokens"] = body.pop("max_tokens")
+            with translate_transport_errors():
+                response = self._client.post(
+                    "/chat/completions",
+                    json=body,
                     timeout=self._timeout(req),
                 )
         return response

@@ -73,12 +73,26 @@ def readyz(settings: SettingsDep, database: DatabaseDep) -> ReadinessOut | JSONR
 
 
 @router.get("/health/providers")
-def provider_health() -> dict[str, object]:
-    """Report configuration-level provider health without network calls."""
+def provider_health(settings: SettingsDep) -> dict[str, object]:
+    """Report configuration-level provider status without network calls."""
+    providers = [
+        {
+            "id": name,
+            "type": config.type,
+            "base_url": config.base_url,
+            "enabled": config.enabled,
+        }
+        for name, config in settings.models.providers.items()
+    ]
     return {
         "status": "ok",
-        "note": "provider probing is available through /api/v1/models",
-        "offline": True,
+        "offline": settings.offline,
+        "providers": providers,
+        "tasks": {
+            name: {"provider": task.provider, "model": task.model}
+            for name, task in settings.models.tasks.items()
+        },
+        "note": "network probes are available through /api/v1/providers/{id}/test",
     }
 
 

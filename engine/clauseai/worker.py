@@ -41,6 +41,7 @@ from .services.export import (
     normalise_format,
 )
 from .services.indexing import index_report
+from .services.provider_settings import effective_settings
 from .storage import BlobStore, Database, DocumentRepository
 from .storage.crypto import blob_key_for
 from .storage.jobs import JobQueue, JobRecord
@@ -123,12 +124,15 @@ class Worker:
     ) -> None:
         self.database = database
         self.settings = settings
+        self._base_settings = settings
         self.queue = JobQueue(database)
         self.blobs = BlobStore(settings.paths.blob_dir, key=blob_key_for(settings))
         self.lease_seconds = lease_seconds
         self.heartbeat_seconds = heartbeat_seconds
         self.poll_seconds = poll_seconds
         self._router = router
+        self._router_injected = router is not None
+        self._models_signature: str | None = None
         self._embeddings: EmbeddingPipeline | None = None
         self._handlers: dict[str, Handler] = {
             "analyze": self._handle_analyze,
@@ -139,7 +143,28 @@ class Worker:
             self._handlers.update(handlers)
 
     # -- router ---------------------------------------------------------
+    def _refresh_runtime(self) -> None:
+        """Pick up provider/routing changes saved while the worker is running."""
+        if self._router_injected:
+            return
+        try:
+            effective = effective_settings(self._base_settings, self.database)
+        except Exception as exc:  # noqa: BLE001 - keep working with last valid config
+            LOGGER.warning("runtime settings refresh failed: %s", exc)
+            return
+        signature = effective.models.model_dump_json() + f"|offline={effective.offline}"
+        self.settings = effective
+        if self._router is not None and signature == self._models_signature:
+            return
+        old = self._router
+        self._router = LLMRouter(effective.models)
+        self._embeddings = None
+        self._models_signature = signature
+        if old is not None:
+            old.close()
+
     def _get_router(self) -> LLMRouter:
+        self._refresh_runtime()
         if self._router is None:
             self._router = LLMRouter(self.settings.models)
         return self._router
@@ -189,6 +214,7 @@ class Worker:
 
     # -- execution ------------------------------------------------------
     def _execute(self, job: JobRecord) -> None:
+        self._refresh_runtime()
         context = JobContext(
             queue=self.queue,
             job=job,

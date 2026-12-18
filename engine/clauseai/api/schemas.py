@@ -423,6 +423,106 @@ class DeleteAllIn(BaseModel):
     confirmation: str = ""
 
 
+class ProviderPresetOut(BaseModel):
+    id: str
+    label: str
+    type: str
+    base_url: str
+    description: str
+    local: bool
+    requires_key: bool
+    requires_base_url: bool
+    api_version: str | None = None
+    api_key_header: str | None = None
+    embedding_supported: bool
+    task_models: dict[str, str]
+    model_hints: dict[str, list[str]]
+
+
+class ProviderOut(BaseModel):
+    id: str
+    label: str
+    type: str
+    base_url: str
+    enabled: bool
+    local: bool
+    preset: str | None = None
+    source: str
+    removable: bool
+    has_api_key: bool
+    api_key_hint: str | None = None
+    api_version: str | None = None
+    api_key_header: str | None = None
+    capabilities: list[str]
+    requires_key: bool
+    embedding_supported: bool
+    model_hints: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class ProviderTaskOut(BaseModel):
+    provider: str
+    model: str
+    temperature: float = 0.2
+    max_tokens: int = 1200
+    context: int = 8192
+    timeout_s: float = 120.0
+    dimensions: int | None = None
+    batch_size: int = 32
+
+
+class ProviderPage(BaseModel):
+    presets: list[ProviderPresetOut]
+    providers: list[ProviderOut]
+    tasks: dict[str, ProviderTaskOut]
+    offline: bool
+    online_active: list[str] = Field(default_factory=list)
+    can_restore_offline: bool = False
+    updated_at: str | None = None
+
+
+class ProviderCreateIn(BaseModel):
+    preset: str
+    provider_id: str | None = None
+    label: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+    api_version: str | None = None
+    api_key_header: str | None = None
+    enabled: bool = True
+    allow_online: bool = False
+
+
+class ProviderUpdateIn(BaseModel):
+    label: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+    clear_api_key: bool = False
+    api_version: str | None = None
+    api_key_header: str | None = None
+    enabled: bool | None = None
+    allow_online: bool = False
+
+
+class ProviderTestOut(BaseModel):
+    ok: bool
+    provider: str
+    version: str | None = None
+    models: list[str]
+    model_count: int
+    error: str | None = None
+    duration_ms: int
+
+
+class ProviderRoutingTaskIn(BaseModel):
+    provider: str
+    model: str
+
+
+class ProviderRoutingIn(BaseModel):
+    tasks: dict[str, ProviderRoutingTaskIn]
+    allow_online: bool = False
+
+
 __all__ = [
     "AnalysisAccepted",
     "AnalysisCreate",
@@ -452,6 +552,15 @@ __all__ = [
     "OnboardingStepOut",
     "PasswordChangeIn",
     "ProfileUpdate",
+    "ProviderCreateIn",
+    "ProviderOut",
+    "ProviderPage",
+    "ProviderPresetOut",
+    "ProviderRoutingIn",
+    "ProviderRoutingTaskIn",
+    "ProviderTaskOut",
+    "ProviderTestOut",
+    "ProviderUpdateIn",
     "RegisterIn",
     "ReadinessCheck",
     "ReadinessOut",

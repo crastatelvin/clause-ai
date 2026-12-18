@@ -3,6 +3,19 @@
 All notable changes to ClauseAI. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- **BYOK online providers**: Settings → Providers (and `/api/v1/providers`) now
+  supports local runtimes, native Anthropic and Gemini adapters, and
+  OpenAI-compatible presets for OpenAI, Azure OpenAI, OpenRouter, Groq, Mistral,
+  DeepSeek, xAI, Together, Fireworks, Perplexity, Cohere, Cerebras, Moonshot,
+  Qwen, Zhipu, MiniMax, Nebius, SambaNova, plus a custom endpoint. Online
+  providers require explicit consent, switch the persisted offline override when
+  approved, and store API keys encrypted at rest; keys are never returned by the
+  API. Provider routing and connection tests take effect without a restart.
+
 ## [2.0.3] - 2026-12-18
 
 Follow-up to the first live Tier 2 run on Kiri 0.3.0. v2.0.2's container stack

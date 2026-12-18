@@ -25,7 +25,10 @@ export type IconName =
   | 'refresh'
   | 'trash'
   | 'lock'
-  | 'clock';
+  | 'clock'
+  | 'key'
+  | 'cloud'
+  | 'plug';
 
 const PATHS: Record<IconName, string[]> = {
   plus: ['M12 5v14', 'M5 12h14'],
@@ -66,6 +69,9 @@ const PATHS: Record<IconName, string[]> = {
   trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v5', 'M14 11v5'],
   lock: ['M6 10h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Z', 'M8 10V7a4 4 0 0 1 8 0v3'],
   clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 7v5l3 2'],
+  key: ['M21 2 15 8', 'M18 5l3 3', 'M10.5 13.5a5 5 0 1 1-7-7 5 5 0 0 1 7 7Z', 'm10.5 13.5 4.5 4.5'],
+  cloud: ['M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 7.9Z'],
+  plug: ['M9 2v6', 'M15 2v6', 'M6 8h12v4a6 6 0 0 1-12 0Z', 'M12 18v4'],
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {

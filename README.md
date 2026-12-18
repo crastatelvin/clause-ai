@@ -130,9 +130,13 @@ separate. Chat adds ~20–45 s per answer on the 7B CPU model.
 
 ## Privacy
 
-- **No cloud calls at runtime.** Providers are loopback Ollama/llama.cpp or an
-  in-process mock. `scripts/isolated/offline_scan.sh` fails the build on a
-  non-loopback URL in runtime code.
+- **Local and offline by default.** Providers default to loopback
+  Ollama/llama.cpp or an in-process mock, and offline mode blocks non-loopback
+  endpoints. Optional bring-your-own-key online providers (OpenAI, Anthropic,
+  Gemini, OpenRouter, and more) are administrator-configured, require explicit
+  online consent per provider, and store keys encrypted at rest — see
+  [`docs/PROVIDERS.md`](docs/PROVIDERS.md). `scripts/isolated/offline_scan.sh`
+  still fails on non-loopback URLs outside the approved preset catalogue.
 - **No telemetry, analytics, or CDN.** Fonts are bundled `@fontsource` files;
   the UI loads only same-origin assets.
 - **Documents stay in `data/`.** Blobs are content-addressed and can be

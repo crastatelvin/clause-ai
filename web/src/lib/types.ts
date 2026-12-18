@@ -557,6 +557,104 @@ export interface SmokeResult {
   use_llm: boolean;
 }
 
+
+// --- providers (BYOK) ------------------------------------------------------
+
+export interface ProviderPreset {
+  id: string;
+  label: string;
+  type: string;
+  base_url: string;
+  description: string;
+  local: boolean;
+  requires_key: boolean;
+  requires_base_url: boolean;
+  api_version: string | null;
+  api_key_header: string | null;
+  embedding_supported: boolean;
+  task_models: Record<string, string>;
+  model_hints: Record<string, string[]>;
+}
+
+export interface ProviderInfo {
+  id: string;
+  label: string;
+  type: string;
+  base_url: string;
+  enabled: boolean;
+  local: boolean;
+  preset: string | null;
+  source: string;
+  removable: boolean;
+  has_api_key: boolean;
+  api_key_hint: string | null;
+  api_version: string | null;
+  api_key_header: string | null;
+  capabilities: string[];
+  requires_key: boolean;
+  embedding_supported: boolean;
+  model_hints: Record<string, string[]>;
+}
+
+export interface ProviderTask {
+  provider: string;
+  model: string;
+  temperature?: number;
+  max_tokens?: number;
+  context?: number;
+  timeout_s?: number;
+  dimensions?: number | null;
+  batch_size?: number;
+}
+
+export interface ProviderPage {
+  presets: ProviderPreset[];
+  providers: ProviderInfo[];
+  tasks: Record<string, ProviderTask>;
+  offline: boolean;
+  online_active: string[];
+  can_restore_offline: boolean;
+  updated_at: string | null;
+}
+
+export interface ProviderCreateInput {
+  preset: string;
+  provider_id?: string;
+  label?: string;
+  base_url?: string;
+  api_key?: string;
+  api_version?: string;
+  api_key_header?: string;
+  enabled?: boolean;
+  allow_online?: boolean;
+}
+
+export interface ProviderUpdateInput {
+  label?: string;
+  base_url?: string;
+  api_key?: string;
+  clear_api_key?: boolean;
+  api_version?: string;
+  api_key_header?: string;
+  enabled?: boolean;
+  allow_online?: boolean;
+}
+
+export interface ProviderTestResult {
+  ok: boolean;
+  provider: string;
+  version: string | null;
+  models: string[];
+  model_count: number;
+  error: string | null;
+  duration_ms: number;
+}
+
+export interface ProviderRoutingInput {
+  tasks: Record<string, { provider: string; model: string }>;
+  allow_online?: boolean;
+}
+
 // --- backups ---------------------------------------------------------------
 
 export interface BackupInfo {

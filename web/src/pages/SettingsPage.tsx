@@ -10,6 +10,7 @@ import {
   Tabs,
 } from '../components/ui';
 import { Icon } from '../components/ui/Icon';
+import ProvidersPanel from '../features/settings/ProvidersPanel';
 import { useTheme } from '../app/ThemeProvider';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
@@ -30,10 +31,11 @@ import {
 } from '../features/settings/hooks';
 import type { Depth } from '../lib/types';
 
-type PanelId = 'engine' | 'defaults' | 'rules' | 'data' | 'appearance' | 'about';
+type PanelId = 'engine' | 'providers' | 'defaults' | 'rules' | 'data' | 'appearance' | 'about';
 
 const PANELS = [
   { id: 'engine', label: 'Engine' },
+  { id: 'providers', label: 'Providers' },
   { id: 'defaults', label: 'Defaults' },
   { id: 'rules', label: 'Rules' },
   { id: 'data', label: 'Data' },
@@ -173,8 +175,8 @@ function EnginePanel() {
             </dl>
           )}
           <p className="field__hint" style={{ marginTop: 'var(--space-3)' }}>
-            Model downloads and changes run from the onboarding wizard so the
-            install stays reproducible.
+            Add local runtimes and bring-your-own-key online providers in the Providers
+            tab. API keys are encrypted at rest and never displayed again.
           </p>
         </CardBody>
       </Card>
@@ -598,6 +600,8 @@ export default function SettingsPage() {
 
   const content = useMemo(() => {
     switch (panel) {
+      case 'providers':
+        return <ProvidersPanel />;
       case 'defaults':
         return <DefaultsPanel />;
       case 'rules':
@@ -623,7 +627,7 @@ export default function SettingsPage() {
             Configuration
           </h1>
           <p className="page-header__subtitle">
-            Runtime, defaults, rule packs, backups, and appearance.
+            Runtime, providers, defaults, rule packs, backups, and appearance.
           </p>
         </div>
         <span className="page-header__pill">

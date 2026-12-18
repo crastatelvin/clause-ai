@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, field
 
 from ..config import ConfigError, ModelsConfig, TaskConfig
@@ -219,10 +220,16 @@ class LLMRouter:
         return statuses
 
     def close(self) -> None:
-        for provider in {**self.providers, **self.embedders}.values():
+        """Close provider HTTP clients when the runtime config is replaced."""
+        seen: set[int] = set()
+        for provider in (*self.providers.values(), *self.embedders.values()):
+            if id(provider) in seen:
+                continue
+            seen.add(id(provider))
             close = getattr(provider, "close", None)
             if callable(close):
-                close()
+                with suppress(Exception):
+                    close()
 
     # -- internals -----------------------------------------------------------
 

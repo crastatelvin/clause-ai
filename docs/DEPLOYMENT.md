@@ -405,7 +405,7 @@ The API only trusts `X-Forwarded-*` when `CLAUSE_TRUST_PROXY=1`. Cookies get
 |---|---|---|
 | web | `GET /` | unprivileged nginx serves the SPA |
 | api | `GET /api/v1/healthz` | returns only `{status, version}`; process up |
-| api | `GET /api/v1/readyz` | returns only `ready` or `not_ready`; DB reachable, migrations applied, data dirs writable. Provider state is not part of readiness; probe `/api/v1/models` and `/api/v1/health/providers`. |
+| api | `GET /api/v1/readyz` | returns only `ready` or `not_ready`; DB reachable, migrations applied, data dirs writable. Provider state is not part of readiness; inspect `/api/v1/providers` and `/api/v1/health/providers` (network probes use `/api/v1/providers/{id}/test`). |
 | ollama | `ollama list` | daemon up (port 11435 inside `backend`) |
 
 Startup order is enforced by `depends_on: condition: service_healthy`. The API

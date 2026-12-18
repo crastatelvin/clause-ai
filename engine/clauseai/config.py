@@ -27,6 +27,7 @@ from .errors import ConfigError
 AccessMode = Literal["loopback", "local", "lan"]
 RegistrationPolicy = Literal["bootstrap", "invite", "open", "closed"]
 Depth = Literal["fast", "balanced", "deep"]
+ProviderType = Literal["ollama", "openai_compat", "anthropic", "gemini", "mock"]
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
 LOOPBACK_NAMES = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0", "[::1]"})
@@ -246,16 +247,51 @@ class AppConfig(BaseModel):
 
 
 class ProviderConfig(BaseModel):
+    """One configured model provider.
+
+    ``api_key`` is a secret: it is never returned by the API or written to
+    public config dumps. Online providers are inert while ``app.offline`` is
+    true because :func:`SettingsLoader._validate` rejects non-loopback URLs.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
-    type: Literal["ollama", "openai_compat", "mock"]
+    type: ProviderType
     base_url: str | None = None
     enabled: bool = True
     api_key: str | None = None
+    api_key_header: str | None = None
+    api_version: str | None = None
+    label: str | None = None
+    preset: str | None = None
+
+    @field_validator("api_key_header")
+    @classmethod
+    def _header_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned or len(cleaned) > 64:
+            raise ValueError("api_key_header must be a non-empty header name")
+        allowed = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-")
+        if any(char not in allowed for char in cleaned):
+            raise ValueError("api_key_header contains invalid characters")
+        return cleaned
+
+    @field_validator("base_url")
+    @classmethod
+    def _http_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("provider base_url must be an http(s) URL")
+        return cleaned
 
     @model_validator(mode="after")
     def _base_url_required(self) -> ProviderConfig:
-        if self.type in {"ollama", "openai_compat"} and not self.base_url:
+        if self.type != "mock" and not self.base_url:
             raise ValueError(f"provider type {self.type} requires base_url")
         return self
 
@@ -417,6 +453,11 @@ class Settings(BaseModel):
         return payload
 
 
+def validate_settings(settings: Settings) -> None:
+    """Validate cross-section invariants on a fully resolved Settings object."""
+    SettingsLoader(settings.root)._validate(settings)
+
+
 class SettingsLoader:
     """Loads and validates configuration from files, env, and overrides."""
 
@@ -448,7 +489,7 @@ class SettingsLoader:
             raise ConfigError(str(exc)) from exc
 
         settings = Settings(root=self.root, app=app, models=models)
-        self._validate(settings)
+        validate_settings(settings)
         return settings
 
     # -- env -----------------------------------------------------------------
@@ -561,6 +602,7 @@ __all__ = [
     "ConfigError",
     "ModelsConfig",
     "ProviderConfig",
+    "ProviderType",
     "ResolvedPaths",
     "Settings",
     "SettingsLoader",
@@ -568,4 +610,5 @@ __all__ = [
     "deep_merge",
     "find_root",
     "load_settings",
+    "validate_settings",
 ]

@@ -44,6 +44,7 @@ export const queryKeys = {
   jobs: (params: Record<string, unknown> = {}) => ['jobs', params] as const,
   job: (id: string) => ['job', id] as const,
   settings: ['settings'] as const,
+  providers: ['providers'] as const,
   rules: ['rules'] as const,
   audit: (params: Record<string, unknown> = {}) => ['audit', params] as const,
   users: ['users'] as const,

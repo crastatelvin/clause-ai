@@ -15,6 +15,7 @@ from .. import __version__
 from ..config import Settings, load_settings
 from ..llm.router import LLMRouter
 from ..security.bootstrap import BOOTSTRAP_FILENAME, ensure_bootstrap_token
+from ..services.provider_settings import effective_settings
 from ..storage import BlobStore, Database
 from ..storage.crypto import blob_key_for
 from ..storage.jobs import JobQueue
@@ -34,6 +35,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.owns_database = owns_database
     app.state.queue = JobQueue(database)
     app.state.blobs = BlobStore(settings.paths.blob_dir, key=blob_key_for(settings))
+    base_settings: Settings = getattr(app.state, "base_settings", settings)
+    try:
+        settings = effective_settings(base_settings, database)
+        app.state.settings = settings
+    except Exception as exc:  # noqa: BLE001 - keep serving if overrides are corrupt
+        LOGGER.warning("stored runtime settings could not be applied: %s", exc)
     if app.state.router is None:
         app.state.router = LLMRouter(settings.models)
     _enforce_lan_guard(settings, database)
@@ -42,6 +49,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        router = app.state.router
+        if router is not None and not getattr(app.state, "router_injected", False):
+            close = getattr(router, "close", None)
+            if callable(close):
+                close()
         if owns_database:
             database.dispose()
         app.state.queue = None
@@ -113,10 +125,12 @@ def create_app(
         redoc_url=None,
     )
     app.state.settings = resolved
+    app.state.base_settings = resolved
     app.state.database = database
     app.state.queue = None
     app.state.blobs = None
     app.state.router = router
+    app.state.router_injected = router is not None
     app.state.owns_database = False
 
     app.add_middleware(
@@ -163,6 +177,7 @@ def _register_routers(app: FastAPI) -> None:
         health,
         jobs,
         onboarding,
+        providers,
         rules,
         settings,
         users,
@@ -175,6 +190,7 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(users.router, prefix="/api/v1")
     app.include_router(settings.router, prefix="/api/v1")
+    app.include_router(providers.router, prefix="/api/v1")
     app.include_router(rules.router, prefix="/api/v1")
     app.include_router(audit.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")

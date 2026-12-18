@@ -1143,3 +1143,24 @@ make dev
    Verify: typecheck, build, 128 Vitest, 18 Playwright e2e, axe light/dark,
    full gate and browser screenshots at 1440×900 and 390×844.
    Commit: `R13: redesign every UI surface with the Chambers system`
+
+
+---
+
+## Post-release (feature requests)
+
+- [x] **R14 — BYOK online provider management with encrypted keys**
+   Files: `engine/clauseai/llm/{presets,anthropic,gemini,openai_compat}.py`,
+   `engine/clauseai/config.py`, `engine/clauseai/services/{providers,provider_settings}.py`,
+   `engine/clauseai/api/routers/providers.py`, `engine/clauseai/worker.py`,
+   `web/src/features/settings/ProvidersPanel.tsx`, `web/src/pages/SettingsPage.tsx`,
+   `docs/PROVIDERS.md`, tests.
+   Do: add a provider catalogue covering local runtimes, native Anthropic/Gemini,
+   and OpenAI-compatible online vendors with a custom endpoint; persist provider
+   selection/routing in settings; encrypt BYOK keys at rest with AES-256-GCM and
+   never return them; require explicit online consent when offline is enabled;
+   refresh API router and worker config at runtime; expose provider CRUD, task
+   routing, connection tests, and restore-offline APIs plus Settings → Providers UI.
+   Verify: provider adapter/API/worker tests, ruff, mypy, 131 Vitest, typecheck,
+   production build, offline scan 60 approved URLs.
+   Commit: `R14: add BYOK online provider management`

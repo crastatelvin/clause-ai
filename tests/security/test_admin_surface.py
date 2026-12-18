@@ -80,6 +80,16 @@ def _bootstrap_admin(client: TestClient) -> None:
         ("post", "/api/v1/rules/import", {"yaml": DEFAULT_PACK.read_text(encoding="utf-8")}),
         ("post", "/api/v1/onboarding/reset", None),
         ("post", "/api/v1/onboarding/detect", None),
+        ("post", "/api/v1/providers/offline", None),
+        (
+            "put",
+            "/api/v1/providers/routing",
+            {
+                "tasks": {
+                    "chat": {"provider": "ollama", "model": "qwen2.5:7b-instruct-q4_K_M"}
+                }
+            },
+        ),
     ],
 )
 def test_admin_mutations_require_csrf(
@@ -115,6 +125,10 @@ def test_read_only_admin_token_cannot_change_settings(client: TestClient) -> Non
 
     assert denied.status_code == 403, denied.text
     assert denied.json()["error"]["code"] == "FORBIDDEN"
+
+    provider_denied = client.post("/api/v1/providers/offline", headers=bearer)
+    assert provider_denied.status_code == 403, provider_denied.text
+    assert provider_denied.json()["error"]["code"] == "FORBIDDEN"
 
 
 def test_token_cannot_mint_a_broader_token(client: TestClient) -> None:

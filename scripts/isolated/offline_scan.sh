@@ -35,6 +35,27 @@ ALLOW+='|^https?://github\.com/(astral-sh|ollama|ggml-org)/'
 ALLOW+='|^https?://objects\.githubusercontent\.com/'
 ALLOW+='|^https?://(docs\.)?runkiri\.com([/?#]|$)'
 ALLOW+='|^https?://(www\.)?libracoder\.com([/?#]|$)'
+# Online BYOK provider presets. They are inert while app.offline=true; config
+# validation still rejects any non-loopback provider URL in offline mode.
+ALLOW+='|^https?://api\.openai\.com/v1([/?#]|$)'
+ALLOW+='|^https?://api\.anthropic\.com/v1([/?#]|$)'
+ALLOW+='|^https?://generativelanguage\.googleapis\.com/v1beta([/?#]|$)'
+ALLOW+='|^https?://openrouter\.ai/api/v1([/?#]|$)'
+ALLOW+='|^https?://api\.groq\.com/openai/v1([/?#]|$)'
+ALLOW+='|^https?://api\.mistral\.ai/v1([/?#]|$)'
+ALLOW+='|^https?://api\.deepseek\.com/v1([/?#]|$)'
+ALLOW+='|^https?://api\.x\.ai/v1([/?#]|$)'
+ALLOW+='|^https?://api\.together\.xyz/v1([/?#]|$)'
+ALLOW+='|^https?://api\.fireworks\.ai/inference/v1([/?#]|$)'
+ALLOW+='|^https?://api\.perplexity\.ai([/?#]|$)'
+ALLOW+='|^https?://api\.cohere\.com/compatibility/v1([/?#]|$)'
+ALLOW+='|^https?://api\.cerebras\.ai/v1([/?#]|$)'
+ALLOW+='|^https?://api\.moonshot\.ai/v1([/?#]|$)'
+ALLOW+='|^https?://dashscope-intl\.aliyuncs\.com/compatible-mode/v1([/?#]|$)'
+ALLOW+='|^https?://open\.bigmodel\.cn/api/paas/v4([/?#]|$)'
+ALLOW+='|^https?://api\.minimax\.io/v1([/?#]|$)'
+ALLOW+='|^https?://api\.studio\.nebius\.ai/v1([/?#]|$)'
+ALLOW+='|^https?://api\.sambanova\.ai/v1([/?#]|$)'
 # XML namespace identifiers: parsed as strings, never fetched.
 ALLOW+='|^https?://schemas\.openxmlformats\.org/'
 # Compose service names are resolved on the internal container network.
@@ -75,5 +96,5 @@ if [ -n "${VIOLATIONS//[$'\n']/}" ]; then
 fi
 
 count="$(printf '%s\n' "$HITS" | grep -c . 2>/dev/null || true)"
-printf '[ok] offline scan: %s URL(s) checked, all loopback or bootstrap-only\n' "${count:-0}"
+printf '[ok] offline scan: %s URL(s) checked; loopback, bootstrap, or approved BYOK preset\n' "${count:-0}"
 exit 0

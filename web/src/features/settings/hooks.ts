@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { dataApi, healthApi, onboardingApi, rulesApi, settingsApi } from '../../lib/api';
+import {
+  dataApi,
+  healthApi,
+  onboardingApi,
+  providersApi,
+  rulesApi,
+  settingsApi,
+} from '../../lib/api';
 import { queryKeys } from '../../app/queryClient';
 
 export function useSettings() {
@@ -95,6 +102,80 @@ export function useRestoreBackup() {
 export function useDeleteAllData() {
   return useMutation({
     mutationFn: (confirmation: string) => dataApi.deleteAll(confirmation),
+  });
+}
+
+
+export function useProviders() {
+  return useQuery({ queryKey: queryKeys.providers, queryFn: providersApi.list });
+}
+
+export function useCreateProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: import('../../lib/types').ProviderCreateInput) =>
+      providersApi.create(input),
+    onSuccess: (payload) => {
+      queryClient.setQueryData(queryKeys.providers, payload);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.readiness });
+    },
+  });
+}
+
+export function useUpdateProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      providerId,
+      patch,
+    }: {
+      providerId: string;
+      patch: import('../../lib/types').ProviderUpdateInput;
+    }) => providersApi.update(providerId, patch),
+    onSuccess: (payload) => {
+      queryClient.setQueryData(queryKeys.providers, payload);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
+    },
+  });
+}
+
+export function useDeleteProvider() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (providerId: string) => providersApi.remove(providerId),
+    onSuccess: (payload) => {
+      queryClient.setQueryData(queryKeys.providers, payload);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
+    },
+  });
+}
+
+export function useTestProvider() {
+  return useMutation({
+    mutationFn: (providerId: string) => providersApi.test(providerId),
+  });
+}
+
+export function useUpdateRouting() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: import('../../lib/types').ProviderRoutingInput) =>
+      providersApi.routing(input),
+    onSuccess: (payload) => {
+      queryClient.setQueryData(queryKeys.providers, payload);
+    },
+  });
+}
+
+export function useRestoreOffline() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => providersApi.restoreOffline(),
+    onSuccess: (payload) => {
+      queryClient.setQueryData(queryKeys.providers, payload);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
+    },
   });
 }
 

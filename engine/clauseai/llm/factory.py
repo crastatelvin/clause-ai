@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from ..config import ConfigError, ProviderConfig
+from .anthropic import AnthropicProvider
 from .base import EmbeddingProvider, LLMProvider
+from .gemini import GeminiProvider
 from .mock import MockProvider
 from .ollama import OllamaProvider
 from .openai_compat import OpenAICompatProvider
@@ -22,6 +24,10 @@ def build_provider(name: str, config: ProviderConfig) -> LLMProvider:
             return OllamaProvider(config)
         case "openai_compat":
             return OpenAICompatProvider(config)
+        case "anthropic":
+            return AnthropicProvider(config)
+        case "gemini":
+            return GeminiProvider(config)
         case "mock":
             return MockProvider()
         case _:  # pragma: no cover - exhaustive over the Literal

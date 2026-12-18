@@ -28,8 +28,11 @@ is installing a container runtime for Tier 2, described in §12.
    all live under the repository root or named volumes.
 6. **No Docker requirement.** Container deployment is optional; Tier 1 must
    always work with no runtime installed.
-7. **No cloud calls at runtime.** Network is needed only during bootstrap to
-   download portable tools and model weights; afterwards the app runs offline.
+7. **Local and offline by default.** Network is needed only during bootstrap
+   to download portable tools and model weights; afterwards the app runs
+   offline. Operators may explicitly enable a BYOK online provider from
+   Settings → Providers (see `docs/PROVIDERS.md`), which requires consent and
+   switches the persisted offline override off.
 
 ---
 

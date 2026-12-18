@@ -46,6 +46,11 @@ import type {
   Me,
   OnboardingComplete,
   OnboardingState,
+  ProviderCreateInput,
+  ProviderPage,
+  ProviderRoutingInput,
+  ProviderTestResult,
+  ProviderUpdateInput,
   RecoveryCodes,
   RecoveryStatus,
   RegisterInput,
@@ -518,6 +523,29 @@ export const settingsApi = {
   update: (patch: Record<string, unknown>) =>
     request<SettingsPayload>('/settings', { method: 'PUT', body: patch }),
   reset: () => request<SettingsPayload>('/settings', { method: 'DELETE' }),
+} as const;
+
+export const providersApi = {
+  list: () => request<ProviderPage>('/providers'),
+  create: (input: ProviderCreateInput) =>
+    request<ProviderPage>('/providers', { method: 'POST', body: input }),
+  update: (providerId: string, patch: ProviderUpdateInput) =>
+    request<ProviderPage>(`/providers/${encodeURIComponent(providerId)}`, {
+      method: 'PUT',
+      body: patch,
+    }),
+  remove: (providerId: string) =>
+    request<ProviderPage>(`/providers/${encodeURIComponent(providerId)}`, {
+      method: 'DELETE',
+    }),
+  test: (providerId: string) =>
+    request<ProviderTestResult>(`/providers/${encodeURIComponent(providerId)}/test`, {
+      method: 'POST',
+    }),
+  routing: (input: ProviderRoutingInput) =>
+    request<ProviderPage>('/providers/routing', { method: 'PUT', body: input }),
+  restoreOffline: () =>
+    request<ProviderPage>('/providers/offline', { method: 'POST' }),
 } as const;
 
 export const rulesApi = {
