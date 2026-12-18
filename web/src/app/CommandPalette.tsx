@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from '../components/ui';
+import { Icon, type IconName } from '../components/ui/Icon';
 import { useTheme } from './ThemeProvider';
 
 interface Command {
   id: string;
   label: string;
+  hint: string;
+  icon: IconName;
   path?: string;
   action?: () => void;
 }
 
 const NAVIGATION: Command[] = [
-  { id: 'library', label: 'Go to Library', path: '/library' },
-  { id: 'upload', label: 'New analysis', path: '/upload' },
-  { id: 'compare', label: 'Compare analyses', path: '/compare' },
-  { id: 'settings', label: 'Open Settings', path: '/settings' },
-  { id: 'account', label: 'Open Account', path: '/account' },
-  { id: 'onboarding', label: 'Open setup wizard', path: '/onboarding' },
-  { id: 'about', label: 'About ClauseAI', path: '/about' },
+  { id: 'library', label: 'Go to Library', hint: 'All analyses', icon: 'library', path: '/library' },
+  { id: 'upload', label: 'New analysis', hint: 'Upload a contract', icon: 'plus', path: '/upload' },
+  { id: 'compare', label: 'Compare analyses', hint: 'Version diff', icon: 'compare', path: '/compare' },
+  { id: 'settings', label: 'Open Settings', hint: 'Engine, defaults, data', icon: 'settings', path: '/settings' },
+  { id: 'account', label: 'Open Account', hint: 'Profile and security', icon: 'user', path: '/account' },
+  { id: 'onboarding', label: 'Open setup wizard', hint: 'Re-run onboarding', icon: 'spark', path: '/onboarding' },
+  { id: 'about', label: 'About ClauseAI', hint: 'Local-first statement', icon: 'info', path: '/about' },
 ];
 
 export interface CommandPaletteProps {
@@ -41,6 +44,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const themeCommand: Command = {
       id: 'theme',
       label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      hint: 'Appearance',
+      icon: theme === 'dark' ? 'sun' : 'moon',
       action: toggleTheme,
     };
     return [...NAVIGATION, themeCommand];
@@ -49,7 +54,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return commands;
-    return commands.filter((command) => command.label.toLowerCase().includes(needle));
+    return commands.filter(
+      (command) =>
+        command.label.toLowerCase().includes(needle) ||
+        command.hint.toLowerCase().includes(needle),
+    );
   }, [commands, query]);
 
   useEffect(() => {
@@ -76,35 +85,38 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   return (
     <Dialog open={open} onClose={onClose} title="Command palette">
-      <div>
-        <label className="ui-visually-hidden" htmlFor="command-palette-input">
-          Search commands
-        </label>
-        <input
-          id="command-palette-input"
-          ref={inputRef}
-          className="command-palette__input"
-          type="search"
-          value={query}
-          placeholder="Type a command…"
-          autoComplete="off"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive((current) => Math.min(current + 1, results.length - 1));
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive((current) => Math.max(current - 1, 0));
-            } else if (event.key === 'Enter') {
-              event.preventDefault();
-              choose(results[active]);
-            }
-          }}
-        />
+      <div className="command-palette">
+        <div className="command-palette__search">
+          <Icon name="search" size={17} />
+          <label className="ui-visually-hidden" htmlFor="command-palette-input">
+            Search commands
+          </label>
+          <input
+            id="command-palette-input"
+            ref={inputRef}
+            className="command-palette__input"
+            type="search"
+            value={query}
+            placeholder="Type a command or destination…"
+            autoComplete="off"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setActive((current) => Math.min(current + 1, results.length - 1));
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActive((current) => Math.max(current - 1, 0));
+              } else if (event.key === 'Enter') {
+                event.preventDefault();
+                choose(results[active]);
+              }
+            }}
+          />
+        </div>
         {results.length === 0 ? (
           <p className="command-palette__empty">No matching commands.</p>
         ) : (
@@ -119,7 +131,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(command)}
                 >
-                  {command.label}
+                  <span className="command-palette__item-icon">
+                    <Icon name={command.icon} size={16} />
+                  </span>
+                  <span className="command-palette__item-label">{command.label}</span>
+                  <span className="command-palette__item-hint mono">{command.hint}</span>
                 </button>
               </li>
             ))}

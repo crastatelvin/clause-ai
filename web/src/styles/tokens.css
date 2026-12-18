@@ -1,12 +1,10 @@
 /* ============================================================
-   Scale tokens
-   Colour lives in theme.css. This file adds the measurable scales —
-   spacing, radii, shadows, focus, motion — so components never hard-code
-   pixels. Components use these; pages use components.
+   Scale tokens — spacing, radii, elevation, motion, layout.
+   Components consume these; pages compose components.
    ============================================================ */
 
 :root {
-  /* Spacing — a 4px base, named by step rather than size. */
+  /* Spacing — 4px base */
   --space-0: 0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -19,29 +17,27 @@
   --space-9: 6rem;
 
   /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 16px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 13px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
   --radius-pill: 999px;
 
-  /* Shadows are theme-dependent and defined in theme.css. */
-  --shadow-sm: 0 1px 3px rgba(26, 20, 16, 0.08);
-  --shadow-focus: 0 0 0 3px var(--blue-border);
-
   /* Type scale */
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-4xl: 3rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.6rem;
+  --text-3xl: 2.1rem;
+  --text-4xl: 2.85rem;
 
-  --leading-tight: 1.2;
+  --leading-tight: 1.16;
   --leading-normal: 1.5;
-  --leading-relaxed: 1.7;
+  --leading-relaxed: 1.68;
 
   --weight-normal: 400;
   --weight-medium: 500;
@@ -49,10 +45,14 @@
   --weight-bold: 700;
 
   /* Motion */
-  --duration-fast: 120ms;
-  --duration-normal: 200ms;
-  --duration-slow: 320ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-instant: 90ms;
+  --duration-fast: 150ms;
+  --duration-normal: 240ms;
+  --duration-slow: 380ms;
+  --duration-slower: 650ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Layering */
   --z-base: 0;
@@ -63,10 +63,11 @@
   --z-toast: 200;
 
   /* Layout */
-  --sidebar-width: 240px;
-  --topbar-height: 56px;
-  --content-max: 1180px;
-  --control-height-sm: 28px;
-  --control-height-md: 36px;
-  --control-height-lg: 44px;
+  --sidebar-width: 264px;
+  --topbar-height: 62px;
+  --content-max: 1320px;
+  --content-narrow: 920px;
+  --control-height-sm: 30px;
+  --control-height-md: 40px;
+  --control-height-lg: 46px;
 }

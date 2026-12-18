@@ -9,6 +9,7 @@ import {
   Skeleton,
   Tabs,
 } from '../components/ui';
+import { Icon } from '../components/ui/Icon';
 import { useTheme } from '../app/ThemeProvider';
 import { useToast } from '../app/ToastProvider';
 import { ApiError } from '../lib/api';
@@ -159,15 +160,15 @@ function EnginePanel() {
               </div>
               <div>
                 <dt>Analysis model</dt>
-                <dd className="mono">{state?.models?.analysis ?? '—'}</dd>
+                <dd className="mono">{state?.models?.analysis || 'Not configured'}</dd>
               </div>
               <div>
                 <dt>Fast model</dt>
-                <dd className="mono">{state?.models?.fast ?? '—'}</dd>
+                <dd className="mono">{state?.models?.fast || 'Not configured'}</dd>
               </div>
               <div>
                 <dt>Embeddings</dt>
-                <dd className="mono">{state?.models?.embeddings ?? '—'}</dd>
+                <dd className="mono">{state?.models?.embeddings || 'Not configured'}</dd>
               </div>
             </dl>
           )}
@@ -615,9 +616,9 @@ export default function SettingsPage() {
 
   return (
     <section aria-labelledby="settings-heading" className="settings-page">
-      <header className="page-header">
+      <header className="page-header page-header--hero">
         <div>
-          <p className="mono eyebrow">Settings</p>
+          <p className="eyebrow">Settings</p>
           <h1 id="settings-heading" className="serif page-header__title">
             Configuration
           </h1>
@@ -625,16 +626,22 @@ export default function SettingsPage() {
             Runtime, defaults, rule packs, backups, and appearance.
           </p>
         </div>
+        <span className="page-header__pill">
+          <Icon name="settings" size={14} />
+          Local configuration
+        </span>
       </header>
 
-      <Tabs
-        label="Settings sections"
-        value={panel}
-        onChange={(id) => setPanel(id as PanelId)}
-        items={PANELS}
-      >
-        {content}
-      </Tabs>
+      <div className="settings-shell">
+        <Tabs
+          label="Settings sections"
+          value={panel}
+          onChange={(id) => setPanel(id as PanelId)}
+          items={PANELS}
+        >
+          {content}
+        </Tabs>
+      </div>
     </section>
   );
 }

@@ -631,12 +631,14 @@ export default function OnboardingPage() {
   }
 
   const activeId = current ?? 'environment';
+  const completedSteps = steps.filter((step) => step.complete).length;
+  const progressPercent = steps.length ? Math.round((completedSteps / steps.length) * 100) : 0;
 
   return (
     <main className="onboarding" aria-labelledby="onboarding-heading">
       <header className="onboarding__header">
         <div>
-          <p className="mono eyebrow">First run</p>
+          <p className="eyebrow">First run</p>
           <h1 id="onboarding-heading" className="serif page-header__title">
             Set up ClauseAI
           </h1>
@@ -644,13 +646,22 @@ export default function OnboardingPage() {
             Everything stays on this machine. You can change these choices later.
           </p>
         </div>
-        <Button variant="ghost" loading={skip.isPending} onClick={doSkip}>
-          Skip — rules only
-        </Button>
+        <div className="onboarding__header-actions">
+          <div className="onboarding__progress" aria-label={`${completedSteps} of ${steps.length} steps complete`}>
+            <span className="mono">{completedSteps} / {steps.length} complete</span>
+            <span className="onboarding__progress-track">
+              <span style={{ width: `${progressPercent}%` }} />
+            </span>
+          </div>
+          <Button variant="ghost" loading={skip.isPending} onClick={doSkip}>
+            Skip — rules only
+          </Button>
+        </div>
       </header>
 
       <div className="onboarding__layout">
-        <nav aria-label="Setup steps">
+        <nav aria-label="Setup steps" className="onboarding__rail">
+          <p className="onboarding__rail-label mono">Setup sequence</p>
           <ol className="stepper">
             {steps.map((step) => {
               const active = step.id === activeId;

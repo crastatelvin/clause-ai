@@ -30,17 +30,21 @@ export default function DevUiPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
-    <main style={{ maxWidth: 960, margin: '0 auto', padding: '2.5rem 1.5rem 5rem' }}>
-      <p className="mono eyebrow">Design system</p>
-      <h1 className="serif" style={{ fontSize: '2rem', margin: '0.5rem 0 2rem' }}>
-        UI primitives
-      </h1>
+    <main className="devui">
+      <header className="devui__header">
+        <p className="eyebrow">Design system</p>
+        <h1 className="serif devui__title">UI primitives</h1>
+        <p className="page-header__subtitle">
+          Chambers tokens, components, motion states, and accessibility patterns in one
+          catalogue.
+        </p>
+      </header>
 
-      <section aria-labelledby="buttons-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="buttons-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="buttons-heading" className="devui__section">
+        <h2 id="buttons-heading" className="serif devui__section-title">
           Buttons
         </h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="devui__row">
           <Button variant="primary">Primary</Button>
           <Button variant="secondary">Secondary</Button>
           <Button variant="ghost">Ghost</Button>
@@ -60,11 +64,11 @@ export default function DevUiPage() {
         </div>
       </section>
 
-      <section aria-labelledby="badges-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="badges-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="badges-heading" className="devui__section">
+        <h2 id="badges-heading" className="serif devui__section-title">
           Badges
         </h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className="devui__row">
           <Badge>Neutral</Badge>
           <Badge tone="info">Info</Badge>
           {SEVERITIES.map((severity) => (
@@ -73,18 +77,19 @@ export default function DevUiPage() {
         </div>
       </section>
 
-      <section aria-labelledby="cards-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="cards-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="cards-heading" className="devui__section">
+        <h2 id="cards-heading" className="serif devui__section-title">
           Cards
         </h2>
         <Card>
           <CardHeader
             title="Analysis summary"
-            subtitle="A card groups related information."
+            subtitle="A card groups related information with layered surfaces."
             actions={<Button size="sm">Action</Button>}
           />
           <CardBody>
-            Cards use the cream surface, a faint border, and a small shadow.
+            Cards use the paper surface, a hairline border, subtle top highlight, and
+            restrained elevation.
           </CardBody>
           <CardFooter>
             <Button variant="ghost" size="sm">
@@ -97,8 +102,8 @@ export default function DevUiPage() {
         </Card>
       </section>
 
-      <section aria-labelledby="tabs-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="tabs-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="tabs-heading" className="devui__section">
+        <h2 id="tabs-heading" className="serif devui__section-title">
           Tabs
         </h2>
         <Tabs
@@ -112,21 +117,19 @@ export default function DevUiPage() {
             { id: 'chat', label: 'Chat', disabled: true },
           ]}
         >
-          <p style={{ color: 'var(--ink-muted)' }}>Active tab: {tab}</p>
+          <p className="field__hint">Active tab: {tab}</p>
         </Tabs>
       </section>
 
-      <section aria-labelledby="feedback-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="feedback-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="feedback-heading" className="devui__section">
+        <h2 id="feedback-heading" className="serif devui__section-title">
           Feedback
         </h2>
-        <div style={{ display: 'grid', gap: '1rem' }}>
+        <div className="devui__stack">
           <ProgressBar value={62} label="Analysis progress" />
-          <div style={{ display: 'grid', gap: '0.5rem' }}>
-            <Skeleton />
-            <Skeleton variant="text" width="80%" />
-            <Skeleton variant="text" width="55%" />
-          </div>
+          <Skeleton />
+          <Skeleton variant="text" width="80%" />
+          <Skeleton variant="text" width="55%" />
           <EmptyState
             title="No analyses yet"
             body="Upload a contract to see a risk report here."
@@ -135,12 +138,14 @@ export default function DevUiPage() {
         </div>
       </section>
 
-      <section aria-labelledby="dialog-heading" style={{ marginBottom: '2.5rem' }}>
-        <h2 id="dialog-heading" className="serif" style={{ marginBottom: '1rem' }}>
+      <section aria-labelledby="dialog-heading" className="devui__section">
+        <h2 id="dialog-heading" className="serif devui__section-title">
           Dialog and toast
         </h2>
-        <Button onClick={() => setDialogOpen(true)}>Open dialog</Button>
-        <div className="toast-viewport" style={{ position: 'static', marginTop: '1rem' }}>
+        <div className="devui__row">
+          <Button onClick={() => setDialogOpen(true)}>Open dialog</Button>
+        </div>
+        <div className="toast-viewport devui__toast-preview">
           <ToastItem tone="success" onDismiss={() => undefined}>
             Analysis complete.
           </ToastItem>
@@ -158,8 +163,8 @@ export default function DevUiPage() {
             </>
           }
         >
-          This removes the analysis and its report. The uploaded document stays in
-          the library.
+          This removes the analysis and its report. The uploaded document stays in the
+          library.
         </Dialog>
       </section>
     </main>

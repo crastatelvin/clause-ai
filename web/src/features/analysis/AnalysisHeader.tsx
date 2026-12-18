@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Badge, Button, SeverityBadge } from '../../components/ui';
+import { Icon } from '../../components/ui/Icon';
 import { useToast } from '../../app/ToastProvider';
 import type { Report, RiskLevel } from '../../lib/types';
 import { downloadReport } from './export';
@@ -63,8 +64,22 @@ export function AnalysisHeader({ report, onRerun, rerunning }: AnalysisHeaderPro
     <header className="analysis-header">
       <div className="analysis-header__summary">
         <div className="analysis-header__score">
-          <span className="analysis-header__score-value mono">{score.overall}</span>
-          <span className="analysis-header__score-label mono">/ 100</span>
+          <div className="analysis-header__score-ring" aria-hidden="true">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="25" className="analysis-header__score-track" />
+              <circle
+                cx="30"
+                cy="30"
+                r="25"
+                className={`analysis-header__score-arc analysis-header__score-arc--${severity}`}
+                pathLength={100}
+                strokeDasharray="100 100"
+                strokeDashoffset={100 - Math.max(0, Math.min(100, score.overall))}
+              />
+            </svg>
+            <span className="analysis-header__score-value mono">{score.overall}</span>
+          </div>
+          <span className="analysis-header__score-label mono">/ 100 risk</span>
         </div>
         <div className="analysis-header__meta">
           <div className="analysis-header__title-row">
@@ -84,7 +99,7 @@ export function AnalysisHeader({ report, onRerun, rerunning }: AnalysisHeaderPro
       </div>
 
       <div className="analysis-header__actions">
-        <div className="analysis-header__exports">
+        <div className="analysis-header__exports" aria-label="Export report">
           {EXPORT_FORMATS.map((item) => (
             <Button
               key={item.format}
@@ -98,7 +113,13 @@ export function AnalysisHeader({ report, onRerun, rerunning }: AnalysisHeaderPro
             </Button>
           ))}
         </div>
-        <Button variant="secondary" size="sm" loading={rerunning} onClick={onRerun}>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={rerunning}
+          leading={<Icon name="refresh" size={14} />}
+          onClick={onRerun}
+        >
           Re-run
         </Button>
       </div>

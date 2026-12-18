@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Card,
   CardBody,
@@ -10,6 +10,7 @@ import {
   Tabs,
 } from '../components/ui';
 import { AnalysisHeader, FindingCounts } from '../features/analysis/AnalysisHeader';
+import { Icon } from '../components/ui/Icon';
 import { isReport, useAnalysis, useRerunAnalysis } from '../features/analysis/hooks';
 import { OverviewTab } from '../features/analysis/OverviewTab';
 import { FindingsTab } from '../features/findings/FindingsTab';
@@ -136,13 +137,24 @@ export default function AnalysisPage() {
   const options = report.options as AnalysisOptions;
 
   return (
-    <section aria-labelledby="analysis-title" className="analysis-page">
+    <section aria-labelledby="analysis-title" className={`analysis-page analysis-page--${tab}`}>
+      <nav className="analysis-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/library" className="analysis-breadcrumb__back">
+          <Icon name="arrow-right" size={14} className="analysis-breadcrumb__back-icon" />
+          Library
+        </Link>
+        <span className="analysis-breadcrumb__sep" aria-hidden="true">/</span>
+        <span className="mono">{report.analysis_id.slice(0, 8)}</span>
+      </nav>
+
       <div className="analysis-page__sticky">
         <AnalysisHeader report={report} onRerun={onRerun} rerunning={rerun.isPending} />
       </div>
 
       <div className="analysis-page__body">
-        <FindingCounts report={report} />
+        <div className="analysis-page__tally">
+          <FindingCounts report={report} />
+        </div>
 
         <Tabs
           label="Report sections"

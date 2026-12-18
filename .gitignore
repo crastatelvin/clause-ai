@@ -53,3 +53,6 @@ Thumbs.db
 .playwright/
 web/playwright-report/
 web/test-results/
+
+# Local agent screenshots
+.freepi/

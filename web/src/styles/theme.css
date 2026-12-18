@@ -1,112 +1,162 @@
 /* ============================================================
-   ClauseAI design tokens
-   The cream/espresso palette, serif + mono type pairing, and the
-   dotted-paper texture carried over from the original identity.
-   One source of truth for colour; spacing/scale grows in M4-04.
-   ============================================================ */
+   ClauseAI "Chambers" theme tokens
+   Light: warm parchment + ink + evergreen + brass.
+   Dark: obsidian surfaces with a lifted evergreen accent.
+   One source of truth for colour; scales live in tokens.css. */
 
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f5f0e8;
-  --bg-card: #faf7f2;
+  --bg: #f2efe8;
+  --bg-card: #fbfaf7;
   --bg-elevated: #ffffff;
-  --bg-subtle: rgba(26, 20, 16, 0.04);
+  --bg-subtle: rgba(17, 22, 29, 0.045);
+  --bg-inset: #f5f2ec;
   --bg-input: #ffffff;
 
-  --ink: #1a1410;
-  --ink-muted: #6b5d4f;
-  /* Darkened from the original hairline tone so 12px hints reach 4.5:1. */
-  --ink-faint: #75675a;
-  --ink-soft: #2c2017;
+  --ink: #11161d;
+  --ink-muted: #5b6470;
+  --ink-faint: #5e6874;
+  --ink-soft: #2a323c;
 
-  --red: #c0392b;
-  --red-light: #fdf2f0;
-  --red-border: rgba(192, 57, 43, 0.2);
-  --red-strong: rgba(192, 57, 43, 0.35);
+  --brand: #145c49;
+  --brand-hover: #0e4a3b;
+  --brand-soft: #e8f2ee;
+  --brand-border: rgba(20, 92, 73, 0.22);
+  --brand-contrast: #ffffff;
+  --brass: #8d621e;
+  --brass-soft: rgba(141, 98, 30, 0.1);
 
-  --orange: #b8460a;
-  --orange-light: #fef5ed;
-  --orange-border: rgba(184, 70, 10, 0.2);
+  --red: #b3261e;
+  --red-light: #fbeceb;
+  --red-border: rgba(179, 38, 30, 0.22);
+  --red-strong: rgba(179, 38, 30, 0.4);
 
-  --amber: #8a5a06;
-  --amber-light: #fefbf0;
-  --amber-border: rgba(138, 90, 6, 0.2);
+  --orange: #ad4508;
+  --orange-light: #fcf1e8;
+  --orange-border: rgba(173, 69, 8, 0.22);
 
-  --blue: #1a5276;
+  --amber: #866006;
+  --amber-light: #fbf5e2;
+  --amber-border: rgba(134, 96, 6, 0.24);
+
+  --blue: #1b4f7d;
   --blue-light: #eaf2fb;
-  --blue-border: rgba(26, 82, 118, 0.2);
+  --blue-border: rgba(27, 79, 125, 0.22);
 
-  --green: #1b6b3d;
-  --green-light: #eafaf1;
-  --green-border: rgba(27, 107, 61, 0.2);
+  --green: #1b6b4c;
+  --green-light: #e7f4ee;
+  --green-border: rgba(27, 107, 76, 0.22);
 
-  --border: rgba(26, 20, 16, 0.1);
-  --border-strong: rgba(26, 20, 16, 0.2);
-  --border-faint: rgba(26, 20, 16, 0.06);
+  --border: rgba(17, 22, 29, 0.1);
+  --border-strong: rgba(17, 22, 29, 0.19);
+  --border-faint: rgba(17, 22, 29, 0.06);
 
-  --shadow: 0 2px 20px rgba(26, 20, 16, 0.08);
-  --shadow-lg: 0 8px 40px rgba(26, 20, 16, 0.12);
+  --shadow-sm: 0 1px 2px rgba(17, 22, 29, 0.04), 0 6px 18px -12px rgba(17, 22, 29, 0.18);
+  --shadow: 0 2px 6px rgba(17, 22, 29, 0.05), 0 18px 44px -26px rgba(17, 22, 29, 0.28);
+  --shadow-lg: 0 12px 28px rgba(17, 22, 29, 0.1), 0 36px 80px -32px rgba(17, 22, 29, 0.35);
+  --shadow-focus: 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent);
 
-  --user-msg-bg: #1a1410;
-  --user-msg-fg: #f5f0e8;
+  --nav-bg: #11161d;
+  --nav-bg-soft: #171e27;
+  --nav-ink: #edf0f3;
+  --nav-muted: #a9b4c2;
+  --nav-faint: #8592a3;
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-active: rgba(255, 255, 255, 0.09);
+  --nav-accent: #6fc9ac;
 
-  --dot-fill: #e8e0d0;
+  --user-msg-bg: #16211d;
+  --user-msg-fg: #eef6f3;
+  --assistant-msg-bg: #ffffff;
+
+  --dot-fill: rgba(17, 22, 29, 0.11);
+  --aurora-1: rgba(20, 92, 73, 0.16);
+  --aurora-2: rgba(141, 98, 30, 0.12);
+  --aurora-3: rgba(27, 79, 125, 0.08);
+
+  --focus-ring: var(--brand);
+  --scrim: rgba(9, 13, 18, 0.52);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #14110e;
-  --bg-card: #1c1813;
-  --bg-elevated: #25201a;
-  --bg-subtle: rgba(245, 237, 224, 0.04);
-  --bg-input: #1c1813;
+  --bg: #0b0e12;
+  --bg-card: #151b23;
+  --bg-elevated: #1c2430;
+  --bg-subtle: rgba(238, 241, 244, 0.06);
+  --bg-inset: #10151b;
+  --bg-input: #121820;
 
-  --ink: #f5ede0;
-  --ink-muted: #a89a87;
-  /* Light enough to keep 12px hints readable on the espresso surfaces. */
-  --ink-faint: #9c8c78;
-  --ink-soft: #e8ddc9;
+  --ink: #eef1f4;
+  --ink-muted: #a5afbc;
+  --ink-faint: #8d98a6;
+  --ink-soft: #d6dde5;
 
-  --red: #f15f4c;
-  --red-light: rgba(241, 95, 76, 0.12);
-  --red-border: rgba(241, 95, 76, 0.35);
-  --red-strong: rgba(241, 95, 76, 0.5);
+  --brand: #66c9ab;
+  --brand-hover: #83d8be;
+  --brand-soft: rgba(102, 201, 171, 0.12);
+  --brand-border: rgba(102, 201, 171, 0.3);
+  --brand-contrast: #07120e;
+  --brass: #d8ab62;
+  --brass-soft: rgba(216, 171, 98, 0.12);
 
-  --orange: #f39c4f;
-  --orange-light: rgba(243, 156, 79, 0.12);
-  --orange-border: rgba(243, 156, 79, 0.35);
+  --red: #ff8174;
+  --red-light: rgba(255, 129, 116, 0.12);
+  --red-border: rgba(255, 129, 116, 0.32);
+  --red-strong: rgba(255, 129, 116, 0.5);
 
-  --amber: #e0b040;
-  --amber-light: rgba(224, 176, 64, 0.12);
-  --amber-border: rgba(224, 176, 64, 0.35);
+  --orange: #f4a467;
+  --orange-light: rgba(244, 164, 103, 0.12);
+  --orange-border: rgba(244, 164, 103, 0.32);
 
-  --blue: #5ba8d9;
-  --blue-light: rgba(91, 168, 217, 0.12);
-  --blue-border: rgba(91, 168, 217, 0.35);
+  --amber: #e4bf5e;
+  --amber-light: rgba(228, 191, 94, 0.12);
+  --amber-border: rgba(228, 191, 94, 0.32);
 
-  --green: #4ecb7e;
-  --green-light: rgba(78, 203, 126, 0.12);
-  --green-border: rgba(78, 203, 126, 0.35);
+  --blue: #79b8e8;
+  --blue-light: rgba(121, 184, 232, 0.12);
+  --blue-border: rgba(121, 184, 232, 0.32);
 
-  --border: rgba(245, 237, 224, 0.1);
-  --border-strong: rgba(245, 237, 224, 0.2);
-  --border-faint: rgba(245, 237, 224, 0.05);
+  --green: #66c9ab;
+  --green-light: rgba(102, 201, 171, 0.12);
+  --green-border: rgba(102, 201, 171, 0.32);
 
-  --shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.65);
+  --border: rgba(238, 241, 244, 0.11);
+  --border-strong: rgba(238, 241, 244, 0.2);
+  --border-faint: rgba(238, 241, 244, 0.055);
 
-  --user-msg-bg: #f5ede0;
-  --user-msg-fg: #14110e;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px -12px rgba(0, 0, 0, 0.55);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.38), 0 22px 52px -28px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.55), 0 48px 100px -34px rgba(0, 0, 0, 0.85);
+  --shadow-focus: 0 0 0 4px color-mix(in srgb, var(--brand) 24%, transparent);
 
-  --dot-fill: #2a2319;
+  --nav-bg: #080b0f;
+  --nav-bg-soft: #0e1319;
+  --nav-ink: #eef1f4;
+  --nav-muted: #a9b4c2;
+  --nav-faint: #8592a3;
+  --nav-border: rgba(255, 255, 255, 0.07);
+  --nav-active: rgba(255, 255, 255, 0.08);
+  --nav-accent: #66c9ab;
+
+  --user-msg-bg: #1b2a25;
+  --user-msg-fg: #eaf4f0;
+  --assistant-msg-bg: #141920;
+
+  --dot-fill: rgba(238, 241, 244, 0.08);
+  --aurora-1: rgba(102, 201, 171, 0.12);
+  --aurora-2: rgba(216, 171, 98, 0.09);
+  --aurora-3: rgba(121, 184, 232, 0.07);
+
+  --focus-ring: var(--brand);
+  --scrim: rgba(2, 4, 7, 0.68);
 }
 
-/* Type: the identity pairs a technical serif for prose with a geometric
-   sans for UI chrome and a monospace for ids, offsets, and scores.
-   Font files are bundled locally through @fontsource (see main.tsx). */
+/* Type: technical serif display + geometric UI sans + monospace metadata.
+   All families are bundled locally through @fontsource (see global.css). */
 :root {
   --font-ui: 'Syne', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'IBM Plex Serif', ui-serif, Georgia, serif;

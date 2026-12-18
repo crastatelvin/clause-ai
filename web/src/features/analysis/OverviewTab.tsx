@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Badge, Card, CardBody, CardHeader, SeverityBadge } from '../../components/ui';
 import { FindingCounts } from './AnalysisHeader';
 import type { Dimension, DimensionScore, Report } from '../../lib/types';
@@ -30,7 +31,9 @@ function RiskGauge({ score, level }: { score: number; level: string }) {
           d={GAUGE_ARC}
           pathLength={100}
           className={`risk-gauge__value risk-gauge__value--${level.toLowerCase()}`}
-          strokeDasharray={`${safe} 100`}
+          strokeDasharray="100 100"
+          strokeDashoffset={100 - safe}
+          style={{ '--gauge-offset': 100 - safe } as CSSProperties}
         />
       </svg>
       <div className="risk-gauge__readout">
@@ -215,7 +218,7 @@ export function OverviewTab({ report }: OverviewTabProps) {
         <Card className="overview__score">
           <CardBody>
             <RiskGauge score={report.risk_score.overall} level={report.risk_score.level} />
-            <p className="overview__explanation">{report.risk_score.explanation}</p>
+            <p className="overview__caption mono">Weighted rule score · 0–100</p>
             <FindingCounts report={report} />
           </CardBody>
         </Card>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, SeverityBadge } from '../components/ui';
+import { Icon } from '../components/ui/Icon';
 import { useCompletedAnalyses, useReport } from '../features/compare/hooks';
 import { compareReports, type Comparison, type RiskDelta } from '../features/compare/compare';
 import { useDocumentIndex } from '../features/library/hooks';
@@ -202,9 +203,9 @@ export default function ComparePage() {
 
   return (
     <section aria-labelledby="compare-heading">
-      <header className="page-header">
+      <header className="page-header page-header--hero">
         <div>
-          <p className="mono eyebrow">Compare</p>
+          <p className="eyebrow">Compare</p>
           <h1 id="compare-heading" className="serif page-header__title">
             Contract versions
           </h1>
@@ -212,52 +213,80 @@ export default function ComparePage() {
             See which risks appeared, resolved, or changed severity.
           </p>
         </div>
+        <span className="page-header__pill">
+          <Icon name="compare" size={14} />
+          Version diff
+        </span>
       </header>
 
-      <div className="compare-picker">
-        <div className="field">
-          <label className="field__label" htmlFor="compare-left">
-            Before
-          </label>
-          <select
-            id="compare-left"
-            className="select"
-            value={leftId ?? ''}
-            onChange={(event) => setSide('a', event.target.value)}
-          >
-            <option value="">Choose an analysis…</option>
-            {options.map((item) => (
-              <option key={item.id} value={item.id}>
-                {names.get(item.document_id) ?? item.id} · {item.risk_score ?? '—'}
-              </option>
-            ))}
-          </select>
-        </div>
+      <Card className="compare-picker-card">
+        <CardBody>
+          <div className="compare-picker">
+            <div className="field compare-picker__side">
+              <label className="field__label" htmlFor="compare-left">
+                <span className="compare-picker__badge mono">A</span>
+                Before
+              </label>
+              <div className="select-wrap">
+                <select
+                  id="compare-left"
+                  className="select"
+                  value={leftId ?? ''}
+                  onChange={(event) => setSide('a', event.target.value)}
+                >
+                  <option value="">Choose an analysis…</option>
+                  {options.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {names.get(item.document_id) ?? item.id} · {item.risk_score ?? '—'}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size={14} />
+              </div>
+            </div>
 
-        <div className="field">
-          <label className="field__label" htmlFor="compare-right">
-            After
-          </label>
-          <select
-            id="compare-right"
-            className="select"
-            value={rightId ?? ''}
-            onChange={(event) => setSide('b', event.target.value)}
-          >
-            <option value="">Choose an analysis…</option>
-            {options.map((item) => (
-              <option key={item.id} value={item.id}>
-                {names.get(item.document_id) ?? item.id} · {item.risk_score ?? '—'}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            <span className="compare-picker__swap" aria-hidden="true">
+              <Icon name="compare" size={17} />
+            </span>
+
+            <div className="field compare-picker__side">
+              <label className="field__label" htmlFor="compare-right">
+                <span className="compare-picker__badge compare-picker__badge--after mono">B</span>
+                After
+              </label>
+              <div className="select-wrap">
+                <select
+                  id="compare-right"
+                  className="select"
+                  value={rightId ?? ''}
+                  onChange={(event) => setSide('b', event.target.value)}
+                >
+                  <option value="">Choose an analysis…</option>
+                  {options.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {names.get(item.document_id) ?? item.id} · {item.risk_score ?? '—'}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" size={14} />
+              </div>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
 
       {!leftId || !rightId ? (
         <EmptyState
           title="Pick two analyses"
-          body="Choose a before and an after version to see the delta."
+          body="Choose a before and an after version above to see what changed."
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => document.getElementById('compare-left')?.focus()}
+            >
+              Choose analyses
+            </Button>
+          }
         />
       ) : left.isPending || right.isPending ? (
         <p className="field__hint">Loading reports…</p>
@@ -276,7 +305,7 @@ export default function ComparePage() {
         <ComparisonView comparison={comparison} />
       )}
 
-      <p className="field__hint" style={{ marginTop: 'var(--space-4)' }}>
+      <p className="compare-scale mono">
         Severity scale used above: {SEVERITY_ORDER.join(' → ')}.
       </p>
     </section>

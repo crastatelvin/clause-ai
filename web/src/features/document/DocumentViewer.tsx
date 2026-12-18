@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, EmptyState } from '../../components/ui';
+import { Icon } from '../../components/ui/Icon';
 import { onLocate, type LocateDetail } from '../findings/locate';
 import type { Clause, RiskFinding, Section, Severity } from '../../lib/types';
 
@@ -217,6 +218,7 @@ export function DocumentViewer({
           <label className="ui-visually-hidden" htmlFor="doc-search">
             Search the document
           </label>
+          <Icon name="search" size={16} />
           <input
             id="doc-search"
             className="input"
@@ -256,6 +258,7 @@ export function DocumentViewer({
 
       <div className="doc-viewer__layout">
         <nav className="doc-minimap" aria-label="Sections">
+          <p className="doc-minimap__title mono">Sections</p>
           <ul className="doc-minimap__list">
             {sectionEntries.map((entry) => {
               const density =
@@ -344,10 +347,18 @@ export function DocumentViewer({
         </article>
       </div>
 
-      <p className="doc-viewer__note mono">
-        {orderedClauses.length} clauses · {sections.length} sections ·{' '}
-        {findings.length} highlighted findings
-      </p>
+      <div className="doc-viewer__footer">
+        <div className="doc-viewer__legend" aria-label="Highlight legend">
+          <span><mark className="doc-mark doc-mark--critical">Critical</mark></span>
+          <span><mark className="doc-mark doc-mark--high">High</mark></span>
+          <span><mark className="doc-mark doc-mark--medium">Medium</mark></span>
+          <span><mark className="doc-mark doc-mark--low">Low</mark></span>
+        </div>
+        <p className="doc-viewer__note mono">
+          {orderedClauses.length} clauses · {sections.length} sections ·{' '}
+          {findings.length} highlighted findings
+        </p>
+      </div>
     </div>
   );
 }

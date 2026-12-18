@@ -26,26 +26,41 @@ export default function AccountPage() {
   return (
     <section className="page account-page">
       <header className="account-header">
-        <p className="mono eyebrow">Account</p>
-        <h1 className="serif account-title">{me.user.display_name || me.user.username}</h1>
-        <p className="account-lede">
-          <span className="mono">@{me.user.username}</span>
-          <span aria-hidden="true"> · </span>
-          {me.user.role}
-          {me.user.email ? (
-            <>
+        <div className="account-identity">
+          <span className="account-monogram serif" aria-hidden="true">
+            {(me.user.display_name || me.user.username).slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <p className="eyebrow">Account</p>
+            <h1 className="serif account-title">
+              {me.user.display_name || me.user.username}
+            </h1>
+            <p className="account-lede">
+              <span className="mono">@{me.user.username}</span>
               <span aria-hidden="true"> · </span>
-              {me.user.email}
-            </>
-          ) : null}
-        </p>
+              <span className="account-role">{me.user.role}</span>
+              {me.user.email ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {me.user.email}
+                </>
+              ) : null}
+            </p>
+          </div>
+        </div>
       </header>
 
       <div className="account-grid">
-        <ProfileSection />
-        <SecuritySection />
-        <TokensSection />
-        <DangerSection />
+        <div className="account-col">
+          <ProfileSection />
+          <TokensSection />
+        </div>
+        <div className="account-col">
+          <SecuritySection />
+        </div>
+        <div className="account-col account-col--wide">
+          <DangerSection />
+        </div>
       </div>
     </section>
   );

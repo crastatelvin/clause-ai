@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { Icon, type IconName } from '../components/ui/Icon';
 
 export interface SidebarProps {
   /** Called after a navigation click so a mobile drawer can close. */
@@ -10,14 +11,19 @@ interface NavItem {
   to: string;
   label: string;
   hint: string;
-  glyph: string;
+  icon: IconName;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/upload', label: 'New analysis', hint: 'Upload a contract', glyph: '+' },
-  { to: '/library', label: 'Library', hint: 'Documents and reports', glyph: '▤' },
-  { to: '/compare', label: 'Compare', hint: 'Two analyses side by side', glyph: '⇄' },
-  { to: '/settings', label: 'Settings', hint: 'Providers, models, data', glyph: '⚙' },
+  { to: '/upload', label: 'New analysis', hint: 'Upload a contract', icon: 'plus' },
+  { to: '/library', label: 'Library', hint: 'Documents and reports', icon: 'library' },
+  { to: '/compare', label: 'Compare', hint: 'Two analyses side by side', icon: 'compare' },
+  { to: '/settings', label: 'Settings', hint: 'Providers, models, data', icon: 'settings' },
+];
+
+const SECONDARY_ITEMS: NavItem[] = [
+  { to: '/account', label: 'Account', hint: 'Profile and security', icon: 'user' },
+  { to: '/about', label: 'About', hint: 'Local-first statement', icon: 'info' },
 ];
 
 /**
@@ -28,65 +34,94 @@ export function Sidebar({ onNavigate, id }: SidebarProps) {
   return (
     <nav className="app-sidebar" id={id} aria-label="Primary">
       <div className="app-sidebar__brand">
-        <span className="app-sidebar__mark serif">C</span>
+        <span className="app-sidebar__mark" aria-hidden="true">
+          <span className="app-sidebar__mark-letter serif">C</span>
+        </span>
         <span className="app-sidebar__wordmark">
           <span className="app-sidebar__name serif">ClauseAI</span>
-          <span className="app-sidebar__tag mono">local-first</span>
+          <span className="app-sidebar__tag mono">Chambers · local-first</span>
+        </span>
+        <button
+          type="button"
+          className="app-sidebar__close"
+          aria-label="Close navigation"
+          onClick={onNavigate}
+        >
+          <Icon name="close" size={17} />
+        </button>
+      </div>
+
+      <div className="app-sidebar__workspace" aria-label="Workspace">
+        <span className="app-sidebar__workspace-icon" aria-hidden="true">
+          <Icon name="shield" size={15} />
+        </span>
+        <span>
+          <span className="app-sidebar__workspace-kicker mono">Workspace</span>
+          <span className="app-sidebar__workspace-name">Private chambers</span>
         </span>
       </div>
 
-      <ul className="app-sidebar__list">
-        {NAV_ITEMS.map((item) => (
-          <li key={item.to}>
-            <NavLink
-              to={item.to}
-              className={({ isActive }) =>
-                `app-sidebar__link${isActive ? ' is-active' : ''}`
-              }
-              onClick={onNavigate}
-            >
-              <span className="app-sidebar__glyph" aria-hidden="true">
-                {item.glyph}
-              </span>
-              <span className="app-sidebar__label">
-                {item.label}
-                <span className="app-sidebar__hint">{item.hint}</span>
-              </span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
+      <div className="app-sidebar__section">
+        <p className="app-sidebar__section-label mono">Workspace</p>
+        <ul className="app-sidebar__list">
+          {NAV_ITEMS.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) =>
+                  `app-sidebar__link${isActive ? ' is-active' : ''}`
+                }
+                onClick={onNavigate}
+              >
+                <span className="app-sidebar__glyph" aria-hidden="true">
+                  <Icon name={item.icon} size={18} />
+                </span>
+                <span className="app-sidebar__label">
+                  {item.label}
+                  <span className="app-sidebar__hint">{item.hint}</span>
+                </span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <ul className="app-sidebar__list app-sidebar__list--secondary">
-        <li>
-          <NavLink
-            to="/account"
-            className={({ isActive }) =>
-              `app-sidebar__link${isActive ? ' is-active' : ''}`
-            }
-            onClick={onNavigate}
-          >
-            <span className="app-sidebar__glyph" aria-hidden="true">
-              ◍
-            </span>
-            <span className="app-sidebar__label">Account</span>
-          </NavLink>
-        </li>
-        <li>
-          <NavLink
-            to="/about"
-            className={({ isActive }) =>
-              `app-sidebar__link${isActive ? ' is-active' : ''}`
-            }
-            onClick={onNavigate}
-          >
-            <span className="app-sidebar__glyph" aria-hidden="true">
-              i
-            </span>
-            <span className="app-sidebar__label">About</span>
-          </NavLink>
-        </li>
-      </ul>
+      <div className="app-sidebar__section app-sidebar__list--secondary">
+        <p className="app-sidebar__section-label mono">Install</p>
+        <ul className="app-sidebar__list">
+          {SECONDARY_ITEMS.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) =>
+                  `app-sidebar__link${isActive ? ' is-active' : ''}`
+                }
+                onClick={onNavigate}
+              >
+                <span className="app-sidebar__glyph" aria-hidden="true">
+                  <Icon name={item.icon} size={17} />
+                </span>
+                <span className="app-sidebar__label">
+                  {item.label}
+                  <span className="app-sidebar__hint">{item.hint}</span>
+                </span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="app-sidebar__foot">
+        <div className="app-sidebar__privacy">
+          <span className="app-sidebar__privacy-icon" aria-hidden="true">
+            <Icon name="lock" size={14} />
+          </span>
+          <span>
+            <strong>Nothing leaves this machine.</strong>
+            <span>Local models · local data · no telemetry</span>
+          </span>
+        </div>
+      </div>
     </nav>
   );
 }

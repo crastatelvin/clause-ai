@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './Icon';
 
 export interface DialogProps {
   open: boolean;
@@ -65,34 +66,29 @@ export function Dialog({
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <dialog
-      ref={ref}
-      className="ui-dialog"
-      aria-labelledby={titleId}
-      style={{
-        background: 'transparent',
-        border: 'none',
-        padding: 0,
-        maxWidth: 'none',
-      }}
-    >
-      <div className="ui-dialog__header">
-        <h2 id={titleId} className="ui-dialog__title">
-          {title}
-        </h2>
-        {dismissible ? (
-          <button
-            type="button"
-            className="ui-btn ui-btn--ghost ui-btn--sm"
-            aria-label="Close dialog"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        ) : null}
+    <dialog ref={ref} className="ui-dialog" aria-labelledby={titleId}>
+      <div className="ui-dialog__panel">
+        <div className="ui-dialog__header">
+          <div>
+            <span className="eyebrow">ClauseAI</span>
+            <h2 id={titleId} className="ui-dialog__title">
+              {title}
+            </h2>
+          </div>
+          {dismissible ? (
+            <button
+              type="button"
+              className="ui-dialog__close"
+              aria-label="Close dialog"
+              onClick={onClose}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          ) : null}
+        </div>
+        <div className="ui-dialog__body">{children}</div>
+        {footer ? <div className="ui-dialog__footer">{footer}</div> : null}
       </div>
-      <div className="ui-dialog__body">{children}</div>
-      {footer ? <div className="ui-dialog__footer">{footer}</div> : null}
     </dialog>,
     document.body,
   );

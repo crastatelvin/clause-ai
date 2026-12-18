@@ -1,5 +1,6 @@
 import type { AnalysisSummary } from '../../lib/types';
 import { Badge, SeverityBadge } from '../../components/ui';
+import { Icon } from '../../components/ui/Icon';
 import type { Severity } from '../../lib/types';
 
 export interface AnalysisTableProps {
@@ -76,17 +77,28 @@ export function AnalysisTable({
         {items.map((analysis) => {
           const severity = levelToSeverity(analysis.risk_level);
           const name = documentNames.get(analysis.document_id) ?? analysis.document_id;
+          const score =
+            analysis.risk_score === null
+              ? null
+              : Math.max(0, Math.min(100, analysis.risk_score));
           return (
             <tr key={analysis.id}>
               <td>
-                <button
-                  type="button"
-                  className="library-table__open"
-                  onClick={() => onOpen(analysis)}
-                >
-                  {name}
-                </button>
-                <span className="library-table__id mono">{analysis.id}</span>
+                <div className="library-table__doc">
+                  <span className="library-table__doc-icon" aria-hidden="true">
+                    <Icon name="file" size={16} />
+                  </span>
+                  <div>
+                    <button
+                      type="button"
+                      className="library-table__open"
+                      onClick={() => onOpen(analysis)}
+                    >
+                      {name}
+                    </button>
+                    <span className="library-table__id mono">{analysis.id}</span>
+                  </div>
+                </div>
               </td>
               <td>
                 <Badge tone={statusTone(analysis.status)}>
@@ -94,16 +106,26 @@ export function AnalysisTable({
                 </Badge>
               </td>
               <td>
-                {analysis.risk_score === null ? (
+                {score === null ? (
                   <span className="library-table__muted">—</span>
                 ) : (
                   <span className="library-table__risk">
-                    <span className="mono">{analysis.risk_score}</span>
-                    {severity ? <SeverityBadge severity={severity} /> : null}
+                    <span className="library-table__risk-score mono">{score}</span>
+                    <span className="library-table__risk-meta">
+                      {severity ? <SeverityBadge severity={severity} /> : null}
+                      <span className="risk-meter" aria-hidden="true">
+                        <span
+                          className={`risk-meter__fill risk-meter__fill--${severity ?? 'low'}`}
+                          style={{ width: `${score}%` }}
+                        />
+                      </span>
+                    </span>
                   </span>
                 )}
               </td>
-              <td className="library-table__muted">{formatDate(analysis.created_at)}</td>
+              <td className="library-table__muted library-table__date">
+                {formatDate(analysis.created_at)}
+              </td>
               <td className="library-table__actions">
                 <button
                   type="button"
@@ -111,6 +133,7 @@ export function AnalysisTable({
                   onClick={() => onOpen(analysis)}
                 >
                   Open
+                  <Icon name="arrow-right" size={13} />
                 </button>
                 <button
                   type="button"

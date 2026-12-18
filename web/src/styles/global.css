@@ -1,13 +1,13 @@
 /* Fonts are bundled locally through @fontsource, never fetched from a CDN. */
 @import '@fontsource/syne/latin-400.css';
+@import '@fontsource/syne/latin-500.css';
 @import '@fontsource/syne/latin-600.css';
 @import '@fontsource/syne/latin-700.css';
-@import '@fontsource/syne/latin-800.css';
 
 @import '@fontsource/ibm-plex-serif/latin-300.css';
 @import '@fontsource/ibm-plex-serif/latin-400.css';
+@import '@fontsource/ibm-plex-serif/latin-500.css';
 @import '@fontsource/ibm-plex-serif/latin-600.css';
-@import '@fontsource/ibm-plex-serif/latin-700.css';
 @import '@fontsource/ibm-plex-serif/latin-400-italic.css';
 
 @import '@fontsource/dm-mono/latin-300.css';
@@ -16,6 +16,7 @@
 
 @import './theme.css';
 @import './tokens.css';
+@import './motion.css';
 @import './ui.css';
 @import './shell.css';
 @import './pages.css';
@@ -24,43 +25,53 @@
 
 /* ---------- Base ---------- */
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
 html {
-  /* Animate theme flips, but not the very first paint. */
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+  background: var(--bg);
+  scroll-behavior: smooth;
+  transition: background-color var(--duration-normal) ease;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+    background-color var(--duration-normal) ease,
+    color var(--duration-normal) ease;
+  overflow-x: hidden;
 }
 
-/* The dotted-paper texture, fixed behind all content. */
+/* Atmospheric paper: a fine dot grain plus two soft aurora washes. */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   background-color: var(--bg);
-  background-image: radial-gradient(circle at 1px 1px, var(--dot-fill) 1px, transparent 0);
-  background-size: 4px 4px;
-  opacity: 0.6;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 100% -5%, var(--aurora-1), transparent 62%),
+    radial-gradient(ellipse 55% 50% at -10% 105%, var(--aurora-2), transparent 60%),
+    radial-gradient(circle at 1px 1px, var(--dot-fill) 1px, transparent 0);
+  background-size:
+    auto,
+    auto,
+    4px 4px;
   pointer-events: none;
   z-index: 0;
-  transition: background-color 0.3s ease;
+  transition: background-color var(--duration-normal) ease;
 }
 
 #root {
@@ -71,6 +82,8 @@ body::before {
 
 .serif {
   font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.018em;
 }
 
 .mono {
@@ -80,7 +93,8 @@ body::before {
 a {
   color: inherit;
   text-decoration-color: var(--border-strong);
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
 a:hover {
@@ -100,105 +114,174 @@ button {
   background: none;
   border: none;
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--ink-faint);
-  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink-faint) 45%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink-faint) 70%, transparent);
+  background-clip: content-box;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* ---------- App primitives (M4-03) ----------
-   These cover the provider layer only. The full design system replaces them
-   with tokens and components in M4-04. */
+/* ---------- Legacy link/button utilities ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: var(--control-height-md);
   padding: 0.55rem 1rem;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg-elevated);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1;
   text-decoration: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .btn:hover {
-  border-color: var(--ink-muted);
+  border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-primary:disabled,
+.btn-primary[disabled] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--brand) 22%, var(--bg-elevated));
+  border-color: var(--border);
+  color: color-mix(in srgb, var(--brand) 62%, var(--ink-muted));
 }
 
 .btn-primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 92%, white 8%), var(--brand));
+  border-color: var(--brand);
+  color: var(--brand-contrast);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 8px 20px -12px var(--brand);
 }
 
 .btn-primary:hover {
-  background: var(--ink-soft);
-  border-color: var(--ink-soft);
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.btn-sm {
+  min-height: var(--control-height-sm);
+  padding: 0.35rem 0.65rem;
+  font-size: var(--text-xs);
+}
+
+.btn-danger {
+  border-color: var(--red-border);
+  background: var(--red-light);
+  color: var(--red);
+}
+
+.btn-danger:hover {
+  border-color: var(--red-strong);
+  background: color-mix(in srgb, var(--red-light) 70%, var(--red) 8%);
 }
 
 .eyebrow {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--brass);
 }
+
+/* ---------- Utility / fallback pages ---------- */
 
 .placeholder-page,
 .error-boundary {
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
   padding: 5rem 1.5rem;
 }
 
 .placeholder-page h1,
 .error-boundary h1 {
-  font-size: 2rem;
-  margin: 0.5rem 0 0.75rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-3xl);
+  margin: 0.75rem 0;
 }
 
 .placeholder-body,
 .error-boundary p {
   color: var(--ink-muted);
-  line-height: 1.65;
+  line-height: var(--leading-relaxed);
   margin-bottom: 1.5rem;
 }
 
 .error-boundary-detail {
   display: block;
-  padding: 0.75rem;
+  padding: 0.85rem;
   border: 1px solid var(--red-border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--red-light);
   color: var(--red);
   font-size: 0.8rem;
@@ -212,16 +295,17 @@ button {
   gap: 0.75rem;
 }
 
-/* Toasts are fixed bottom-right and never cover the composer. */
+/* ---------- Toasts ---------- */
+
 .toast-viewport {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: 1.15rem;
+  bottom: 1.15rem;
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-width: min(360px, calc(100vw - 2rem));
+  gap: 0.55rem;
+  max-width: min(380px, calc(100vw - 2rem));
   pointer-events: none;
 }
 
@@ -229,43 +313,59 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border-strong);
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border);
   border-left-width: 3px;
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow);
-  font-size: 0.85rem;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-sm);
+  line-height: 1.45;
   pointer-events: auto;
+  animation: slide-in-right var(--duration-slow) var(--ease-out) both;
 }
 
-.toast-info {
-  border-left-color: var(--blue);
-}
-
-.toast-success {
-  border-left-color: var(--green);
-}
-
-.toast-warning {
-  border-left-color: var(--amber);
-}
-
-.toast-error {
-  border-left-color: var(--red);
-}
+.toast-info { border-left-color: var(--blue); }
+.toast-success { border-left-color: var(--green); }
+.toast-warning { border-left-color: var(--amber); }
+.toast-error { border-left-color: var(--red); }
 
 .toast-message {
   flex: 1;
-  line-height: 1.45;
 }
 
 .toast-dismiss {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   color: var(--ink-muted);
   font-size: 1rem;
   line-height: 1;
+  transition: background-color var(--duration-fast), color var(--duration-fast);
 }
 
 .toast-dismiss:hover {
   color: var(--ink);
+  background: var(--bg-subtle);
+}
+
+/* ---------- Session loading ---------- */
+
+.auth-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 60vh;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.auth-loading .ui-btn__spinner {
+  color: var(--brand);
+  width: 1.2rem;
+  height: 1.2rem;
 }

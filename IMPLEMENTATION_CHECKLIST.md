@@ -1125,3 +1125,21 @@ make dev
    Verify: full gate + offline-check + isolation + skill surfaces pass;
    readyz reports 2.0.3/0002.
    Commit: `R12: release v2.0.3 with the live Kiri container fixes`
+
+
+---
+
+## Post-release (UI redesign)
+
+- [x] **R13 — Chambers redesign: every surface, design system, and motion**
+   Files: `docs/UX_REDESIGN.md`, `web/src/styles/*`, `web/src/components/ui/*`,
+   `web/src/app/{Sidebar,Topbar,CommandPalette}.tsx`,
+   `web/src/features/{auth/AuthFrame,upload/FileDrop,library/AnalysisTable,findings/FindingsTab,document/DocumentViewer,chat/ChatTab}*.tsx`,
+   `web/src/pages/*`, `.clauseai/state.json`, checklist.
+   Do: research and plan the redesign, rebuild theme/tokens/primitives/motion,
+   redesign shell, auth, onboarding, library, upload, analysis tabs, compare,
+   settings, account, and dev catalogue; keep API behaviour, accessibility
+   roles, and test hooks intact; add no new runtime dependencies.
+   Verify: typecheck, build, 128 Vitest, 18 Playwright e2e, axe light/dark,
+   full gate and browser screenshots at 1440×900 and 390×844.
+   Commit: `R13: redesign every UI surface with the Chambers system`

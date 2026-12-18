@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, SeverityBadge } from '../../components/ui';
+import { Icon } from '../../components/ui/Icon';
 import { emitLocate } from './locate';
 import type { Dimension, RiskFinding, Severity } from '../../lib/types';
 
@@ -94,9 +95,11 @@ export function filterFindings(
 function FindingCard({
   finding,
   analysisId,
+  index,
 }: {
   finding: RiskFinding;
   analysisId: string;
+  index: number;
 }) {
   const locate = (): void => {
     emitLocate({
@@ -107,8 +110,9 @@ function FindingCard({
   };
 
   return (
-    <details className="finding-card">
+    <details className={`finding-card finding-card--${finding.severity}`}>
       <summary className="finding-card__summary">
+        <span className="finding-card__index mono">{String(index + 1).padStart(2, '0')}</span>
         <SeverityBadge severity={finding.severity} />
         <span className="finding-card__name">{finding.name}</span>
         <span className="finding-card__dimension">
@@ -118,6 +122,9 @@ function FindingCard({
           {Math.round(finding.confidence * 100)}%
         </span>
         <span className="finding-card__source mono">{finding.source}</span>
+        <span className="finding-card__chevron" aria-hidden="true">
+          <Icon name="chevron-down" size={15} />
+        </span>
       </summary>
 
       <div className="finding-card__body">
@@ -192,8 +199,9 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
 
   return (
     <div className="findings">
+      <div className="findings__toolbar">
       <div className="findings__controls">
-        <div className="field">
+        <div className="field findings__select">
           <label className="ui-visually-hidden" htmlFor="findings-severity">
             Filter by severity
           </label>
@@ -211,7 +219,7 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
           </select>
         </div>
 
-        <div className="field">
+        <div className="field findings__select">
           <label className="ui-visually-hidden" htmlFor="findings-dimension">
             Filter by dimension
           </label>
@@ -234,6 +242,7 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
           <label className="ui-visually-hidden" htmlFor="findings-search">
             Search findings
           </label>
+          <Icon name="search" size={15} />
           <input
             id="findings-search"
             className="input"
@@ -244,7 +253,7 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
           />
         </div>
 
-        <div className="field">
+        <div className="field findings__select">
           <label className="ui-visually-hidden" htmlFor="findings-sort">
             Sort findings
           </label>
@@ -263,9 +272,13 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
         </div>
       </div>
 
-      <p className="findings__count mono" role="status">
-        {visible.length} of {findings.length} findings
-      </p>
+      </div>
+      <div className="findings__meta">
+        <p className="findings__count mono" role="status">
+          {visible.length} of {findings.length} findings
+        </p>
+        <span className="findings__hint">Select any finding to expand evidence and guidance.</span>
+      </div>
 
       {visible.length === 0 ? (
         <EmptyState
@@ -285,9 +298,9 @@ export function FindingsTab({ analysisId, findings }: FindingsTabProps) {
         />
       ) : (
         <ol className="findings__list">
-          {visible.map((finding) => (
+          {visible.map((finding, index) => (
             <li key={finding.id}>
-              <FindingCard finding={finding} analysisId={analysisId} />
+              <FindingCard finding={finding} analysisId={analysisId} index={index} />
             </li>
           ))}
         </ol>

@@ -1,49 +1,136 @@
-/* ---------- Account ---------- */
+/* ============================================================
+   Account — identity header, profile, security, tokens, danger.
+   ============================================================ */
 
 .account-page {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  max-width: 60rem;
+  gap: var(--space-5);
+  max-width: 1180px;
 }
 
 .account-header {
+  position: relative;
+  padding: clamp(1.25rem, 2.4vw, 1.8rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 58%),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--brass) 8%, transparent), transparent 55%),
+    var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.account-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, var(--dot-fill) 1px, transparent 0);
+  background-size: 18px 18px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.account-identity {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.account-monogram {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(145deg, #236b57, #123d32);
+  color: #f7f3ea;
+  font-size: 2rem;
+  font-weight: 500;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 18px 32px -18px rgba(15, 50, 41, 0.7);
+}
+
+.account-header .eyebrow {
+  margin-bottom: 2px;
 }
 
 .account-title {
-  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(1.75rem, 2.7vw, 2.3rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink);
 }
 
 .account-lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 4px;
   color: var(--ink-muted);
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
+}
+
+.account-role {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .account-grid {
   display: grid;
-  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.account-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.account-col--wide {
+  grid-column: 1 / -1;
 }
 
 .account-section .ui-card__body {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-4);
+}
+
+.account-section .auth-form {
+  gap: 0.85rem;
 }
 
 .account-subtitle {
-  font-size: 1.1rem;
+  font-size: var(--text-base);
+  font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .account-block {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding-top: 1.25rem;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border-faint);
 }
 
@@ -51,11 +138,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
 .account-note {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--ink-muted);
 }
@@ -71,28 +158,38 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.5rem;
   padding: 0;
+  margin: 0;
 }
 
 .account-list__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 0.8rem;
+  gap: var(--space-3);
+  padding: 0.65rem 0.75rem;
   border: 1px solid var(--border-faint);
-  border-radius: 6px;
-  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+
+.account-list__row:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
 .account-list__main {
-  font-size: 0.82rem;
+  font-size: 0.74rem;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .account-list__meta {
-  font-size: 0.78rem;
+  font-size: var(--text-2xs);
   line-height: 1.5;
   color: var(--ink-faint);
 }
@@ -100,9 +197,10 @@
 .account-scopes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.1rem;
+  gap: 0.4rem 0.95rem;
   padding: 0;
   border: 0;
+  margin: 0;
 }
 
 .account-scopes legend {
@@ -112,24 +210,43 @@
 .account-token {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .account-danger {
   border-color: var(--red-border);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--red-light) 40%, var(--bg-card)), var(--bg-card));
 }
 
-.btn-sm {
-  padding: 0.35rem 0.65rem;
-  font-size: 0.78rem;
+.account-danger .ui-card__header {
+  border-bottom-color: var(--red-border);
 }
 
-.btn-danger {
-  border-color: var(--red-border);
-  background: var(--red-light);
+.account-danger .ui-card__title {
   color: var(--red);
 }
 
-.btn-danger:hover {
-  border-color: var(--red-strong);
+@media (max-width: 900px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .account-identity {
+    align-items: flex-start;
+  }
+
+  .account-monogram {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    font-size: 1.5rem;
+  }
+
+  .account-list__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

@@ -8,6 +8,7 @@ import {
   EmptyState,
   Skeleton,
 } from '../components/ui';
+import { Icon } from '../components/ui/Icon';
 import { useDocumentIndex, useAnalysesPage, useDeleteDocument, filterByFilename, sortAnalyses, LIBRARY_PAGE_SIZE } from '../features/library/hooks';
 import type { SortKey } from '../features/library/hooks';
 import { AnalysisTable } from '../features/library/AnalysisTable';
@@ -63,6 +64,42 @@ export default function LibraryPage() {
   const total = analyses.data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / LIBRARY_PAGE_SIZE));
   const hasFilters = Boolean(search.trim() || status);
+  const pageItems = analyses.data?.items ?? [];
+  const completedCount = pageItems.filter((item) => item.status === 'succeeded').length;
+  const elevatedCount = pageItems.filter((item) =>
+    ['CRITICAL', 'HIGH'].includes((item.risk_level ?? '').toUpperCase()),
+  ).length;
+
+  const stats = [
+    {
+      label: 'Analyses',
+      value: total,
+      hint: 'On this machine',
+      icon: 'library' as const,
+      tone: 'brand',
+    },
+    {
+      label: 'Completed',
+      value: completedCount,
+      hint: 'On this page',
+      icon: 'check' as const,
+      tone: 'green',
+    },
+    {
+      label: 'Elevated risk',
+      value: elevatedCount,
+      hint: 'Critical or high · this page',
+      icon: 'alert' as const,
+      tone: 'red',
+    },
+    {
+      label: 'Documents',
+      value: documentNames.size,
+      hint: 'Indexed locally',
+      icon: 'file' as const,
+      tone: 'blue',
+    },
+  ];
 
   const confirmDelete = (): void => {
     if (!pendingDelete) return;
@@ -78,10 +115,10 @@ export default function LibraryPage() {
   };
 
   return (
-    <section aria-labelledby="library-heading">
-      <header className="page-header">
+    <section aria-labelledby="library-heading" className="library-page">
+      <header className="page-header page-header--hero">
         <div>
-          <p className="mono eyebrow">Library</p>
+          <p className="eyebrow">Library</p>
           <h1 id="library-heading" className="serif page-header__title">
             Analyses
           </h1>
@@ -89,18 +126,43 @@ export default function LibraryPage() {
             Every contract you have analyzed on this machine.
           </p>
         </div>
-        <Button variant="primary" onClick={() => navigate('/upload')}>
-          New analysis
-        </Button>
+        <div className="page-header__actions">
+          <Button
+            variant="primary"
+            size="lg"
+            leading={<Icon name="plus" size={16} />}
+            onClick={() => navigate('/upload')}
+          >
+            New analysis
+          </Button>
+        </div>
       </header>
 
-      <Card className="library-controls">
+      {analyses.isSuccess && total > 0 ? (
+        <div className="stat-grid stagger" aria-label="Workspace overview">
+          {stats.map((stat) => (
+            <div key={stat.label} className={`stat-card stat-card--${stat.tone}`}>
+              <span className="stat-card__icon" aria-hidden="true">
+                <Icon name={stat.icon} size={17} />
+              </span>
+              <div className="stat-card__body">
+                <span className="stat-card__label mono">{stat.label}</span>
+                <span className="stat-card__value mono">{stat.value}</span>
+                <span className="stat-card__hint">{stat.hint}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <Card className="library-controls ui-card--toolbar">
         <CardBody>
           <div className="library-controls__row">
             <div className="library-controls__search">
               <label className="ui-visually-hidden" htmlFor="library-search">
                 Search by document name
               </label>
+              <Icon name="search" size={16} />
               <input
                 id="library-search"
                 className="input"
@@ -113,7 +175,7 @@ export default function LibraryPage() {
                 }}
               />
             </div>
-            <div>
+            <div className="library-controls__select">
               <label className="ui-visually-hidden" htmlFor="library-status">
                 Filter by status
               </label>
@@ -132,8 +194,9 @@ export default function LibraryPage() {
                   </option>
                 ))}
               </select>
+              <Icon name="chevron-down" size={14} />
             </div>
-            <div>
+            <div className="library-controls__select">
               <label className="ui-visually-hidden" htmlFor="library-sort">
                 Sort analyses
               </label>
@@ -149,6 +212,7 @@ export default function LibraryPage() {
                   </option>
                 ))}
               </select>
+              <Icon name="chevron-down" size={14} />
             </div>
           </div>
         </CardBody>
@@ -156,9 +220,10 @@ export default function LibraryPage() {
 
       {analyses.isPending ? (
         <div className="library-loading" aria-busy="true">
-          <Skeleton height="2.5rem" />
-          <Skeleton height="2.5rem" />
-          <Skeleton height="2.5rem" />
+          <Skeleton height="3.2rem" />
+          <Skeleton height="3.2rem" />
+          <Skeleton height="3.2rem" />
+          <Skeleton height="3.2rem" />
         </div>
       ) : analyses.isError ? (
         <EmptyState
@@ -176,7 +241,11 @@ export default function LibraryPage() {
           title="No analyses yet"
           body="Upload a contract and ClauseAI will produce a risk report on this machine."
           action={
-            <Button variant="primary" onClick={() => navigate('/upload')}>
+            <Button
+              variant="primary"
+              leading={<Icon name="upload" size={16} />}
+              onClick={() => navigate('/upload')}
+            >
               Upload a contract
             </Button>
           }
@@ -199,7 +268,7 @@ export default function LibraryPage() {
         />
       ) : (
         <>
-          <Card>
+          <Card className="library-table-card">
             <AnalysisTable
               items={rows}
               documentNames={documentNames}

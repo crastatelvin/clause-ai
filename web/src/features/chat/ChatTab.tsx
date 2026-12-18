@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button, EmptyState } from '../../components/ui';
+import { Icon } from '../../components/ui/Icon';
 import { useChatStream, type ChatTurn } from './useChatStream';
 import { emitLocate, type LocateDetail } from '../findings/locate';
 import type { Clause } from '../../lib/types';
@@ -119,6 +120,7 @@ export function ChatTab({ analysisId, clauses, onCitation }: ChatTabProps) {
               body="Answers are grounded in the clauses of this report and cite them."
             />
             <div className="chat__suggestions">
+              <p className="chat__suggestions-label mono">Suggested questions</p>
               {SUGGESTIONS.map((suggestion) => (
                 <button
                   key={suggestion}
@@ -126,7 +128,8 @@ export function ChatTab({ analysisId, clauses, onCitation }: ChatTabProps) {
                   className="chat__suggestion"
                   onClick={() => void run(suggestion)}
                 >
-                  {suggestion}
+                  <span>{suggestion}</span>
+                  <Icon name="arrow-right" size={14} />
                 </button>
               ))}
             </div>
@@ -212,7 +215,12 @@ export function ChatTab({ analysisId, clauses, onCitation }: ChatTabProps) {
               Stop
             </Button>
           ) : (
-            <Button variant="primary" onClick={submit} disabled={!draft.trim()}>
+            <Button
+              variant="primary"
+              onClick={submit}
+              disabled={!draft.trim()}
+              leading={<Icon name="arrow-right" size={14} />}
+            >
               Send
             </Button>
           )}

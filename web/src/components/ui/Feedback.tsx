@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 
 const cx = (...parts: Array<string | false | undefined>): string =>
   parts.filter(Boolean).join(' ');
@@ -33,6 +34,9 @@ export interface EmptyStateProps {
 export function EmptyState({ title, body, action, tone = 'default' }: EmptyStateProps) {
   return (
     <div className={cx('ui-empty', tone === 'error' && 'ui-empty--error')} role="status">
+      <span className="ui-empty__glyph" aria-hidden="true">
+        <Icon name={tone === 'error' ? 'alert' : 'spark'} size={20} />
+      </span>
       <div className="ui-empty__title">{title}</div>
       {body ? <div className="ui-empty__body">{body}</div> : null}
       {action ? <div>{action}</div> : null}
