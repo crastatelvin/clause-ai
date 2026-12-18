@@ -240,7 +240,7 @@ services:
       - ../backups:/app/backups${CLAUSE_VOLUME_SUFFIX:-}
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
     ports: ["127.0.0.1:8000:8000"]
-    networks: [backend, edge]
+    networks: [backend]
     depends_on: { ollama: { condition: service_healthy } }
     healthcheck: GET http://127.0.0.1:8000/api/v1/readyz
 
@@ -271,51 +271,62 @@ services:
       - /tmp:rw,noexec,nosuid,size=32m
       - /var/cache/nginx:rw,noexec,nosuid,size=32m
       - /var/run:rw,noexec,nosuid,size=8m
-    networks: [backend, edge]
+    networks: [backend]
     depends_on: { api: { condition: service_healthy } }
 
 networks:
-  edge: {}                    # published ports are 127.0.0.1 only
-  backend: { internal: true } # no route off the host
+  backend: { internal: true } # the only network; no route off the host
 ```
 
 Notes:
 
-- `backend` is `internal: true`. `ollama` and `worker` attach only to it and
-  publish no ports. The API joins `backend` to reach Ollama and `edge` so its
-  loopback-published port exists; `web` joins both to proxy `/api`.
+- `backend` is the only network and is `internal: true`. Every service attaches
+  only to it; `ollama` and `worker` publish no ports, while `api` and `web`
+  publish on `127.0.0.1` only. The static contract requires every service to
+  have at least one network and every attached network to be internal.
 - Because the model URL is the compose service name `http://ollama:11435`
   (not a loopback address), `api` and `worker` set `CLAUSE_OFFLINE: "0"`.
-  `offline: true` remains the default in `config/app.yaml`; the guarantee here
-  is structural (`internal: true`) and enforced by
-  `scripts/container/validate.py`.
+  `offline: true` remains the default in `config/app.yaml`; here egress is
+  blocked by the internal network and the override is allowed only on services
+  whose networks are all internal, enforced by `scripts/container/validate.py`.
 - State lives on bind mounts inside the repository: `../data:/app/data` and
-  `../backups:/app/backups` (plus `../data/ollama:/models`). On SELinux hosts
-  `scripts/container/runtime.sh` exports `CLAUSE_VOLUME_SUFFIX=:Z` when
-  `getenforce` reports `Enforcing`.
+  `../backups:/app/backups` (plus `../data/ollama:/models`, no named volume).
+  On SELinux hosts `scripts/container/runtime.sh` exports
+  `CLAUSE_VOLUME_SUFFIX=:Z` when `getenforce` reports `Enforcing`.
 - The API uses the pre-baked config in the image; runtime settings overrides
-  live in the SQLite database under `data/`. `CLAUSE_DATA_DIR` and
-  `CLAUSE_CONFIG_DIR` are not used by the engine (`load_settings` ignores
-  them); the entrypoint and compose do not set them.
+  live in the SQLite database under `data/`. `CLAUSE_DATA_DIR` is not read by
+  the engine (`load_settings` ignores it). `CLAUSE_CONFIG_DIR` is read by
+  `SettingsLoader` as a config-directory override, but the compose services do
+  not set it; they rely on `/app/config` baked into the image.
 - Read-only root filesystems, dropped capabilities, `no-new-privileges`, and
   `noexec` tmpfs apply to every service. No service is privileged, uses host
   networking, or mounts the container socket.
 - `CLAUSE_UID`/`CLAUSE_GID` default to the invoking user (compose passes them
   through `user:`), so files in `data/` stay owned by that user.
 
-### 4.1 Host-provider variant
+### 4.1 Host-provider variant (breaks internal-only isolation)
 
-If Ollama runs on the host (Tier 1), remove the `ollama` service, set
-`CLAUSE_OLLAMA_URL=http://host.docker.internal:11435` (and keep
-`CLAUSE_OFFLINE: "0"`, since that hostname is not loopback), and add to `api`
-and `worker`:
+The default compose file attaches every service to the internal `backend`
+network. A host Ollama reached through `host.docker.internal` lives outside that
+network, so **the host-provider variant is not compatible with the
+internal-only contract** and `scripts/container/validate.py` will reject it.
+For an isolated deployment, keep the bundled `ollama` service.
+
+If you accept the weaker guarantee (the engine containers regain outbound
+access to reach the host), the change is: remove the `ollama` service and the
+`depends_on: ollama` blocks from `api` and `worker`, add a non-internal network
+(for example `hostnet: {}`) to `networks:`, attach `api` and `worker` to it, and
+set:
 
 ```yaml
     extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      CLAUSE_OLLAMA_URL: http://host.docker.internal:11435
+      CLAUSE_OFFLINE: "0"    # host.docker.internal is not loopback
 ```
 
-On Linux `network_mode: host` also works but removes network isolation; prefer
-`host-gateway`.
+`web` can remain on `backend` only; it reaches the API through `backend`. On
+Linux `network_mode: host` also works but removes network isolation entirely.
 
 ### 4.2 GPU
 
@@ -389,13 +400,15 @@ The API only trusts `X-Forwarded-*` when `CLAUSE_TRUST_PROXY=1`. Cookies get
 | Service | Endpoint | Meaning |
 |---|---|---|
 | web | `GET /` | unprivileged nginx serves the SPA |
-| api | `GET /api/v1/healthz` | process up |
-| api | `GET /api/v1/readyz` | DB reachable and migrated, data dirs writable (provider is reported in `healthz`, not required) |
+| api | `GET /api/v1/healthz` | returns only `{status, version}`; process up |
+| api | `GET /api/v1/readyz` | returns only `ready` or `not_ready`; DB reachable, migrations applied, data dirs writable. Provider state is not part of readiness; probe `/api/v1/models` and `/api/v1/health/providers`. |
 | ollama | `ollama list` | daemon up (port 11435 inside `backend`) |
 
 Startup order is enforced by `depends_on: condition: service_healthy`. The API
-still starts if the provider is down (readiness reports `degraded`) so the UI can
-show onboarding and rules-only analysis.
+still starts if the provider is down: `readyz` only reports database, migration,
+and data-dir state, never `degraded`. Check `/api/v1/models` or
+`/api/v1/health/providers` for provider health; the UI can still show onboarding
+and rules-only analysis.
 
 ---
 
@@ -406,8 +419,9 @@ show onboarding and rules-only analysis.
 | `./data/clauseai.db` | all metadata, users, analyses | yes |
 | `./data/blobs/` | uploaded documents | yes |
 | `./data/onboarding.json` | setup state | yes |
-| `./config/` | models, rules, app config | yes |
-| `models` volume | model weights | no (re-pull) |
+| `./config/` | `app.yaml` and `models.yaml` only | yes |
+| `engine/clauseai/rules/*.yaml` | rule packs (shipped with the engine) | no (in code) |
+| `./data/ollama/` (bind mount `../data/ollama:/models`) | model weights | no (re-pull) |
 
 `make backup` uses SQLite’s backup API (not a raw copy) so WAL is consistent,
 then archives blobs and config. Restore stops services, verifies the archive
@@ -429,7 +443,8 @@ layers:
      namespaces, or declares devices;
    - no mount references a container socket or escapes the repository;
    - published ports start with `127.0.0.1:`; `worker` and `ollama` publish
-     none; `backend` is `internal: true` and `worker` attaches only to it;
+     none; every service has at least one network and every attached network
+     has `internal: true`;
    - each Dockerfile declares a healthcheck and a non-root user (the API
      image's `USER 10001`, the web image's `USER 101:101`);
    - the API entrypoint's uvicorn target is `--factory` with an importable
@@ -474,9 +489,9 @@ docker compose -f deploy/compose.yaml exec -T worker python -c \
 | `permission denied /var/run/docker.sock` | user not in `docker` group | use rootless Docker or `sudo usermod -aG docker $USER` (one-time) |
 | Kiri context not used | another context active | `docker context use kiri` or `CLAUSE_CONTAINER_RUNTIME=kiri` |
 | Kiri daemon stopped | service inactive | `sudo systemctl start kiri` (installed by Kiri) |
-| `api` unhealthy | DB permission on bind mount | `chown -R 10001:65534 data` |
+| `api` unhealthy | bind mount not writable by the container user | containers run as `${CLAUSE_UID:-1000}:${CLAUSE_GID:-1000}` (the invoking user); `chmod 0700 data backups` and keep them owned by that uid/gid |
 | `ollama` unhealthy | model volume empty | `docker compose exec ollama ollama pull <model>` |
-| cannot reach host Ollama | bridge networking | add `host.docker.internal:host-gateway` |
+| cannot reach host Ollama | every service is on the internal network | keep the bundled `ollama` service, or apply the non-isolated host-provider variant in §4.1 |
 | web 502 | api not ready | `make logs`, wait for `readyz` |
 | SELinux denies bind mount | missing label | append `:Z` to the volume |
 | GPU not detected | toolkit missing | install nvidia-container-toolkit or run Ollama on host |
@@ -488,12 +503,14 @@ docker compose -f deploy/compose.yaml exec -T worker python -c \
 
 The same `deploy/compose.yaml` is used for every runtime; only the CLI prefix
 changes (`docker compose`, `kiri compose`, `podman compose`). This matrix records
-what was executed for release 2.0.0 and on which host.
+what was executed for the 2.0.2 release and on which host. The sanctioned
+Podman install on the release host failed on a stale package mirror (192
+pending system updates, HTTP 404); no live build/up was recorded.
 
 | Runtime | Install | Compose | Verified here |
 |---|---|---|---|
-| Docker Engine | distro package or rootless Docker | `docker compose` | detection + dry-run parity; live build/up **not** run (no Docker on the release host) |
-| Podman | distro package + `podman-compose` | `podman compose` | detection (rootless/rootful stubs) + dry-run parity; live build/up **not** run |
+| Docker Engine | distro package or rootless Docker | `docker compose` | detection + dry-run parity; live build/up **not** run (no runtime on the release host) |
+| Podman | distro package + `podman-compose` | `podman compose` | detection (rootless/rootful stubs) + dry-run parity; sanctioned install failed on stale mirror, live build/up **not** run |
 | Kiri (beta) | vendor 0.3.x package | `kiri compose` | detection + dry-run parity; live build/up **not** run |
 
 The parity test starts `up.sh --dry-run` under stub binaries for all three and
@@ -520,7 +537,7 @@ GPU passthrough is covered in §4.2; backups in §7; troubleshooting in §9.
 | System changes | none | one runtime |
 | Isolation | paths only | namespaces, cgroups, read-only rootfs |
 | GPU | native | needs device reservation |
-| Model cache | `.local/models` | named volume or bind mount |
+| Model cache | `.local/models` | bind mount `../data/ollama:/models` |
 | Offline | process-level guard | network namespace + `internal: true` |
 | Best for | single dev machine | shared host, stronger isolation, reproducible deploys |
 

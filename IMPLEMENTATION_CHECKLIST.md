@@ -1079,7 +1079,7 @@ make dev
    Verify: static contract + mutation tests pass; loopback ports unchanged.
    Commit: `R8: keep every container on the internal network`
 
-- [ ] **R9 — Correct remaining deployment claims**
+- [x] **R9 — Correct remaining deployment claims**
    Files: `docs/DEPLOYMENT.md`.
    Do: fix CLAUSE_CONFIG_DIR, healthz/readyz, config/rules, model mount, uids,
    host-provider snippet, release wording, §4 excerpt for R8.

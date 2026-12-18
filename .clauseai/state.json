@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R8",
+  "item": "R9",
   "status": "done",
-  "last_commit": "77f6df2",
-  "updated_at": "2026-12-18T11:00:21Z",
+  "last_commit": "b89fa87",
+  "updated_at": "2026-12-18T11:09:46Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -160,8 +160,9 @@
     "R4",
     "R6",
     "R7",
-    "R8"
+    "R8",
+    "R9"
   ],
   "blocked": [],
-  "notes": "Dropped the edge network: api and web now attach only to backend (internal: true) while keeping loopback published ports. validate.py requires every service to have at least one network and all attached networks internal. Tests assert offline override only on internal-only services and a new drift test fails when an edge network is added. CONTAINERS/docs/checklist wording updated; fast gate 1145 pytest."
+  "notes": "Corrected docs/DEPLOYMENT: CLAUSE_CONFIG_DIR is read (CLAUSE_DATA_DIR only ignored); healthz returns status/version only and models/providers are separate probes; readyz is ready/not_ready only; config/ holds app.yaml+models.yaml and rules live in engine/clauseai/rules; model weights are a bind mount not a named volume; container UID is invoking host uid/gid; host-provider variant documents the internal-only incompatibility and removes depends_on; matrix wording mentions blocked Podman install; section 4 excerpt updated for R8 internal-only network. Fast gate 1145 pytest."
 }
