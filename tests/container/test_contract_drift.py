@@ -76,6 +76,20 @@ def test_removing_internal_network_fails() -> None:
     assert any("backend network must be internal" in failure for failure in failures)
 
 
+def test_adding_a_non_internal_network_fails() -> None:
+    module = _validator()
+    data = yaml.safe_load(BASE_COMPOSE.read_text())
+    data["networks"]["edge"] = {}
+    data["services"]["api"]["networks"] = ["backend", "edge"]
+    target = _temp_compose(data)
+    module.COMPOSE = target
+    try:
+        failures = module.check()
+    finally:
+        target.unlink(missing_ok=True)
+    assert any("network edge must be internal" in failure for failure in failures)
+
+
 def test_real_files_pass() -> None:
     module = _validator()
     assert module.check() == []

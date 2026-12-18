@@ -997,8 +997,8 @@ make dev
   updates, HTTP 404s); a full system upgrade was out of scope. Parity is
   covered only by static/dry-run/stub tests.
 - [x] Container isolation checks pass (non-root, no privileged, no egress).
-  (static contract in `scripts/container/validate.py` plus deliberate-break
-  tests; the live `compose exec` egress probe is blocked by R5)
+  (static contract: all networks internal, loopback-only ports, no
+  privileged/host modes, plus deliberate-break tests; live probe pending R5)
 - [x] CLI/MCP/skill produce the same report schema.
   (`scripts/isolated/verify_skill_surfaces.py`: 100/CRITICAL, 3 findings,
   6 missing, `mismatched: []`)
@@ -1066,3 +1066,40 @@ make dev
    full gate once plus isolation/offline/skill checks, tag `v2.0.1`.
    Verify: final gate green; tag and version endpoint match 2.0.1.
    Commit: `R7: release v2.0.1 with a working container path`
+
+---
+
+## Post-release (v2.0.2)
+
+- [x] **R8 — Keep every container on the internal network**
+   Files: `deploy/compose.yaml`, `scripts/container/validate.py`,
+   `tests/container/*`, `docs/CONTAINERS.md`.
+   Do: drop `edge`; attach api/web to internal `backend` only; require every
+   service to use only internal networks; update tests/comments.
+   Verify: static contract + mutation tests pass; loopback ports unchanged.
+   Commit: `R8: keep every container on the internal network`
+
+- [ ] **R9 — Correct remaining deployment claims**
+   Files: `docs/DEPLOYMENT.md`.
+   Do: fix CLAUSE_CONFIG_DIR, healthz/readyz, config/rules, model mount, uids,
+   host-provider snippet, release wording, §4 excerpt for R8.
+   Verify: docs match engine and compose files.
+   Commit: `R9: correct remaining deployment claims`
+
+- [ ] **R10 — Script fix, bookkeeping, tag v2.0.2**
+   Files: `scripts/container/install_runtime.sh`, tests, `CHANGELOG.md`,
+   `VERSION`, `engine/pyproject.toml`, `engine/clauseai/__init__.py`,
+   `web/package.json`, `tests/test_release.py`, golden snapshots,
+   `.clauseai/state.json`, checklist.
+   Do: stop executing a literal Kiri placeholder; v2.0.2 changelog and version;
+   fix 2.0.1 date; mark R5 blocked in state; run final checks; tag v2.0.2.
+   Verify: full gate pass; readyz 2.0.2/0002; tag on final commit.
+   Commit: `R10: release v2.0.2 with internal-only container networking`
+
+- [ ] **R11 — Live Tier 2 (only if a runtime exists)**
+   Files: `docs/VERIFICATION.md`, `docs/CONTAINERS.md`.
+   Do: if a runtime exists, build/up, confirm 2.0.2/0002, loopback ports, uid
+   10001, worker egress probe, live verify, backup, down; otherwise leave
+   unchecked with the existing blocked record.
+   Verify: live output recorded, or unchanged honest blocker.
+   Commit: none unless live run happens

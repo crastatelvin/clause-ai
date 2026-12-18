@@ -38,8 +38,9 @@ services:
     environment:
       CLAUSE_HOME: /app
       CLAUSE_OLLAMA_URL: http://ollama:11435
-      # The api joins the internal backend network; egress is structurally
-      # blocked, so offline mode would reject the compose service hostname.
+      # api is attached only to the internal backend network, which has no
+      # route off the host; the compose service hostname is non-loopback, so
+      # offline mode's URL check is disabled while egress stays blocked.
       CLAUSE_OFFLINE: "0"
       CLAUSE_BOOTSTRAP_TOKEN: "${CLAUSE_BOOTSTRAP_TOKEN:-}"
     volumes:
@@ -49,7 +50,7 @@ services:
       - /tmp:rw,noexec,nosuid,size=64m
     ports:
       - "127.0.0.1:8000:8000"
-    networks: [backend, edge]
+    networks: [backend]
     depends_on:
       ollama:
         condition: service_healthy
@@ -102,12 +103,11 @@ services:
       - /tmp:rw,noexec,nosuid,size=32m
       - /var/cache/nginx:rw,noexec,nosuid,size=32m
       - /var/run:rw,noexec,nosuid,size=8m
-    networks: [backend, edge]
+    networks: [backend]
     depends_on:
       api:
         condition: service_healthy
 
 networks:
-  edge: {}
   backend:
     internal: true

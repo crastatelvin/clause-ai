@@ -18,18 +18,22 @@ def _compose() -> dict:
     return yaml.safe_load(COMPOSE.read_text())
 
 
-def test_compose_sets_offline_only_where_egress_is_structurally_blocked() -> None:
+def test_offline_override_only_on_services_with_internal_only_networks() -> None:
     compose = _compose()
     services = compose["services"]
     networks = compose["networks"]
 
     assert services["api"]["environment"]["CLAUSE_OFFLINE"] == "0"
     assert services["worker"]["environment"]["CLAUSE_OFFLINE"] == "0"
-    assert networks["backend"]["internal"] is True
 
-    worker_networks = services["worker"]["networks"]
-    assert worker_networks == ["backend"]
-    assert all(networks[name].get("internal") is True for name in worker_networks)
+    for name, service in services.items():
+        attached = service.get("networks") or []
+        assert attached, name
+        assert all(networks[network].get("internal") is True for network in attached), name
+        if "CLAUSE_OFFLINE" in (service.get("environment") or {}):
+            assert service["environment"]["CLAUSE_OFFLINE"] == "0", name
+
+    assert services["worker"]["networks"] == ["backend"]
     assert "ports" not in services["worker"]
 
 

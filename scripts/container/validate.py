@@ -86,7 +86,15 @@ def check() -> list[str]:
 
     if networks.get("backend", {}).get("internal") is not True:
         _fail("backend network must be internal", failures)
-    for name in ("api", "worker", "ollama"):
+    for name, service in services.items():
+        service_networks = service.get("networks") or []
+        if not service_networks:
+            _fail(f"{name}: must attach to at least one network", failures)
+        for network in service_networks:
+            config = networks.get(network)
+            if not isinstance(config, dict) or config.get("internal") is not True:
+                _fail(f"{name}: network {network} must be internal", failures)
+    for name in ("api", "worker", "web", "ollama"):
         if "backend" not in (services.get(name, {}).get("networks") or []):
             _fail(f"{name}: must join the internal backend network", failures)
 

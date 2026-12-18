@@ -4,8 +4,8 @@
 
 | Service | Image | Published | Networks |
 | --- | --- | --- | --- |
-| `web` | `deploy/Dockerfile.web` | `127.0.0.1:8080` | edge, backend |
-| `api` | `deploy/Dockerfile.api` | `127.0.0.1:8000` | edge, backend |
+| `web` | `deploy/Dockerfile.web` | `127.0.0.1:8080` | backend (internal) |
+| `api` | `deploy/Dockerfile.api` | `127.0.0.1:8000` | backend (internal) |
 | `worker` | `deploy/Dockerfile.api` | none | backend |
 | `ollama` | `deploy/Dockerfile.ollama` | none | backend |
 
@@ -13,8 +13,9 @@
 
 - Every service has a read-only root filesystem, drops `ALL` capabilities,
   sets `no-new-privileges`, and mounts `noexec` tmpfs where it writes.
-- Only loopback addresses are published. The data network is `internal`, so
-  `ollama`, the API, and the worker cannot reach the internet.
+- Only loopback addresses are published. Every service (including `api` and
+  `web`) attaches only to the `internal` backend network, which has no route
+  off the host, so none of them can reach the internet.
 - Images run as non-root users: `10001` for the engine, `101` for nginx.
   Compose borrows the host UID/GID for the engine so it can read the
   project-local `data/` directory.

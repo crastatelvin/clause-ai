@@ -3,10 +3,10 @@
   "project": "clause-ai",
   "branch": "local-first",
   "milestone": "M4",
-  "item": "R7",
+  "item": "R8",
   "status": "done",
-  "last_commit": "af189b5",
-  "updated_at": "2026-12-16T09:17:51Z",
+  "last_commit": "77f6df2",
+  "updated_at": "2026-12-18T11:00:21Z",
   "completed_items": [
     "M0-01",
     "M0-02",
@@ -159,8 +159,9 @@
     "R3",
     "R4",
     "R6",
-    "R7"
+    "R7",
+    "R8"
   ],
   "blocked": [],
-  "notes": "Released v2.0.1 without moving v2.0.0: version aligned across VERSION/pyproject/__version__/web/tests, goldens regenerated for 2.0.1, changelog entry states v2.0.0 container path was non-functional and fixed here, final-gate lines checked only with evidence and the two unevidenced lines annotated. Full gate pass (1144 pytest, 128 vitest, 18 e2e), offline-check, isolation, skill surfaces, readyz 2.0.1/0002. R5 remains blocked/unchecked (no runtime); R7 checkbox marked done in a docs-only follow-up after the v2.0.1 tag."
+  "notes": "Dropped the edge network: api and web now attach only to backend (internal: true) while keeping loopback published ports. validate.py requires every service to have at least one network and all attached networks internal. Tests assert offline override only on internal-only services and a new drift test fails when an edge network is added. CONTAINERS/docs/checklist wording updated; fast gate 1145 pytest."
 }
